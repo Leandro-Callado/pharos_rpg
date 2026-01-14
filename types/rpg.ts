@@ -46,7 +46,7 @@ export type ActionType =
 export interface Skill {
   id: string;
   name: string;
-  cost: number;
+  cost: string | number;
   actionType: ActionType;
   description: string;
 }
