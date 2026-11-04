@@ -3,6 +3,7 @@ import { CampaignWorkspace } from "@/components/campaign/CampaignWorkspace";
 import { MemberSheetModal } from "@/components/campaign/MemberSheetModal";
 import { PreparationCredentials } from "@/components/campaign/PreparationCredentials";
 import { PreparationDrafts } from "@/components/campaign/PreparationDrafts";
+import { NpcBestiaryLink } from "@/components/campaign/NpcBestiaryLink";
 import { useTheme } from "@/context/ThemeContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { useRouter } from "expo-router";
@@ -508,6 +509,10 @@ export default function GMCampaignsScreen() {
             quests={quests}
             encounters={encounters}
             npcs={npcs}
+            renderNpcBestiaryLink={selected && session ? (npc) => (
+              <NpcBestiaryLink key={`${selected.id}:${npc.id}`} campaignId={selected.id} npcId={npc.id}
+                baseUrl={session.baseUrl} sessionToken={session.token} colors={colors} onSessionExpired={clearSession} />
+            ) : undefined}
             preparationPanel={selected && session ? (
               <PreparationCredentials key={selected.id} campaignId={selected.id}
                 baseUrl={session.baseUrl} sessionToken={session.token} colors={colors} onSessionExpired={clearSession} />

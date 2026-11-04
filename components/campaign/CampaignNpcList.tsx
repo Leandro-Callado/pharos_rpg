@@ -13,6 +13,7 @@ interface CampaignNpcListProps {
   onCreateNpc?: (npc: CampaignNpcInput) => void;
   onUpdateNpc?: (npcId: string, npc: CampaignNpcInput) => void;
   onDeleteNpc?: (npcId: string) => void;
+  renderBestiaryLink?: (npc: CampaignNpc) => React.ReactNode;
 }
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
@@ -32,6 +33,7 @@ export function CampaignNpcList({
   onCreateNpc,
   onUpdateNpc,
   onDeleteNpc,
+  renderBestiaryLink,
 }: CampaignNpcListProps) {
   const [attitudeFilter, setAttitudeFilter] = useState<"all" | NpcAttitude>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function CampaignNpcList({
   const [attitude, setAttitude] = useState<NpcAttitude>("neutral");
   const [description, setDescription] = useState("");
   const [gmNotes, setGmNotes] = useState("");
+  const [combatData, setCombatData] = useState<CampaignNpcInput["combatData"]>(null);
   const [visibility, setVisibility] = useState<NpcVisibility>("party");
   const [showForm, setShowForm] = useState(false);
 
@@ -50,6 +53,7 @@ export function CampaignNpcList({
     setAttitude("neutral");
     setDescription("");
     setGmNotes("");
+    setCombatData(null);
     setVisibility("party");
     setShowForm(false);
   }
@@ -61,6 +65,7 @@ export function CampaignNpcList({
     setAttitude(npc.attitude);
     setDescription(npc.description || "");
     setGmNotes(npc.gmNotes || "");
+    setCombatData(npc.combatData);
     setVisibility(npc.visibility);
     setShowForm(true);
   }
@@ -73,6 +78,7 @@ export function CampaignNpcList({
       attitude: npc.attitude,
       description: npc.description,
       gmNotes: npc.gmNotes,
+      combatData: npc.combatData,
       visibility: "party",
     });
   }
@@ -87,6 +93,7 @@ export function CampaignNpcList({
       attitude,
       description: description.trim(),
       gmNotes: gmNotes.trim(),
+      combatData,
       visibility,
     };
 
@@ -364,6 +371,7 @@ export function CampaignNpcList({
               )}
 
               {/* Ações (GM apenas) */}
+              {isGm && renderBestiaryLink?.(npc)}
               {isGm && (
                 <View style={styles.cardActions}>
                   {npc.visibility === "gm" && onUpdateNpc && (
