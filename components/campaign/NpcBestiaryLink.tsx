@@ -1,8 +1,9 @@
 import { ThemeColors } from "@/constants/theme";
 import { useCampaignMeta } from "@/context/CampaignContext";
 import { CampaignApiError, createCampaignApi } from "@/services/campaignApi";
+import { formatBestiaryField } from "@/utils/bestiarySheetFormat";
 import React, { useMemo, useState } from "react";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Image, Platform, Text, TouchableOpacity, View } from "react-native";
 
 const fieldLabels: Record<string, string> = {
   id: "Identificador", name: "Nome", level: "Nível", class: "Classe", ancestry: "Ancestralidade",
@@ -17,6 +18,11 @@ interface Props {
   campaignId: string; npcId: string; baseUrl: string; sessionToken: string;
   colors: ThemeColors; onSessionExpired: () => void;
 }
+
+const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
+
+/** O vínculo é consultado no celular durante a mesa: alvo de toque de 44px. */
+const touchTarget = { paddingVertical: 11, minHeight: 44, justifyContent: "center" } as const;
 
 /** Consulta e vincula uma ficha privada sem alterar o NPC ou o bestiário. */
 export function NpcBestiaryLink({ campaignId, npcId, baseUrl, sessionToken, colors, onSessionExpired }: Props) {
@@ -50,7 +56,7 @@ export function NpcBestiaryLink({ campaignId, npcId, baseUrl, sessionToken, colo
   }
 
   const button = (label: string, action: () => void, disabled = false) => (
-    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={action} style={{ paddingVertical: 7 }}>
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={action} style={[touchTarget, webPointer]}>
       <Text style={{ color: colors.primary, opacity: disabled ? 0.5 : 1 }}>{label}</Text>
     </TouchableOpacity>
   );
@@ -67,10 +73,12 @@ export function NpcBestiaryLink({ campaignId, npcId, baseUrl, sessionToken, colo
         {!!linked && button(showSheet ? "Ocultar ficha" : "Consultar ficha", () => setShowSheet(!showSheet))}
         {showSheet && linked && <View style={{ gap: 5 }}>
           {!!linked.image && <Image source={{ uri: linked.image }} accessibilityLabel={`Imagem de ${linked.name}`} style={{ width: 100, height: 100 }} />}
-          {Object.entries(linked).filter(([key]) => key !== "image").map(([key, value]) => <View key={key}>
-            <Text style={{ color: colors.textSecondary, fontWeight: "700" }}>{fieldLabels[key] || key}</Text>
-            <Text selectable style={{ color: colors.text }}>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</Text>
-          </View>)}
+          {Object.entries(linked)
+            .filter(([key, value]) => key !== "image" && formatBestiaryField(key, value))
+            .map(([key, value]) => <View key={key}>
+              <Text style={{ color: colors.textSecondary, fontWeight: "700" }}>{fieldLabels[key] || key}</Text>
+              <Text selectable style={{ color: colors.text }}>{formatBestiaryField(key, value)}</Text>
+            </View>)}
         </View>}
         {button("Alterar vínculo", () => { setSelection(linkedId); setEditing(true); })}
       </>}
