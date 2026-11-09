@@ -384,6 +384,12 @@ export function createCampaignApi({ baseUrl, getAccessToken, fetcher = fetch }: 
       `${campaignPath(campaignId)}/encounters/${encodeURIComponent(requiredText(encounterId, "ID do encontro"))}/launch`, "POST", {},
     ),
     listNpcs: (campaignId: string) => request<CampaignNpc[]>(`${campaignPath(campaignId)}/npcs`),
+    getNpcBestiaryLink: (campaignId: string, npcId: string) => request<{ templateId: string | null }>(
+      `${campaignPath(campaignId)}/npcs/${encodeURIComponent(requiredText(npcId, "ID do NPC"))}/bestiary-link`,
+    ),
+    setNpcBestiaryLink: (campaignId: string, npcId: string, templateId: string | null) => request<{ templateId: string | null }>(
+      `${campaignPath(campaignId)}/npcs/${encodeURIComponent(requiredText(npcId, "ID do NPC"))}/bestiary-link`, "PUT", { templateId },
+    ),
     createNpc: (campaignId: string, npc: CampaignNpcInput) => request<CampaignNpc>(
       `${campaignPath(campaignId)}/npcs`, "POST", npc,
     ),

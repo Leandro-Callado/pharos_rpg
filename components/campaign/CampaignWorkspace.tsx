@@ -40,6 +40,7 @@ interface CampaignWorkspaceProps {
   npcs?: CampaignNpc[];
   preparationPanel?: React.ReactNode;
   draftsPanel?: React.ReactNode;
+  renderNpcBestiaryLink?: (npc: CampaignNpc) => React.ReactNode;
   onNameChange: (name: string) => void;
   onCreate: () => void;
   onRefresh: () => void;
@@ -661,6 +662,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     onCreateNpc={props.onCreateNpc}
                     onUpdateNpc={props.onUpdateNpc}
                     onDeleteNpc={props.onDeleteNpc}
+                    renderBestiaryLink={props.renderNpcBestiaryLink}
                   />
                 </View>
               )}
