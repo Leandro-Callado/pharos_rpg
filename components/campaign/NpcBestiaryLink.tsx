@@ -12,6 +12,7 @@ const fieldLabels: Record<string, string> = {
   initiativeBonus: "Iniciativa", speed: "Deslocamento", weapons: "Armas", equipment: "Equipamento",
   actions: "Ações", phases: "Fases", feats: "Façanhas", factionFeat: "Façanha faccional",
   specialFeat: "Façanha especial", specialization: "Especialização",
+  createdAt: "Criado em", updatedAt: "Atualizado em",
 };
 
 interface Props {
@@ -74,7 +75,7 @@ export function NpcBestiaryLink({ campaignId, npcId, baseUrl, sessionToken, colo
         {showSheet && linked && <View style={{ gap: 5 }}>
           {!!linked.image && <Image source={{ uri: linked.image }} accessibilityLabel={`Imagem de ${linked.name}`} style={{ width: 100, height: 100 }} />}
           {Object.entries(linked)
-            .filter(([key, value]) => key !== "image" && formatBestiaryField(key, value))
+            .filter(([key, value]) => key !== "image" && key !== "id" && formatBestiaryField(key, value))
             .map(([key, value]) => <View key={key}>
               <Text style={{ color: colors.textSecondary, fontWeight: "700" }}>{fieldLabels[key] || key}</Text>
               <Text selectable style={{ color: colors.text }}>{formatBestiaryField(key, value)}</Text>

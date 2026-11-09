@@ -1,5 +1,7 @@
 type BestiaryRecord = Record<string, unknown>;
 
+const timestampKeys = new Set(["createdAt", "updatedAt"]);
+
 /** A ficha vem da sincronização do bestiário, então nenhuma forma é garantida. */
 function isRecord(value: unknown): value is BestiaryRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -9,6 +11,18 @@ function asText(value: unknown): string {
   if (typeof value === "string") return value.trim();
   if (typeof value === "number") return String(value);
   return "";
+}
+
+/** ISO da store vira "09/11/2026 21:39"; valor imprevisível permanece como veio. */
+function formatTimestamp(value: unknown): string {
+  if (typeof value !== "string") return asText(value);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const hour = String(date.getUTCHours()).padStart(2, "0");
+  const minute = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${day}/${month}/${date.getUTCFullYear()} ${hour}:${minute}`;
 }
 
 function signedModifier(value: unknown): string {
@@ -48,6 +62,7 @@ function detailLine(key: string, entry: unknown): string {
  */
 export function formatBestiaryField(key: string, value: unknown): string {
   if (value === null || value === undefined) return "";
+  if (timestampKeys.has(key)) return formatTimestamp(value);
   if (Array.isArray(value)) return value.map((entry) => detailLine(key, entry)).filter(Boolean).join("\n");
   if (isRecord(value)) {
     if (key === "attributes") {
