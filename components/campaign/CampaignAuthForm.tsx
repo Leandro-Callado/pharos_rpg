@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle, chipFor, chipWith } from "@/constants/design-tokens";
+import { buttonStyle, chipFor, chipWith, gmButton } from "@/constants/design-tokens";
 import { tableNamesForRole, TableRole } from "@/services/tableRoster";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -13,6 +13,7 @@ interface CampaignAuthFormProps {
 }
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
+const webNoSelect = Platform.OS === "web" ? ({ userSelect: "none" } as const) : {};
 
 const DEFAULT_SERVER_URL =
   process.env.EXPO_PUBLIC_API_URL || "https://pharos-server.yagomaia.com.br";
@@ -43,9 +44,17 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
   ];
 
   const isGm = role === "gm";
-  // Fill do ícone e do badge vêm do chip: o acento resolve ink e filete por
-  // paleta, sem tint translúcido.
-  const roleChip = chipFor(colors, isGm ? "primary" : "secondary");
+  const accentColor = isGm ? colors.gmAccent : colors.primary;
+  // Fill do ícone e do badge vêm do chip: no fluxo do mestre usa gmAccent, nunca
+  // o primary do jogador.
+  const roleChip = isGm ? chipWith(colors, colors.gmAccent) : chipFor(colors, "secondary");
+  const submitDisabled = busy || !name || !pin;
+  const submitStyle = isGm
+    ? gmButton(colors, submitDisabled ? "disabled" : "solid")
+    : buttonStyle(colors, "primary", submitDisabled ? "disabled" : "solid");
+  const selectedChoiceStyle = isGm
+    ? gmButton(colors, "solid")
+    : buttonStyle(colors, "primary", "solid");
 
   return (
     <View
@@ -63,7 +72,7 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
         <View
           style={[
             styles.iconWrapper,
-            chipWith(colors, isGm ? colors.primary : colors.secondary),
+            roleChip,
           ]}
         >
           {isGm ? (
@@ -115,9 +124,9 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => setBaseUrl("https://pharos-server.yagomaia.com.br")}
-            style={[styles.chip, { borderColor: colors.primary, backgroundColor: colors.inputBg }, webPointer]}
+            style={[styles.chip, { borderColor: accentColor, backgroundColor: colors.inputBg }, webPointer]}
           >
-            <Text style={[styles.chipText, { color: colors.primary, fontWeight: "600" }]}>pharos-server</Text>
+            <Text style={[styles.chipText, { color: accentColor, fontWeight: "600" }]}>pharos-server</Text>
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
@@ -144,23 +153,25 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
                 onPress={() => setName(member)}
                 style={[
                   styles.choice,
-                  {
-                    borderColor: isSelected ? colors.primary : colors.border,
-                    backgroundColor: isSelected ? colors.primary : colors.inputBg,
-                  },
+                  isSelected
+                    ? selectedChoiceStyle
+                    : {
+                        borderColor: colors.border,
+                        backgroundColor: colors.inputBg,
+                      },
                   webPointer,
                 ]}
               >
                 <Ionicons
                   name={isSelected ? "checkmark-circle" : "person-outline"}
                   size={16}
-                  color={isSelected ? colors.onPrimary : colors.textSecondary}
+                  color={isSelected ? selectedChoiceStyle.color : colors.text}
                 />
                 <Text
                   style={[
                     styles.choiceText,
                     {
-                      color: isSelected ? colors.onPrimary : colors.text,
+                      color: isSelected ? selectedChoiceStyle.color : colors.text,
                       fontWeight: isSelected ? "bold" : "normal",
                     },
                   ]}
@@ -196,20 +207,22 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
       {/* Botão de Envio */}
       <TouchableOpacity
         accessibilityRole="button"
-        disabled={busy || !name || !pin}
+        disabled={submitDisabled}
         onPress={submit}
         style={[
           styles.button,
-          buttonStyle(colors, "primary", busy || !name || !pin ? "disabled" : "solid"),
-          webPointer,
+          submitStyle,
+          !submitDisabled && webPointer,
         ]}
       >
         <Ionicons
           name={busy ? "hourglass-outline" : "log-in-outline"}
           size={20}
-          color={busy || !name || !pin ? colors.text : colors.onPrimary}
+          color={submitStyle.color}
         />
-        <Text style={[styles.buttonText, (busy || !name || !pin) && { color: colors.text }]}>{busy ? "Autenticando..." : "Entrar na Mesa"}</Text>
+        <Text style={[styles.buttonText, webNoSelect, { color: submitStyle.color }]}>
+          {busy ? "Autenticando..." : "Entrar na Mesa"}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -337,7 +350,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 16,
   },

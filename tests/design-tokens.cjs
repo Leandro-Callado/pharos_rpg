@@ -777,7 +777,7 @@ const FIGMA_ANCHORS = [
   ['dark', 'accentStroke', '#C98C84'],
   ['dark', 'cardBorder', '#C98C84'],
   ['dark', 'success', '#7FB6A8'],
-  ['dark', 'info', '#9A9AF5'],
+  ['dark', 'info', '#7FB2E5'],
   ['dark', 'gold', '#E8B45C'],
   ['dark', 'error', '#F0786C'],
   // Chip do kit de componentes: fill neutro opaco + ink e filete do primary.

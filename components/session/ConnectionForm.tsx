@@ -1,3 +1,4 @@
+import { buttonStyle, gmButton } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -15,6 +16,7 @@ interface Props {
   onConnect: (ip: string, code: string) => void;
   title?: string;
   btnLabel?: string;
+  role?: "player" | "gm";
   extraButton?: React.ReactNode; // Para o botão de "Reconectar" ou "Entrar como GM"
 }
 
@@ -22,11 +24,14 @@ export const ConnectionForm = ({
   onConnect,
   title = "Conectar",
   btnLabel = "ENTRAR",
+  role = "player",
   extraButton,
 }: Props) => {
   const { colors } = useTheme();
   const [ip, setIp] = useState("");
   const [code, setCode] = useState("");
+  const isGm = role === "gm";
+  const connectBtnStyle = isGm ? gmButton(colors, "solid") : buttonStyle(colors, "primary", "solid");
 
   return (
     <KeyboardAvoidingView
@@ -40,7 +45,7 @@ export const ConnectionForm = ({
         ]}
       >
         <View style={{ alignItems: "center", marginBottom: 20 }}>
-          <Ionicons name="wifi" size={40} color={colors.primary} />
+          <Ionicons name="wifi" size={40} color={isGm ? colors.gmAccent : colors.primary} />
           <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
         </View>
 
@@ -84,9 +89,9 @@ export const ConnectionForm = ({
 
         <TouchableOpacity
           onPress={() => onConnect(ip, code)}
-          style={[styles.btn, { backgroundColor: colors.primary }]}
+          style={[styles.btn, connectBtnStyle]}
         >
-          <Text style={styles.btnText}>{btnLabel}</Text>
+          <Text style={[styles.btnText, { color: connectBtnStyle.color }]}>{btnLabel}</Text>
         </TouchableOpacity>
 
         {extraButton}
@@ -113,5 +118,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   btn: { padding: 16, borderRadius: 8, alignItems: "center", marginTop: 8 },
-  btnText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  btnText: { fontWeight: "bold", fontSize: 16 },
 });

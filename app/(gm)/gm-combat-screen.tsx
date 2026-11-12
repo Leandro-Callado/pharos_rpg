@@ -139,6 +139,7 @@ export default function GMCombatScreen() {
           onConnect={handleConnectGM}
           title="Painel do Mestre"
           btnLabel="CONECTAR COMO MESTRE"
+          role="gm"
           extraButton={
             <TouchableOpacity
               onPress={() => setOfflineMode(true)}
