@@ -174,19 +174,144 @@ exportação web não valida a UI nativa.
 - **Dembrandt** (MCP configurado, `0.39.2`, `DEMBRANDT_KEY` vazio): extrai DOM/CSS de
   páginas renderizadas. Não extrai estilos de uma interface que está dentro de uma
   imagem (ex.: mockup em Pinterest). Requer `install-browser` para Playwright.
-- **ui-ux-pro-max** (skill instalada): dois buscas com `--stack react-native`
+- **ui-ux-pro-max** (skill instalada): duas buscas com `--stack react-native`
   (`"theme tokens dark mode React Native 0.81"` e `"dark mode theming"`) **não
   retornaram matches**. As orientações usadas vieram de `styles.csv`, `colors.csv`,
   `typography.csv` e `app-interface.csv`. Para detalhes específicos de RN 0.81,
   consultar a documentação oficial de Expo 54/RN 0.81 antes de implementar — sem
-  atualizar a stack para accommodar sugestões.
+  atualizar a stack para acomodar sugestões.
 - Evidência externa não autoriza dependências, assets remotos ou troca de tema.
 
 ---
 
-## 7. Decisão pendente do operador
+## 7. Referências analisadas (evidência)
 
-1. Direção: **A** (Roxo de Mesa), **B** (Spotlight Gold) ou **C** (Terminal de Dados)?
-2. Tipografia: system fonts (opção 1) ou fontes versionadas (opção 2)?
+### 7.1 Pocket Bard — `https://www.pocketbard.app/`
+
+Extraído com Dembrandt 0.39.2 (robots.txt permite a página). É o comparável mais próximo
+do Pharos: companion app para mestres de RPG, web.
+
+| Medido | Valor |
+|---|---|
+| Stack | Next.js 14.2.35, React 18, Tailwind 3.4.14, Headless UI |
+| Sistema de ícones | Material Symbols (font) + Heroicons v2 (SVG) |
+| Fundo dominante | `#FFF3E6` (cream) — areaFrac 0,87 da página |
+| Surface | `#FFEDDC` (peach) |
+| Ink/accent escuro | `#4E3116` (154 ocorrências), `#34241C`, `#684E3F` |
+| Accent quente | `#FEB66B` (110), `#F6B581`, `#D09060` |
+| Tipografia display | `efcoBrookshire` 72/60/48 px, peso 400, lineHeight 1.00 |
+| Tipografia corpo/UI | `Caudex` 16–44 px (serif), pesos 400/600/700 |
+| Tipografia utilitária | `Mulish` 12–20 px (sans); labels 20 px uppercase, tracking 4 px |
+| Escala de espaçamento | 4 px base (4, 8, 10, 12, 14, 16, 20…) |
+| Raios observados | 0, 4, 8, 10 e pill (9999 px) |
+| Breakpoints | 480, 640, 768, 1024, 1280, 1536 |
+| Variáveis de fonte | FILL 0–1, GRAD 0, opsz 24–48, wght 400–600 |
+
+Licença: Caudex e Mulish constam como Google Fonts (tipicamente SIL OFL);
+`efcoBrookshire` é self-hosted sem licença identificável — **não copiar** sem verificar.
+Nota: o site opera em modo claro (`manifest.themeColor #ffffff`); o contraparte escuro do
+Pharos é derivado, não medido nele.
+
+### 7.2 Mock de referência (Pinterest)
+
+`https://i.pinimg.com/736x/36/6d/6a/366d6a7a2c92e0a4c322e06cbcdb5726.jpg`
+O DOM da página do Pinterest contém a UI do Pinterest, não a do mock — os valores abaixo
+são **leitura visual aproximada**, não extração de CSS.
+
+- Metáfora: caderno de mesa aberto (two-page spread) com separadores por tipo de conteúdo
+  (`Journal`, `Map`, `Locations`, `Clues`, `Artifacts`, `Notes`, `Case Files`).
+- Sidebar escura tipo couro com disco de progresso (62 %) e checklist de localidades
+  (`3/5`, `4/6`, `2/5`).
+- Páginas em papel parchment, ilustrações a traço de tinta, mapas com marcadores.
+- Acentos verdigris/teal, terracota e ouro discreto; estados marcados com `?` e `✓`.
+
+O que é transplantável (estrutura, não aparência literal): hierarquia por tipo de
+material, progresso visível do preparo da sessão e estados explícitos `?`/`✓` — sempre
+com texto ou ícone além da cor.
+
+### 7.3 PDFs do processo criativo (Sprint 1)
+
+Extraídos com `pypdf` (12 + 2 + 2 + 2 páginas). Síntese que condiciona a identidade:
+
+- Persona: **Victor Kléber Mayrink, "O Arquiteto de Mundos"** — cria regras, mapas e lore
+  próprios; métrica de sucesso é "diversão, surpresa e imersão contínua".
+- Dores: sobrecarga no combate, retrabalho quando o grupo desvia da rota, dispersão de
+  mídias (Obsidian + Docs + gavetas), improviso matemático sob pressão.
+- Declaração formal do problema: falta uma **plataforma personalizável** para sistemas
+  autorais que não trave a fluidez da sessão.
+- Gap de mercado identificado: editores de notas (passivos), acervo físico (disperso) e
+  VTTs tradicionais (configuração pesada).
+
+Consequência visual: o app deve ler como **ferramenta de mesa pronta para uso imediato**,
+não como VTT completo. Densidade média, tipografia serifada para lore e sans/mono para
+números de combate.
+
+Também existem na pasta: `Apresentação do Aplicativo - Pharos RPG.pdf` (12 p.),
+`Orientacao_Sprint_2.pdf`, `Relatório Sprint 2 - Pharos RPG.pdf` (7 p.) e `sprint2.tex`.
+
+### 7.4 Arquivo Figma Make — não acessível
+
+`https://www.figma.com/make/5kLjIKaUW38b8LwXgflJOU/...`
+- O MCP do Figma retornou: *"This tool is not supported for Make files. Supported file
+  types: Design, Figjam, Slides, Figspec."*
+- `robots.txt` de figma.com bloqueia `/make/*` — não vou contornar essa restrição.
+
+Para analisar, preciso de uma destas: (a) o arquivo convertido/aberto como **Design**,
+(b) screenshots das telas, ou (c) exportar como PDF/PNG. Sem isso, qualquer comentário
+sobre ele seria invenção.
+
+---
+
+## 8. Direção derivada das referências: "Grimório de Mesa" (D)
+
+Direção **D** nasce da interseção de 7.1 (paleta medida), 7.2 (metáfora de estrutura) e
+7.3 (persona e dores). Contrastes recalculados para cada par.
+
+### D-light — parchment (mesa clara)
+
+| Token | Valor | Contraste medido |
+|---|---|---|
+| `background` | `#FFF3E6` | — |
+| `surface` | `#FFEDDC` | texto `#2A1F18` = **14,07:1** |
+| `text` | `#2A1F18` | 14,07:1 sobre surface |
+| `textSecondary` | `#684E3F` | 6,69:1 (AA) |
+| `primary` (fill de botão) | `#4E3116` | branco **11,83:1** (AAA) |
+| `accent` (pill/destaque) | `#FEB66B` | ink `#34241C` **8,56:1** |
+| `accent` decorativo (filete/ornamento) | `#C9A227` | 2,12:1 sobre surface / 2,21:1 sobre background → **não usar como texto** |
+| `hp` | `#B14A3A` | 4,71:1 (AA) |
+| `focus` | `#4A7BA7` | 3,93:1 (não-texto, ≥3:1) |
+| `gold` (loot) | `#E8B45C` | 1,66:1 como texto sobre surface → usar como fill, com ink em cima |
+| `border` | `#8A7365` | 3,90:1 (≥3:1) |
+| `border` forte | `#6E5B4C` | 5,64:1 |
+
+### D-dark — noite de mesa
+
+| Token | Valor | Contraste medido |
+|---|---|---|
+| `background` | `#1C1410` | — |
+| `surface` | `#2A1F18` | texto `#F5E7DC` = **13,27:1** |
+| `text` | `#F5E7DC` | 14,99:1 sobre background |
+| `textSecondary` | `#B9A79A` | 6,93:1 (AA) |
+| `primary` (gold, fill) | `#E8B45C` | texto `#1C1410` **9,61:1** — **nunca branco** (1,89:1) |
+| `hp` | `#C0493A` | 3,25:1 não-texto; 4,89:1 como texto grande |
+| `success`/verdigris | `#7FB6A8` | 7,00:1 (AAA) |
+| `focus` | `#8FB8D6` | 7,64:1 |
+| `border` | `#8C7B6B` | 3,95:1 (≥3:1) |
+| `border` forte | `#7A6A5C` | 3,09:1 |
+
+Regras de estado e estrutura (de 7.2 e do catálogo UX):
+- Raios 4 / 8 / 10 + pill; ritmo de espaçamento 4/8 px em tokens.
+- Todo badge de condição, HP ou turno: cor + texto/ícone.
+- Estados `?` (desconhecido) e `✓` (preparado) como linguagem de produto.
+- Touch target `Platform.select({ ios: 44, android: 48 })`.
+
+---
+
+## 9. Decisão pendente do operador
+
+1. Direção: **D** (Grimório de Mesa), ou manter **A** / **B** / **C**?
+2. Tipografia: system fonts (opção 1) ou fontes versionadas (`Caudex` + `Mulish` + mono)?
 3. Prioridade de fatias: primeiro o HUD de combate (mestre) ou primeiro as fichas
    do jogador (mobile)?
+4. Enviar o Figma Make como Design/screenshots para incorporar as decisões daquela
+   apresentação.
