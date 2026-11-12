@@ -319,8 +319,8 @@ const vinho: { light: Palette; dark: Palette } = {
     secondary: "#C98C84", // terracota clara; 4,77:1 (no design é "aviso e borda")
     onSecondary: "#231A1A", // 6,13:1 sobre o fill
     text: "#FAF9F5", // 12,56:1 sobre surface
-    textSecondary: "#C98C84", // 4,77:1 sobre surface; 4,40:1 sobre inputBg — abaixo de AA, por isso fills neutros de estado usam `text`
-    border: "#C98C84", // 4,77:1 — borda real dos cards no escuro
+    textSecondary: "#C4B5AD", // 6,65:1 sobre surface, 6,15:1 sobre inputBg (neutro quente, separado de warning)
+    border: "#8E8079", // 3,47:1 sobre surface — borda neutra para não competir com warning/gmAccent
     inputBg: "#3B342F", // surface elevada
     error: "#F0786C", // derivado; #E4675B é 4,03:1 sobre surface e não passa AA
     onError: "#231A1A", // 6,16:1
@@ -328,8 +328,8 @@ const vinho: { light: Palette; dark: Palette } = {
     onSuccess: "#231A1A", // 7,42:1
     warning: "#C98C84",
     onWarning: "#231A1A", // 6,13:1
-    info: "#9A9AF5",
-    onInfo: "#231A1A", // 6,74:1
+    info: "#7FB2E5", // azul frio distinto do periwinkle (primary); 5,92:1 sobre surface
+    onInfo: "#231A1A", // 7,62:1
     hp: "#E4675B", // 4,62 sobre background, 4,03 sobre surface → barra/ícone
     focus: "#9A9AF5",
     gold: "#E8B45C", // derivado (latão sobre charcoal); 7,00:1
@@ -339,11 +339,11 @@ const vinho: { light: Palette; dark: Palette } = {
     chipFill: "#433F49", // declarado pelo kit de componentes, opaco
     chipText: "#FAF9F5", // primary dá só 4,06:1; o design usa papel (9,74:1)
     chipBorder: "#9A9AF5", // 5,24:1 sobre surface
-    iconDefault: "#C98C84",
-    cardBorder: "#C98C84",
-    gmFill: "#5B2829", // bordô da banda; papel 11,20:1. Fill só 1,12:1 sobre surface:
-    onGmFill: "#FAF9F5", // o filete terracota (4,77:1 sobre surface) é o que define o botão
-    gmAccent: "#C98C84",
+    iconDefault: "#C4B5AD",
+    cardBorder: "#C98C84", // âncora medida dos cards no Figma Make
+    gmFill: "#8C3642", // vinho elevado do mestre; papel 7,32:1, 1,71:1 sobre surface
+    onGmFill: "#FAF9F5", // filete gmAccent reforça o limite do botão
+    gmAccent: "#E8929D", // vinho claro rosado, separado do terracota de warning
     actionStandard: "#9A9AF5", // periwinkle; 6,74:1
     onActionStandard: "#231A1A",
     actionBonus: "#C98C84", // terracota; 6,13:1
