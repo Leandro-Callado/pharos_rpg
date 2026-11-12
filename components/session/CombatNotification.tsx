@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipWith } from "@/constants/design-tokens";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
@@ -54,6 +55,10 @@ export const CombatNotification = ({
     }
   }, [type, colors]);
 
+  // A caixa do ícone é um chip: fill neutro opaco, filete e ink semânticos. O
+  // fill saturado + #fff era o caso que falha (branco sobre gold = 1,89:1).
+  const iconChip = chipWith(colors, config.color);
+
   const handleClose = useCallback(() => {
     Animated.timing(slideAnim, {
       toValue: -150,
@@ -103,8 +108,16 @@ export const CombatNotification = ({
         },
       ]}
     >
-      <View style={[styles.iconBox, { backgroundColor: config.color }]}>
-        <Ionicons name={config.icon} size={24} color="#fff" />
+      <View
+        style={[
+          styles.iconBox,
+          {
+            backgroundColor: iconChip.backgroundColor,
+            borderColor: iconChip.borderColor,
+          },
+        ]}
+      >
+        <Ionicons name={config.icon} size={24} color={iconChip.color} />
       </View>
 
       <View style={styles.content}>

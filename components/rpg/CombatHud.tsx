@@ -1,5 +1,6 @@
 import { StatBar } from "@/components/ui/StatBar";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { ActiveCondition } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
@@ -80,19 +81,13 @@ export const CombatHud = ({
               <View
                 style={[
                   styles.modBadge,
-                  {
-                    borderColor: stanceMod > 0 ? colors.success : colors.error,
-                    backgroundColor:
-                      stanceMod > 0
-                        ? colors.success + "20"
-                        : colors.error + "20",
-                  },
+                  stanceMod > 0 ? chipFor(colors, "success") : chipFor(colors, "error"),
                 ]}
               >
                 <Ionicons
                   name={stanceMod > 0 ? "arrow-up" : "arrow-down"}
                   size={10}
-                  color={stanceMod > 0 ? colors.success : colors.error}
+                  color={stanceMod > 0 ? chipFor(colors, "success").color : chipFor(colors, "error").color}
                 />
               </View>
             )}
@@ -155,7 +150,7 @@ const getStyles = (colors: any) =>
     conditionsRow: {
       paddingTop: 8,
       borderTopWidth: 1,
-      borderTopColor: colors.border + "40",
+      borderTopColor: colors.border,
     },
     verticalSeparator: {
       width: 1,

@@ -376,8 +376,8 @@ export default function SessionCombatScreen() {
       {isMyControl ? (
         <View style={{ flex: 1 }}>
           {isPetTurn && (
-            <View style={{ padding: 8, backgroundColor: colors.primary + "20", alignItems: "center" }}>
-              <Text style={{ color: colors.primary, fontWeight: "bold" }}>
+            <View style={{ padding: 8, backgroundColor: colors.chipFill, borderBottomWidth: 1, borderBottomColor: colors.chipBorder, alignItems: "center" }}>
+              <Text style={{ color: colors.chipText, fontWeight: "bold" }}>
                 🐾 CONTROLANDO: {currentActor?.name}
               </Text>
             </View>

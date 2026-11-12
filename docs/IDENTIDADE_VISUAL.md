@@ -570,10 +570,11 @@ exatos.
    0.81 não resolve `Georgia` em Android; `monospace` funciona no Android e exige
    escolha explícita no iOS. Sem `expo-font` + fonte versionada, a parte serif
    não é implementável — e isso depende da decisão do operador sobre fontes.
-3. **41 sites violam a regra "sem transparência".** Tints do tipo
+3. **41 sites violavam a regra "sem transparência".** Tints do tipo
    `colors.primary + "15"` (13), `colors.error + "20"` (9),
-   `colors.border + "40/50"` (12) e afins ainda existem na UI, além de 32
-   `rgba()` de camada. Nenhum deles vem do design; são herança do tema antigo.
+   `colors.border + "40/50"` (12) e afins. Nenhum deles vem do design; são herança
+   do tema antigo. **Liquidados na fatia 3 (§14)**; restam 51 `rgba()` de camada e
+   24 `opacity < 1`, travados por baseline.
 4. **A generalização da regra do filete expôs um defeito em D.** Ao transformar o
    teste em "toda banda cujo fill não se separa do fundo precisa de filete ≥ 3:1",
    `grimorio/light` falhou: `#E8B45C` contra `#FFF3E6` é 1,73:1 e o filete
@@ -631,16 +632,75 @@ tema antigo. A fatia dos chips resolve isso declarando o ink por fill.
 
 ---
 
-## 14. Próxima fatia (fichas do jogador)
+## 14. Fatia 3 executada — chips e fim do alpha (2026-11-12)
 
-1. **Tokens de chip** — `chipFill`, `chipText`, `chipBorder` como hex fixo (sem
-   alpha) por paleta. Para E, valores do design: claro `#E2DAE1` / `#5A2A6E` /
-   `#5A2A6E`; escuro `#433F49` / `#FAF9F5` / `#9A9AF5`. Para A e D, derivados pela
-   mesma fórmula e travados pelo teste de contraste.
-2. **Fim do alpha** — os 41 usos de `colors.x + "NN"` e os 32 `rgba()`.
-3. **Substituir os hex** de `components/rpg/NpcCard.tsx`, `SkillCard.tsx`,
-   `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx` por tokens,
-   baixando o orçamento (371 → ~330) a cada fatia.
-4. **Ink por fill semântico** — `error`, `success` e `warning` como fundo de botões
-   precisam do ink declarado por paleta, não de `#fff`.
-5. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
+**A regra do chip.** O kit de componentes declara chips com preenchimento neutro,
+texto e filete semânticos, e "opacidade de fill, texto, borda e camada: 100 %".
+`chipFor(palette, semantic)` e `chipWith(palette, accent)` implementam isso:
+
+- fill = `chipFill` da paleta, sempre opaco;
+- ink = o acento semântico, **se** ≥ 4,5:1 sobre o fill; senão `text`;
+- filete = o acento, **se** ≥ 3:1 sobre a `surface`; senão `chipBorder`;
+- o objeto devolve `borderWidth: 1` porque React Native não desenha borda sem
+  largura — isso evita uma style base duplicada em cada componente.
+
+**Values.** E claro `#E2DAE1` / `#5A2A6E` / `#5A2A6E` e E escuro `#433F49` /
+`#FAF9F5` / `#9A9AF5` são os hex medidos no kit (agora âncoras em
+`FIGMA_ANCHORS`). A e D não têm chip declarado no design, então o fill é derivado
+— primary 15 % sobre a surface — e um teste recalcula essa fórmula, para que
+"derivado" não signifique "arbitrário".
+
+**Inks que caíram para `text`** (medidos, não supostos): mesa/claro `error` e
+`warning`; grimório/claro todos os semânticos; vinho/escuro `error`, `success` e
+`warning`. Em todos esses casos o filete continuou semântico e ≥ 3:1.
+
+**O que saiu de código.**
+- 41 tints `colors.x + "NN"` → 0. A trava agora é `assert.equal(..., 0)`: voltar a
+  usar alpha é falha, não ratchet.
+- 7 bordas `colors.border + "40/50"` → filete sólido de 1 px.
+- `StanceSelector` (`#c62828`, `#c6282810`, `#c6282830`), `SkillList` (`#2e7d32`,
+  `#1565c0`, `#6a1b9a`) e `CombatantCard` (`#fb8c00`, `#8e24aa`) perderam os fills
+  Material.
+- `utils/conditionConfig.ts`: as 13 cores de condição viraram tokens semânticos.
+  **Decisão que precisa de validação do operador:** as condições agora carregam
+  severidade (`error` = impede ação, `warning` = desvantagem, `info` = posicional,
+  `textSecondary` = sensorial) e não uma cor por condição. Ícone e label continuam
+  distinguindo cada uma.
+- `DeathSaveMonitor`: o botão "ROLAGEM DE SALVAGUARDA" era `error` com `#fff`.
+  Nenhum ink está declarado para fills semânticos, e em A escuro branco sobre
+  `#F2475E` é 3,60:1. Passou a `primary` + `onPrimary`, que é AA nas seis paletas.
+- `CombatNotification`: a caixa do ícone era fill saturado com ícone branco (branco
+  sobre gold = 1,89:1). Agora é chip.
+
+**Travas em `tests/design-tokens.cjs` (20 testes no arquivo):**
+- `HEX_BUDGET` 371 → 340, contado **sem comentários** (antes, um hex escrito num
+  comentário inflava o número);
+- `WHITE_ON_PRIMARY_BASELINE = 0`, `ALPHA_TINT_BASELINE = 0` como proibição;
+- `WHITE_TEXT_BASELINE = 50`, `SCRIM_BASELINE = 21`, `RGBA_LAYER_BASELINE = 51`,
+  `OPACITY_BASELINE = 24` — só podem descer;
+- todo chip, em toda paleta e todo semântico, tem fill opaco, ink ≥ 4,5:1 e filete
+  ≥ 3:1;
+- `chipFill` de A e D confere com o blend de 15 %;
+- `chipFor` do E escuro cai para `text` quando primary dá só 4,06:1.
+
+**Validado:** 138 testes, lint 0, `tsc --noEmit` 0, `expo export --platform web` OK.
+**Não validado:** renderização nativa (Expo 54 / RN 0.81) — a única evidência visual
+ainda é a exportação web.
+
+**Dívida medida que sobra:** 147 literais de cor fora dos tokens (52 `#fff`, 17
+`#c62828`, 12 `#000` de sombra, e o resto do Material antigo), 51 `rgba()` de camada
+além dos 21 scrims de modal e 24 `opacity < 1`.
+
+---
+
+## 15. Próxima fatia
+
+1. **Ink por fill semântico** — `error`, `success` e `warning` como fundo de botão
+  ainda não têm ink declarado. Ou o design declara `onError`/`onSuccess`, ou esses
+  fills viram chip.
+2. **Os 51 `rgba()` de camada** e os 24 `opacity < 1` — estado desabilitado precisa
+  de fill/borda/tinta, não de opacity.
+3. **Scrims de modal** (21): declarar como exceção explícita no contrato, ou trocar
+  por `background` com camada opaca.
+4. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
+5. Depois disso, escolha de paleta por jogador/mestre com persistência.

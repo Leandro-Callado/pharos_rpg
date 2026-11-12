@@ -127,7 +127,7 @@ export const DeathSaveMonitor = ({
                 <MaterialCommunityIcons
                   name="dice-d20"
                   size={24}
-                  color="#fff"
+                  color={colors.onPrimary}
                 />
                 <Text style={styles.rollBtnText}>ROLAGEM DE SALVAGUARDA</Text>
               </TouchableOpacity>
@@ -138,7 +138,7 @@ export const DeathSaveMonitor = ({
                 <TextInput
                   style={styles.manualInput}
                   placeholder="Valor"
-                  placeholderTextColor={colors.error + "80"}
+                  placeholderTextColor={colors.textSecondary}
                   keyboardType="number-pad"
                   maxLength={2}
                   value={manualInput}
@@ -152,7 +152,14 @@ export const DeathSaveMonitor = ({
                   onPress={handleManualRoll}
                   disabled={!manualInput}
                 >
-                  <Text style={styles.manualBtnText}>CONFIRMAR</Text>
+                  <Text
+                    style={[
+                      styles.manualBtnText,
+                      !manualInput && styles.manualBtnTextDisabled,
+                    ]}
+                  >
+                    CONFIRMAR
+                  </Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -185,7 +192,7 @@ const getStyles = (colors: any) =>
       borderRadius: 12,
       padding: 20,
       borderWidth: 2,
-      borderColor: colors.error + "50",
+      borderColor: colors.error,
       marginBottom: 30,
     },
     row: {
@@ -223,7 +230,9 @@ const getStyles = (colors: any) =>
       letterSpacing: 4,
     },
     rollBtn: {
-      backgroundColor: colors.error,
+      // Ação principal da tela: fill primary + ink onPrimary (AA em toda paleta).
+      // `error` como fill não tem ink declarado pelo design.
+      backgroundColor: colors.primary,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -233,7 +242,7 @@ const getStyles = (colors: any) =>
       gap: 10,
     },
     rollBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 16,
     },
@@ -262,15 +271,22 @@ const getStyles = (colors: any) =>
     manualBtn: {
       backgroundColor: colors.surface,
       borderWidth: 1,
+      borderStyle: "solid",
       borderColor: colors.error,
       justifyContent: "center",
       paddingHorizontal: 20,
       borderRadius: 8,
     },
-    manualBtnDisabled: { opacity: 0.5 },
+    manualBtnDisabled: {
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+    },
     manualBtnText: {
       color: colors.error,
       fontWeight: "bold",
+    },
+    manualBtnTextDisabled: {
+      color: colors.textSecondary,
     },
     endTurnBtn: {
       width: "100%",

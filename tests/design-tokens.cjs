@@ -7,18 +7,20 @@ const ts = require('typescript');
 const UI_SOURCES = ['app', 'components', 'constants', 'context', 'utils'];
 const TOKEN_FILE = 'constants/design-tokens.ts';
 
-// Base medida antes da camada de tokens: 441 literais de cor em app/,
-// components/, constants/, context/, utils/, sendo 34 dentro de theme.ts.
-// A fatia 1 elimina os hex de theme.ts; o teto serve para impedir que
-// componentes novos vuelvan a hardcoded cores.
 // Base medida antes da camada de tokens: 441 literais de cor em app/, components/,
 // constants/, context/, utils/. A fatia 1 eliminou os hex de theme.ts; cada fatia
-// seguinte baixa o teto. 371 medido em 2026-11-12, depois de trocar 28 blancos por
-// colors.onPrimary e de tokenizar o action tracker do mestre.
-const HEX_BUDGET = 371;
+// seguinte baixa o teto. 340 medido em 2026-11-12 (comentários não contam), depois
+// de tokenizar os chips e de tirar os 13 hex Material de utils/conditionConfig.ts.
+const HEX_BUDGET = 340;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
-const ALPHA_TINT_BASELINE = 41;
+const ALPHA_TINT_BASELINE = 0;
+// Camadas translúcidas restantes. 21 são scrims de modal (rgba(0,0,0,0.x)), que o
+// design não proíbe: sem elas o modal não deixa ver a mesa atrás. As demais são
+// tints de camada do tema antigo e devem virar chip/token fatia a fatia.
+const SCRIM_BASELINE = 21;
+const RGBA_LAYER_BASELINE = 51;
+const OPACITY_BASELINE = 24;
 
 function tokenModule() {
   const source = fs.readFileSync(TOKEN_FILE, 'utf8');
@@ -30,6 +32,10 @@ function tokenModule() {
   return module.exports;
 }
 
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+}
+
 function hexCount(except) {
   let total = 0;
   for (const dir of UI_SOURCES) {
@@ -37,7 +43,7 @@ function hexCount(except) {
       const path = `${dir}/${entry}`;
       if (path === except) continue;
       if (!/\.(ts|tsx)$/.test(path)) continue;
-      const matches = fs.readFileSync(path, 'utf8').match(/#[0-9A-Fa-f]{3,6}/g);
+      const matches = stripComments(fs.readFileSync(path, 'utf8')).match(/#[0-9A-Fa-f]{3,6}/g);
       total += matches ? matches.length : 0;
     }
   }
@@ -176,9 +182,9 @@ test('nenhum texto sobre primary usa branco literal', () => {
 });
 
 // O design declara "Opacidade de fill, texto, borda e camada: 100 %". Tints do tipo
-// `colors.primary + "15"` são herança do tema antigo: 40 sites em 2026-11-12. A
-// fatia dos chips (docs/IDENTIDADE_VISUAL.md §13) substitui cada um por um token
-// opaco, e este número só pode descer.
+// `colors.primary + "15"` eram 41 sites em 2026-11-12; a fatia dos chips (docs/
+// IDENTIDADE_VISUAL.md §14) substituiu todos por chipFill/chipText/chipBorder. O
+// número está travado em zero: voltar a usar alpha é uma falha, não um ratchet.
 function alphaTintCount() {
   let total = 0;
   for (const dir of UI_SOURCES) {
@@ -191,11 +197,106 @@ function alphaTintCount() {
   return total;
 }
 
-test('tints com alpha não aumentam', () => {
+test('nenhum tint de cor usa alpha', () => {
   const count = alphaTintCount();
+  assert.equal(
+    count,
+    ALPHA_TINT_BASELINE,
+    `${count} sites usam colors.x + "NN"; o chip do design é opaco`
+  );
+});
+
+// Camadas translúcidas: scrims de modal são legítimos (sem eles não se vê a mesa
+// atrás), mas todo outro tint de camada é dívida. travado em 2026-11-12.
+function layerCounts() {
+  let rgba = 0;
+  let scrim = 0;
+  let opacity = 0;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8');
+      rgba += (source.match(/rgba\(/g) || []).length;
+      scrim += (source.match(/rgba\(0,\s*0,\s*0,\s*0\.[1-9]\)/g) || []).length;
+      opacity += (source.match(/opacity:\s*0\.\d+/g) || []).length;
+    }
+  }
+  return { rgba, scrim, opacity };
+}
+
+test('as camadas translúcidas não aumentam', () => {
+  const { rgba, scrim, opacity } = layerCounts();
   assert.ok(
-    count <= ALPHA_TINT_BASELINE,
-    `${count} sites usam tint com alpha (baseline ${ALPHA_TINT_BASELINE}); o design exige 100 % de opacidade`
+    scrim <= SCRIM_BASELINE,
+    `${scrim} scrims de modal (baseline ${SCRIM_BASELINE})`
+  );
+  assert.ok(
+    rgba - scrim <= RGBA_LAYER_BASELINE,
+    `${rgba - scrim} tints de camada rgba() (baseline ${RGBA_LAYER_BASELINE})`
+  );
+  assert.ok(
+    opacity <= OPACITY_BASELINE,
+    `${opacity} elementos com opacity < 1 (baseline ${OPACITY_BASELINE})`
+  );
+});
+
+// Chip do kit de componentes: fill neutro opaco, ink e filete semânticos. A
+// função resolve o ink por contraste, então nenhum componente precisa de "#fff".
+const CHIP_SEMANTICS = [
+  'primary',
+  'secondary',
+  'error',
+  'success',
+  'warning',
+  'info',
+  'gold',
+  'focus',
+  'hp',
+  'textSecondary',
+];
+
+test('todo chip tem fill opaco, ink ≥ 4.5:1 e filete ≥ 3:1', () => {
+  const { PALETTES, contrastRatio, chipFor } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      assert.match(
+        colors.chipFill,
+        /^#[0-9A-Fa-f]{6}$/,
+        `${id}/${variant} chipFill não é um hex opaco de 6 dígitos`
+      );
+      for (const semantic of CHIP_SEMANTICS) {
+        const chip = chipFor(colors, semantic);
+        assert.equal(
+          chip.backgroundColor,
+          colors.chipFill,
+          `${id}/${variant} ${semantic}: chip não usa o fill da paleta`
+        );
+        const ink = contrastRatio(chip.color, chip.backgroundColor);
+        const stroke = contrastRatio(chip.borderColor, colors.surface);
+        assert.ok(
+          ink >= 4.5,
+          `${id}/${variant} ${semantic}: ink ${chip.color} sobre ${chip.backgroundColor} = ${ink.toFixed(2)}:1`
+        );
+        assert.ok(
+          stroke >= 3,
+          `${id}/${variant} ${semantic}: filete ${chip.borderColor} sobre surface = ${stroke.toFixed(2)}:1`
+        );
+      }
+    }
+  }
+});
+
+test('chipFor cai para a tinta do corpo quando o acento não é legível', () => {
+  const { PALETTES, contrastRatio, chipFor } = tokenModule();
+  // Em E escuro, primary #9A9AF5 sobre chipFill #433F49 dá 4.06:1 — abaixo de AA.
+  const dark = PALETTES.vinho.dark;
+  const chip = chipFor(dark);
+  assert.equal(chip.color, dark.text, 'ink deveria ter caído para text');
+  assert.ok(
+    contrastRatio(chip.color, dark.chipFill) >= 4.5,
+    'fallback de ink precisa ser legível'
   );
 });
 
@@ -223,11 +324,11 @@ test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => 
   );
 });
 
-// Literais de texto branco que ainda existem na UI: 57 em 2026-11-12, espalhados
+// Literais de texto branco que ainda existem na UI: 50 em 2026-11-12, espalhados
 // em modals, fichas e telas de campanha. Cada um está sobre um fill que ainda não
 // é token (#c62828, #2e7d32, rgba, etc.). O design declara "opacidade 100 %" e ink
 // por fill, então cada fatia baixa este número — ele nunca pode subir.
-const WHITE_TEXT_BASELINE = 57;
+const WHITE_TEXT_BASELINE = 50;
 
 test('a dívida de texto branco literal não aumenta', () => {
   let count = 0;
@@ -278,6 +379,13 @@ const FIGMA_ANCHORS = [
   ['dark', 'info', '#9A9AF5'],
   ['dark', 'gold', '#E8B45C'],
   ['dark', 'error', '#F0786C'],
+  // Chip do kit de componentes: fill neutro opaco + ink e filete do primary.
+  ['light', 'chipFill', '#E2DAE1'],
+  ['light', 'chipText', '#5A2A6E'],
+  ['light', 'chipBorder', '#5A2A6E'],
+  ['dark', 'chipFill', '#433F49'],
+  ['dark', 'chipText', '#FAF9F5'],
+  ['dark', 'chipBorder', '#9A9AF5'],
 ];
 
 test('E — Vinho de Mesa usa exatamente as âncoras medidas do design', () => {
@@ -360,26 +468,29 @@ test('banda estrutural sem contraste contra o fundo sempre ganha filete', () => 
   }
 });
 
-// `colors.primary + "15"` aparece 13 vezes como fundo de chips e badges. Quando o
-// texto do chip também usa `primary`, o contraste cai — em E escuro dá 4,06:1.
-// Regra: tint de primary recebe `text`, nunca `primary`.
-function tintOf(hex, background, alpha) {
+// `colors.primary + "15"` aparecia 13 vezes como fundo de chip, com o texto na
+// mesma cor — em E escuro isso dava 4,06:1. Os tints morreram: A e D declararam
+// chipFill como o blend de 15 % do primary sobre a surface (hex opaco), e E usa o
+// fill do kit. Este teste garante que o token de A/D ainda é a fórmula que o
+// componente do design descreve, e que o ink do chip é legível.
+function blend(fg, bg, alpha) {
   const channel = (value, index) => parseInt(value.slice(index, index + 2), 16);
   const mix = (index) =>
-    Math.round(channel(hex, index) * alpha + channel(background, index) * (1 - alpha));
+    Math.round(channel(fg, index) * alpha + channel(bg, index) * (1 - alpha));
   return '#' + [1, 3, 5].map((i) => mix(i).toString(16).padStart(2, '0')).join('');
 }
 
-test('tints de primary são legíveis quando usam text (e não primary)', () => {
-  const { PALETTES, contrastRatio } = tokenModule();
-  for (const [id, pair] of Object.entries(PALETTES)) {
+test('chipFill de A e D é o blend de 15 % do primary sobre a surface', () => {
+  const { PALETTES } = tokenModule();
+  for (const id of ['mesa', 'grimorio']) {
     for (const variant of ['light', 'dark']) {
-      const colors = pair[variant];
-      const tint = tintOf(colors.primary, colors.surface, 0.2);
-      assert.ok(
-        contrastRatio(colors.text, tint) >= 4.5,
-        `${id}/${variant}: text sobre tint de primary (${tint}) = ${contrastRatio(colors.text, tint).toFixed(2)}:1`
+      const colors = PALETTES[id][variant];
+      assert.equal(
+        colors.chipFill.toLowerCase(),
+        blend(colors.primary, colors.surface, 0.15),
+        `${id}/${variant} chipFill diverge da fórmula do kit`
       );
     }
   }
 });
+

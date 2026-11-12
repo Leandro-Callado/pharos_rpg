@@ -1,5 +1,6 @@
 // src/components/rpg/EquipSlot.tsx
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { EquipmentItem } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
@@ -77,7 +78,7 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
     flex: 1,
     backgroundColor: isEmpty ? colors.inputBg : colors.surface,
     borderWidth: 1,
-    borderColor: isEmpty ? colors.border : colors.primary + "40",
+    borderColor: isEmpty ? colors.border : colors.primary,
     borderRadius: 16,
     padding: 12,
     elevation: isEmpty ? 0 : 3,
@@ -133,7 +134,10 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
     color: isEmpty ? colors.textSecondary : colors.text,
   },
   statBadge: {
-    backgroundColor: colors.primary + "15",
+    backgroundColor: colors.chipFill,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colors.chipBorder,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -142,7 +146,7 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
   itemStats: { 
     fontSize: 10, 
     fontWeight: "900", 
-    color: colors.primary,
+    color: chipFor(colors).color,
   },
   cornerIndicator: {
     position: "absolute",
@@ -157,6 +161,5 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
     borderRightColor: colors.primary,
     borderTopColor: "transparent",
     transform: [{ rotate: "90deg" }],
-    opacity: 0.8,
   }
 });

@@ -122,7 +122,7 @@ const getStyles = (colors: any) =>
       justifyContent: "space-between",
       paddingVertical: 4,
       borderBottomWidth: 1,
-      borderBottomColor: colors.border + "40", // Borda muito sutil
+      borderBottomColor: colors.border, // 1 px sólido: o design não usa borda translúcida
     },
     historyDice: {
       fontSize: 16,

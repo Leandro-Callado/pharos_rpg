@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Stance } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
@@ -17,8 +18,8 @@ export const StanceSelector = ({
   turnActions,
   onStanceChange,
 }: StanceSelectorProps) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   if (!stances || stances.length === 0) return null;
 
@@ -51,14 +52,17 @@ export const StanceSelector = ({
               style={[
                 styles.btn,
                 isActive && (index === 0 ? styles.btnP1Active : styles.btnP2Active),
-                !canSwitch && { opacity: 0.4 },
+                !canSwitch && styles.btnDisabled,
               ]}
               onPress={() => canSwitch && onStanceChange(index)}
               disabled={!canSwitch}
               activeOpacity={0.7}
             >
               <Text
-                style={[styles.stanceName, isActive && styles.activeText]}
+                style={[
+                  styles.stanceName,
+                  isActive && (index === 0 ? styles.activeTextP1 : styles.activeTextP2),
+                ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
@@ -151,7 +155,7 @@ const InfoRow = ({ icon, label, text, color, styles }: any) => (
   </View>
 );
 
-const getStyles = (colors: any, isDark: boolean) =>
+const getStyles = (colors: any) =>
   StyleSheet.create({
     container: { marginBottom: 16 },
     label: {
@@ -186,13 +190,28 @@ const getStyles = (colors: any, isDark: boolean) =>
     },
     btnTextActive: { color: colors.text },
     btnNeutralActive: { backgroundColor: colors.surface, elevation: 2 },
-    btnP1Active: { backgroundColor: colors.primary, elevation: 4 },
-    btnP2Active: { backgroundColor: "#c62828", elevation: 4 },
+    // Postura ativa = chip: fill neutro, filete e ink semânticos. O fill saturado
+    // (#c62828) não existe na paleta e o branco sobre ele não passa em E.
+    btnP1Active: {
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: chipFor(colors).borderColor,
+      elevation: 2,
+    },
+    btnP2Active: {
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: chipFor(colors, "error").borderColor,
+      elevation: 2,
+    },
+    btnDisabled: { backgroundColor: colors.inputBg },
     lockBadge: {
       position: "absolute",
       top: 2,
       right: 2,
-      backgroundColor: "rgba(0,0,0,0.1)",
+      backgroundColor: colors.inputBg,
       padding: 2,
       borderRadius: 4,
     },
@@ -218,12 +237,12 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderColor: colors.border,
     },
     cardP1: {
-      backgroundColor: isDark ? colors.primary + "10" : colors.primary + "05",
-      borderColor: colors.primary + "30",
+      backgroundColor: colors.chipFill,
+      borderColor: chipFor(colors).borderColor,
     },
     cardP2: {
-      backgroundColor: isDark ? "#c6282810" : "#c6282805",
-      borderColor: "#c6282830",
+      backgroundColor: colors.chipFill,
+      borderColor: chipFor(colors, "error").borderColor,
     },
     cardTitle: {
       fontSize: 18,
@@ -235,7 +254,6 @@ const getStyles = (colors: any, isDark: boolean) =>
       height: 1,
       backgroundColor: colors.border,
       marginBottom: 12,
-      opacity: 0.5,
     },
     neutralDesc: {
       textAlign: "center",
@@ -261,5 +279,6 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontWeight: "500"
     },
     stanceName: { color: colors.textSecondary, fontWeight: "bold", fontSize: 13 },
-    activeText: { color: "#fff" },
+    activeTextP1: { color: chipFor(colors).color },
+    activeTextP2: { color: chipFor(colors, "error").color },
   });

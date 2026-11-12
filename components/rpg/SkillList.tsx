@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { SKILL_GROUPS } from "@/data/expertiseData";
 import { AttributeName, Character, ProficiencyLevel } from "@/types/rpg";
 import React, { useMemo } from "react";
@@ -22,11 +23,13 @@ const ProficiencyBadge = ({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
+  // Chip do design: fill neutro opaco, ink e filete semânticos. Ex-#2e7d32,
+  // #1565c0, #6a1b9a com texto branco — Material cores que não sobrevivem a E.
   const config = {
-    0: { label: "NT", color: colors.textSecondary, bg: colors.inputBg },
-    1: { label: "T", color: "#fff", bg: "#2e7d32" }, // Treinado (+2)
-    2: { label: "E", color: "#fff", bg: "#1565c0" }, // Especialista (+4)
-    3: { label: "EX", color: "#fff", bg: "#6a1b9a" }, // Expert (+6)
+    0: { label: "NT", ...chipFor(colors, "textSecondary") },
+    1: { label: "T", ...chipFor(colors, "success") }, // Treinado (+2)
+    2: { label: "E", ...chipFor(colors, "info") }, // Especialista (+4)
+    3: { label: "EX", backgroundColor: colors.primary, color: colors.onPrimary, borderColor: colors.primary }, // Expert (+6)
   };
 
   const current = config[level];
@@ -34,7 +37,7 @@ const ProficiencyBadge = ({
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={[styles.badgeContainer, { backgroundColor: current.bg }]}
+      style={[styles.badgeContainer, current]}
     >
       <Text style={[styles.badgeText, { color: current.color }]}>
         {current.label}
@@ -156,7 +159,7 @@ const getStyles = (colors: any) =>
       paddingVertical: 10,
       paddingHorizontal: 12,
       borderBottomWidth: 1,
-      borderBottomColor: colors.border + "40",
+      borderBottomColor: colors.border,
     },
     skillInfo: {
       flexDirection: "row",
@@ -174,6 +177,8 @@ const getStyles = (colors: any) =>
       width: 34,
       height: 22,
       borderRadius: 4,
+      borderWidth: 1,
+      borderStyle: "solid",
       justifyContent: "center",
       alignItems: "center",
     },
