@@ -245,5 +245,5 @@ const getStyles = (colors: any) =>
       borderRadius: 12,
       alignItems: "center",
     },
-    saveText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    saveText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 16 },
   });

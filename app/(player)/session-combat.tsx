@@ -517,7 +517,7 @@ const getStyles = (colors: any) =>
       gap: 10,
       marginBottom: 10,
     },
-    rollBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    rollBtnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 16 },
     modalBtn: {
       padding: 14,
       borderRadius: 8,

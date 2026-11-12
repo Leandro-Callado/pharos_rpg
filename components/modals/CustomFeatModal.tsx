@@ -136,7 +136,7 @@ export const CustomFeatModal = ({ visible, onClose, type }: Props) => {
       opacity: 0.5,
     },
     saveBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 16,
     },

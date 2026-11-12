@@ -435,7 +435,7 @@ const getStyles = (colors: any) =>
     emptyTitle: { fontSize: 22, fontWeight: "bold", color: colors.text, marginTop: 16 },
     emptySubtitle: { fontSize: 14, color: colors.textSecondary, textAlign: "center", marginTop: 8, lineHeight: 20 },
     createBtn: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.primary, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 10, marginTop: 24 },
-    createBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+    createBtnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 14 },
 
     // Pet Card
     petCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 16 },

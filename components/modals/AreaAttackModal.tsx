@@ -1028,7 +1028,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       alignItems: "center",
     },
     continueBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 14,
     },
@@ -1074,7 +1074,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.textSecondary,
     },
     attrPillTextSelected: {
-      color: "#fff",
+      color: colors.onPrimary,
     },
     row: {
       flexDirection: "row",
@@ -1103,7 +1103,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.textSecondary,
     },
     toggleBtnTextActive: {
-      color: "#fff",
+      color: colors.onPrimary,
     },
     rollDamageBtn: {
       flexDirection: "row",
@@ -1151,7 +1151,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderRadius: 8,
     },
     rollAllBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 12,
     },

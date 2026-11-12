@@ -410,7 +410,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderRadius: 6,
     },
     dcBadgeText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 12,
     },
@@ -467,7 +467,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       width: "100%",
     },
     rollBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 14,
     },

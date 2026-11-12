@@ -155,22 +155,22 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
         <View style={styles.detailsBody}>
           <View style={styles.actionTrackerRow}>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.standard && { backgroundColor: colors.primary }]}
+              style={[styles.miniActionBtn, actions.standard && styles.miniActionUsed, actions.standard && { borderColor: colors.primary }] }
               onPress={() => toggleAction("standard")}
             >
-              <Text style={[styles.miniActionText, !actions.standard && { color: colors.textSecondary }]}>P</Text>
+              <Text style={[styles.miniActionText, actions.standard && { color: colors.primary }]}>P</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.bonus && { backgroundColor: "#fb8c00" }]}
+              style={[styles.miniActionBtn, actions.bonus && styles.miniActionUsed, actions.bonus && { borderColor: colors.warning }] }
               onPress={() => toggleAction("bonus")}
             >
-              <Text style={[styles.miniActionText, !actions.bonus && { color: colors.textSecondary }]}>B</Text>
+              <Text style={[styles.miniActionText, actions.bonus && { color: colors.warning }]}>B</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.reaction && { backgroundColor: "#8e24aa" }]}
+              style={[styles.miniActionBtn, actions.reaction && styles.miniActionUsed, actions.reaction && { borderColor: colors.info }] }
               onPress={() => toggleAction("reaction")}
             >
-              <Text style={[styles.miniActionText, !actions.reaction && { color: colors.textSecondary }]}>R</Text>
+              <Text style={[styles.miniActionText, actions.reaction && { color: colors.info }]}>R</Text>
             </TouchableOpacity>
             
             <TouchableOpacity
@@ -282,16 +282,19 @@ const getStyles = (colors: any, isDark: boolean) =>
     hpVal: { fontSize: 16, fontWeight: "900", color: colors.text },
     detailsBody: { padding: 12, backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)", borderTopWidth: 1, borderTopColor: colors.border },
     actionTrackerRow: { flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" },
-    miniActionBtn: { width: 32, height: 28, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.border },
-    miniActionText: { fontSize: 12, fontWeight: "bold", color: "#fff" },
+    miniActionBtn: { width: 32, height: 28, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    // Chip "usado" segue a regra do design: fill neutro, borda e texto semanticos.
+    // Preencher com a cor da borda deixava o texto a 1,75:1 em E escuro.
+    miniActionUsed: { backgroundColor: colors.inputBg },
+    miniActionText: { fontSize: 12, fontWeight: "bold", color: colors.textSecondary },
     resetTurnBtn: { marginLeft: "auto", padding: 6, backgroundColor: colors.inputBg, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
     detailSection: { marginBottom: 12 },
     sectionHeader: { fontSize: 10, fontWeight: "bold", color: colors.textSecondary, textTransform: "uppercase", marginBottom: 6, letterSpacing: 0.5 },
     chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     chip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 6, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border },
-    activeChip: { backgroundColor: "#c62828", borderColor: "#c62828" },
+    activeChip: { borderColor: colors.primary },
     chipText: { fontSize: 11, fontWeight: "bold", color: colors.textSecondary },
-    activeChipText: { color: "#fff" },
+    activeChipText: { color: colors.primary },
     skillRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, padding: 8, borderRadius: 8, marginBottom: 4, borderWidth: 1, borderColor: colors.border },
     skillName: { fontSize: 13, fontWeight: "bold", color: colors.text },
     skillDesc: { fontSize: 11, color: colors.textSecondary },

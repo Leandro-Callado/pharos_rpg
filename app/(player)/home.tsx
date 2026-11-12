@@ -921,5 +921,5 @@ const getStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary,
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
-    saveText: { color: "#fff", fontWeight: "bold" },
+    saveText: { color: colors.onPrimary, fontWeight: "bold" },
   });

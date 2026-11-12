@@ -330,7 +330,7 @@ export function CampaignEncounters({
                 style={[styles.addMonsterBtn, { backgroundColor: colors.primary }, webPointer]}
               >
                 <Ionicons name="add" size={16} color="#fff" />
-                <Text style={{ color: "#fff", fontWeight: "600", fontSize: 12 }}>Add</Text>
+                <Text style={{ color: colors.onPrimary, fontWeight: "600", fontSize: 12 }}>Add</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -351,7 +351,7 @@ export function CampaignEncounters({
                 webPointer,
               ]}
             >
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>
+              <Text style={{ color: colors.onPrimary, fontWeight: "bold" }}>
                 {editingId ? "Salvar Alterações" : "Criar Encontro"}
               </Text>
             </TouchableOpacity>

@@ -37,7 +37,7 @@ export function EncounterBestiaryPicker({ colors, onAdd }: Props) {
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !count }} disabled={!count}
         onPress={() => { if (!count) return; onAdd(bestiaryEncounterMonster(selected, count, npcToCombatant(selected, 0))); setSelectedId(null); setQuantity("1"); }}
         style={{ alignSelf: "flex-start", backgroundColor: colors.primary, opacity: count ? 1 : 0.5, padding: 9, borderRadius: 6 }}>
-        <Text style={{ color: "#fff", fontWeight: "700" }}>Adicionar ao encontro</Text>
+        <Text style={{ color: colors.onPrimary, fontWeight: "700" }}>Adicionar ao encontro</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" onPress={() => { setSelectedId(null); setQuantity("1"); }}>
         <Text style={{ color: colors.textSecondary }}>Cancelar seleção</Text>

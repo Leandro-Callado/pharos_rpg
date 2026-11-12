@@ -518,7 +518,7 @@ export const AttackModal = ({
                 <View
                   style={[
                     styles.resultBanner,
-                    { backgroundColor: colors.border },
+                    { backgroundColor: colors.inputBg },
                   ]}
                 >
                   <Text style={[styles.resultText, { color: colors.text }]}>
@@ -629,7 +629,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
     },
     continueBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 16,
       letterSpacing: 1,
@@ -712,7 +712,7 @@ const getStyles = (colors: any) =>
       borderRadius: 8,
       gap: 8,
     },
-    autoRollText: { color: "#fff", fontWeight: "bold" },
+    autoRollText: { color: colors.onPrimary, fontWeight: "bold" },
     orText: {
       textAlign: "center",
       color: colors.textSecondary,

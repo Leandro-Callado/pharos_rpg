@@ -133,7 +133,11 @@ export const SpellCard = ({
               onPress={() => onCast(spell)}
               disabled={!canCast}
             >
-              <Text style={styles.castButtonText}>{getButtonText()}</Text>
+              <Text
+                style={[styles.castButtonText, !canCast && styles.castButtonTextDisabled]}
+              >
+                {getButtonText()}
+              </Text>
             </TouchableOpacity>
 
             {onForget && (
@@ -251,20 +255,25 @@ const getStyles = (colors: any) =>
     // Botão de Conjurar
     skillType: { fontSize: 12 },
     castButton: {
-      backgroundColor: "#7e57c2", // Roxo Mágico (Deep Purple 400)
+      backgroundColor: colors.primary,
       paddingVertical: 12,
       borderRadius: 6,
       alignItems: "center",
     },
     castButtonDisabled: {
-      backgroundColor: colors.border,
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     castButtonText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 14,
       textTransform: "uppercase",
       letterSpacing: 1,
+    },
+    castButtonTextDisabled: {
+      color: colors.text,
     },
     forgetButton: {
       paddingVertical: 12,

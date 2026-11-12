@@ -570,10 +570,10 @@ exatos.
    0.81 não resolve `Georgia` em Android; `monospace` funciona no Android e exige
    escolha explícita no iOS. Sem `expo-font` + fonte versionada, a parte serif
    não é implementável — e isso depende da decisão do operador sobre fontes.
-3. **40 sites violam a regra "sem transparência".** Tints do tipo
+3. **41 sites violam a regra "sem transparência".** Tints do tipo
    `colors.primary + "15"` (13), `colors.error + "20"` (9),
-   `colors.border + "40/50"` (12) e afins ainda existem na UI. Nenhum deles vem do
-   design; são herança do tema antigo.
+   `colors.border + "40/50"` (12) e afins ainda existem na UI, além de 32
+   `rgba()` de camada. Nenhum deles vem do design; são herança do tema antigo.
 4. **A generalização da regra do filete expôs um defeito em D.** Ao transformar o
    teste em "toda banda cujo fill não se separa do fundo precisa de filete ≥ 3:1",
    `grimorio/light` falhou: `#E8B45C` contra `#FFF3E6` é 1,73:1 e o filete
@@ -587,17 +587,60 @@ continuam iguais às medidas; as cores novas (chips) foram localizadas e medidas
 
 ---
 
-## 13. Próxima fatia (fichas do jogador)
+## 13. Fatia 2 executada — `onPrimary` e estado desabilitado (2026-11-12)
 
-Proposta, ainda sem código:
+**O que entrou.** 28 textos que declaravam branco literal sobre `colors.primary`
+(19 arquivos) passaram a `colors.onPrimary`. Antes: `#FFFFFF` sobre periwinkle
+`#9A9AF5` = 2,53:1. Depois: `#231A1A` sobre `#9A9AF5` = 6,74:1, o ink que o design
+declara. Para A e D a troca é visualmente neutra, porque `onPrimary` dessas paletas
+já é o papel/branco delas — o ganho aparece quando E virar o default.
+
+**Estado desabilitado.** `border` é o filete do card, não um preenchimento. Um botão
+inativo que usa `colors.border` como fill e mantém o texto calculado para primary
+fica a 1,75:1 em E escuro (`#231A1A` sobre `#C98C84`). O padrão agora é: fill
+`inputBg`, borda `border`, texto `text`.
+
+Corrigidos:
+- `components/rpg/SkillCard.tsx` — `useButtonDisabled` + `useButtonTextDisabled`;
+- `components/rpg/SpellCard.tsx` — `castButton` era `#7e57c2`, agora `colors.primary`,
+  e `castButtonDisabled`/`castButtonTextDisabled` seguem o mesmo padrão;
+- `components/gm/CombatantCard.tsx` — o tracker P/B/R era fill `colors.border` com
+  texto branco, e a Postura "Neutra" usava `#c62828`. Agora chip neutro com borda e
+  texto semânticos (`primary`, `warning`, `info`), exatamente a regra do chip do
+  design: fill neutro, ink e filete semânticos;
+- `components/modals/AttackModal.tsx` — o banner "ATAQUE ENVIADO" pintava com
+  `colors.border` um bloco de texto;
+- `app/(player)/combat.tsx` — `useButton`, `useButtonDisabled` e `useButtonText`
+  não eram referenciados por nada (o botão vem de `SkillCard`); removidos.
+
+**Travas em `tests/design-tokens.cjs` (17 testes no arquivo):**
+- `WHITE_ON_PRIMARY_BASELINE = 0`, asserted with `assert.equal` — não é ratchet,
+  é proibição;
+- `ALPHA_TINT_BASELINE = 41` — sites de `colors.x + "NN"` só podem diminuir;
+- `WHITE_TEXT_BASELINE = 57` — textos brancos sobre fills que ainda não são tokens;
+- nenhum `*Btn`/`*Button` pode ter `backgroundColor: colors.border`;
+- `HEX_BUDGET` baixou de 407 para 371.
+
+**Validado:** 135 testes, lint 0, `tsc --noEmit` 0, `expo export --platform web` OK.
+**Não validado:** renderização nativa.
+
+**Dívida que sobra, medida:** 57 textos com branco literal sobre fills legados
+(`#c62828`, `#2e7d32`, `#fb8c00`, `#8e24aa`, `rgba(...)`), 41 tints com alpha e 32
+`rgba()` de camada. Nenhum desses fills existe no design: são Material cores do
+tema antigo. A fatia dos chips resolve isso declarando o ink por fill.
+
+---
+
+## 14. Próxima fatia (fichas do jogador)
 
 1. **Tokens de chip** — `chipFill`, `chipText`, `chipBorder` como hex fixo (sem
    alpha) por paleta. Para E, valores do design: claro `#E2DAE1` / `#5A2A6E` /
    `#5A2A6E`; escuro `#433F49` / `#FAF9F5` / `#9A9AF5`. Para A e D, derivados pela
    mesma fórmula e travados pelo teste de contraste.
-2. **Fim do alpha** — os 40 usos de `colors.x + "NN"` acima.
+2. **Fim do alpha** — os 41 usos de `colors.x + "NN"` e os 32 `rgba()`.
 3. **Substituir os hex** de `components/rpg/NpcCard.tsx`, `SkillCard.tsx`,
    `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx` por tokens,
-   baixando o orçamento (407 → ~330) a cada fatia.
-4. **Os 28 blocos** de branco literal sobre `colors.primary` passam a
-   `colors.onPrimary` — sem isso E não fica legível no escuro.
+   baixando o orçamento (371 → ~330) a cada fatia.
+4. **Ink por fill semântico** — `error`, `success` e `warning` como fundo de botões
+   precisam do ink declarado por paleta, não de `#fff`.
+5. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.

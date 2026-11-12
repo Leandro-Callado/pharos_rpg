@@ -140,7 +140,7 @@ export const FeatsModal = ({ visible, onClose }: Props) => {
       paddingVertical: 6,
       borderRadius: 6,
     },
-    addText: { color: "#fff", fontWeight: "bold", fontSize: 12 },
+    addText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 12 },
 
     // Estilo do botão de remover
     removeBtn: {

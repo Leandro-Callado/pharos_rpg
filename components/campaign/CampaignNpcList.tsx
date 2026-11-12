@@ -284,7 +284,7 @@ export function CampaignNpcList({
                 webPointer,
               ]}
             >
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>
+              <Text style={{ color: colors.onPrimary, fontWeight: "bold" }}>
                 {editingId ? "Salvar Alterações" : "Salvar NPC"}
               </Text>
             </TouchableOpacity>

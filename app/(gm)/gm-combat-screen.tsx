@@ -292,7 +292,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
       gap: 6,
     },
-    nextTurnText: { color: "#fff", fontWeight: "bold", fontSize: 12 },
+    nextTurnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 12 },
     iconBtn: { padding: 8 },
     fab: {
       position: "absolute",
@@ -344,7 +344,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
       marginTop: 8,
     },
-    connectBtnText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    connectBtnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 16 },
     finishBtn: {
       backgroundColor: "#2e7d32",
       padding: 8,
