@@ -112,7 +112,7 @@ const getStyles = (colors: any) =>
       padding: 12,
       paddingTop: 0,
       borderTopWidth: 1,
-      borderTopColor: colors.border + "50",
+      borderTopColor: colors.border,
     },
     learnDescription: {
       fontSize: 14,

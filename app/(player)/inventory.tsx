@@ -18,6 +18,7 @@ import { ThemedModal } from "@/components/ui/ThemedModal";
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { EquipmentItem, Item, ItemType } from "@/types/rpg";
 import * as ImagePicker from "expo-image-picker";
 
@@ -179,23 +180,20 @@ export default function InventoryScreen() {
       case "consumable":
         return {
           label: "Consumível",
-          bg: colors.success + "20",
-          text: colors.success,
-        }; // Verde Transparente
+          ...chipFor(colors, "success"),
+        };
       case "key":
         return {
           label: "Item Chave",
-          bg: colors.warning + "20",
-          text: colors.warning,
-        }; // Laranja Transparente
+          ...chipFor(colors, "warning"),
+        };
       case "equipment":
         return {
           label: "Equipamento",
-          bg: colors.primary + "20",
-          text: colors.primary,
-        }; // Roxo Transparente
+          ...chipFor(colors),
+        };
       default:
-        return { label: "Item", bg: colors.border, text: colors.text };
+        return { label: "Item", backgroundColor: colors.inputBg, color: colors.text };
     }
   };
 
@@ -235,8 +233,8 @@ export default function InventoryScreen() {
         <View style={styles.itemMain}>
           <Text style={styles.itemName}>{item.name}</Text>
           <View style={{ flexDirection: "row", gap: 6 }}>
-            <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-              <Text style={[styles.badgeText, { color: badge.text }]}>
+            <View style={[styles.badge, badge]}>
+              <Text style={[styles.badgeText, { color: badge.color }]}>
                 {badge.label}
               </Text>
             </View>

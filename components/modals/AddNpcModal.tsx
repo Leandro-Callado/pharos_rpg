@@ -1465,7 +1465,7 @@ const getStyles = (colors: any) =>
       padding: 16,
       paddingTop: 0,
       borderTopWidth: 1,
-      borderTopColor: colors.border + "50",
+      borderTopColor: colors.border,
     },
     statsRow: {
       flexDirection: "row",

@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Character, Combatant, Spell } from "@/types/rpg";
 import { getActionColor, getActionKey } from "@/utils/rpgUtils";
 import { getSchoolTheme } from "@/utils/spellUtils";
@@ -189,18 +190,24 @@ const getStyles = (colors: any) =>
     },
     attackTag: {
       fontSize: 10,
-      color: colors.error,
+      color: chipFor(colors, "error").color,
       fontWeight: "bold",
-      backgroundColor: colors.error + "15",
+      backgroundColor: colors.chipFill,
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: chipFor(colors, "error").borderColor,
       paddingHorizontal: 4,
       paddingVertical: 2,
       borderRadius: 4,
     },
     healTag: {
       fontSize: 10,
-      color: colors.success,
+      color: chipFor(colors, "success").color,
       fontWeight: "bold",
-      backgroundColor: colors.success + "15",
+      backgroundColor: colors.chipFill,
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: chipFor(colors, "success").borderColor,
       paddingHorizontal: 4,
       paddingVertical: 2,
       borderRadius: 4,
@@ -214,8 +221,9 @@ const getStyles = (colors: any) =>
       marginLeft: 8,
     },
     costBadgeError: {
-      backgroundColor: colors.error + "15",
+      backgroundColor: colors.chipFill,
       borderWidth: 1,
+      borderStyle: "solid",
       borderColor: colors.error,
     },
     costText: {
@@ -230,7 +238,7 @@ const getStyles = (colors: any) =>
     body: {
       marginTop: 12,
       borderTopWidth: 1,
-      borderTopColor: colors.border + "40", // Mais sutil
+      borderTopColor: colors.border, // Mais sutil
       paddingTop: 12,
     },
     description: {

@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Combatant } from "@/types/rpg";
 import { rollDiceString } from "@/utils/diceUtils";
 import { weaponDamageFormula } from "@/utils/combatRules";
@@ -55,6 +56,9 @@ export const AttackModal = ({
 }: AttackModalProps) => {
   const { colors } = useTheme();
   const styles = getStyles(colors);
+  // Fill neutro + ink semântico: o design não tem tint translúcido.
+  const hitChip = chipFor(colors, "success");
+  const missChip = chipFor(colors, "error");
 
   const [step, setStep] = useState(1);
   const [selectedTargets, setSelectedTargets] = useState<Combatant[]>([]);
@@ -168,9 +172,9 @@ export const AttackModal = ({
                     justifyContent: "center",
                     paddingVertical: 8,
                     paddingHorizontal: 12,
-                    backgroundColor: colors.primary + "15",
+                    backgroundColor: colors.chipFill,
                     borderBottomWidth: 1,
-                    borderBottomColor: colors.border,
+                    borderBottomColor: colors.chipBorder,
                     gap: 6,
                   }}
                   onPress={() => {
@@ -181,11 +185,11 @@ export const AttackModal = ({
                   <MaterialCommunityIcons
                     name="image-filter-vintage"
                     size={16}
-                    color={colors.primary}
+                    color={colors.chipText}
                   />
                   <Text
                     style={{
-                      color: colors.primary,
+                      color: colors.chipText,
                       fontSize: 12,
                       fontWeight: "bold",
                     }}
@@ -445,16 +449,12 @@ export const AttackModal = ({
                         key={t.id}
                         style={[
                           styles.multiResultRow,
-                          {
-                            backgroundColor: hit
-                              ? colors.success + "20"
-                              : colors.error + "20",
-                          },
+                          hit ? hitChip : missChip,
                         ]}
                       >
                         <Text
                           style={{
-                            color: hit ? colors.success : colors.error,
+                            color: hit ? hitChip.color : missChip.color,
                             fontWeight: "bold",
                             flex: 1,
                           }}
@@ -463,7 +463,7 @@ export const AttackModal = ({
                         </Text>
                         <Text
                           style={{
-                            color: hit ? colors.success : colors.error,
+                            color: hit ? hitChip.color : missChip.color,
                             fontWeight: "900",
                           }}
                         >
@@ -480,14 +480,12 @@ export const AttackModal = ({
                 <View
                   style={[
                     styles.resultBanner,
-                    {
-                      backgroundColor: isGm
-                        ? isCrit ||
-                          parseInt(hitValue) >= selectedTargets[0].armorClass
-                          ? colors.success + "20"
-                          : colors.error + "20"
-                        : colors.border,
-                    },
+                    isGm
+                      ? isCrit ||
+                        parseInt(hitValue) >= selectedTargets[0].armorClass
+                        ? hitChip
+                        : missChip
+                      : { backgroundColor: colors.inputBg },
                   ]}
                 >
                   <Text
@@ -497,8 +495,8 @@ export const AttackModal = ({
                         color: isGm
                           ? isCrit ||
                             parseInt(hitValue) >= selectedTargets[0].armorClass
-                            ? colors.success
-                            : colors.error
+                            ? hitChip.color
+                            : missChip.color
                           : colors.text,
                       },
                     ]}
@@ -594,7 +592,9 @@ const getStyles = (colors: any) =>
       gap: 12,
     },
     targetRowSelected: {
-      backgroundColor: colors.primary + "15",
+      backgroundColor: colors.chipFill,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
     },
     targetName: { fontSize: 16, fontWeight: "bold", color: colors.text },
     targetDetail: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
@@ -663,7 +663,10 @@ const getStyles = (colors: any) =>
       marginTop: 8,
     },
     targetChip: {
-      backgroundColor: colors.error + "20",
+      backgroundColor: colors.chipFill,
+      borderWidth: 1,
+      borderStyle: "solid",
+      borderColor: colors.error,
       borderRadius: 12,
       paddingHorizontal: 10,
       paddingVertical: 4,
@@ -672,7 +675,7 @@ const getStyles = (colors: any) =>
       gap: 6,
     },
     targetChipText: {
-      color: colors.error,
+      color: chipFor(colors, "error").color,
       fontWeight: "bold",
       fontSize: 12,
     },

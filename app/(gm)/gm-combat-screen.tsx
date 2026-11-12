@@ -205,11 +205,13 @@ export default function GMCombatScreen() {
           <View
             style={{
               padding: 8,
-              backgroundColor: colors.primary + "20",
+              backgroundColor: colors.chipFill,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.chipBorder,
               alignItems: "center",
             }}
           >
-            <Text style={{ color: colors.primary, fontWeight: "bold" }}>
+            <Text style={{ color: colors.chipText, fontWeight: "bold" }}>
               🎮 CONTROLANDO: {activeCombatant.name}
             </Text>
             {(activeCombatant.currentPhaseIndex ?? 0) < (activeCombatant.phases?.length ?? 0) && (

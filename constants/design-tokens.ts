@@ -37,6 +37,9 @@ export interface Palette {
   accentFill: string; // preenchimento de destaque
   onAccentFill: string; // texto sobre accentFill
   accentStroke: string; // filete da banda: obrigatório quando o fill não se separa do fundo
+  chipFill: string; // preenchimento opaco de chips e badges (design: zero alpha)
+  chipText: string; // ink sobre chipFill
+  chipBorder: string; // filete do chip (mínimo 3:1 sobre surface)
   iconDefault: string;
   cardBorder: string;
 }
@@ -94,6 +97,9 @@ const mesa: { light: Palette; dark: Palette } = {
     accentFill: "#C22B45",
     onAccentFill: "#FFFFFF", // 5,64:1
     accentStroke: "#7F8896", // banda já se separa do fundo (5,15:1): filete dispensável
+    chipFill: "#E9E1F4", // primary 15 % sobre surface, travado como hex opaco
+    chipText: "#6A3AB8", // 5,68:1 sobre o chip
+    chipBorder: "#6A3AB8", // 7,22:1 sobre surface
     iconDefault: "#5A6172",
     cardBorder: "#7F8896",
   },
@@ -117,6 +123,9 @@ const mesa: { light: Palette; dark: Palette } = {
     accentFill: "#7C3AED",
     onAccentFill: "#FFFFFF",
     accentStroke: "#6B7280", // 3,31:1 contra o fundo: filete dispensável
+    chipFill: "#2C2151", // primary 15 % sobre surface
+    chipText: "#E2E8F0", // primary sobre o tint é 2,55:1 → usa a tinta do texto (11,80:1)
+    chipBorder: "#6B7280", // primary só dá 2,90:1 sobre surface; a borda passa 3,41:1
     iconDefault: "#94A3B8",
     cardBorder: "#6B7280",
   },
@@ -145,6 +154,9 @@ const grimorio: { light: Palette; dark: Palette } = {
     accentFill: "#E8B45C", // 1,66:1 como texto → usar sempre com onAccentFill
     onAccentFill: "#2A1F18", // 8,50:1
     accentStroke: "#4E3116", // gold sobre papel é 1,73:1: a banda só existe com filete de couro (7,01:1)
+    chipFill: "#E4D1BE", // primary 15 % sobre surface
+    chipText: "#4E3116", // 7,98:1 sobre o chip
+    chipBorder: "#4E3116", // 10,37:1 sobre surface
     iconDefault: "#684E3F",
     cardBorder: "#8A7365",
   },
@@ -168,6 +180,9 @@ const grimorio: { light: Palette; dark: Palette } = {
     accentFill: "#E8B45C",
     onAccentFill: "#1C1410", // 9,61:1
     accentStroke: "#8C7B6B", // 9,61:1 contra o fundo: filete dispensável
+    chipFill: "#473522", // primary 15 % sobre surface
+    chipText: "#E8B45C", // 6,17:1 sobre o chip
+    chipBorder: "#E8B45C", // 8,50:1 sobre surface
     iconDefault: "#B9A79A",
     cardBorder: "#8C7B6B",
   },
@@ -200,6 +215,9 @@ const vinho: { light: Palette; dark: Palette } = {
     accentFill: "#5B2829", // banda estrutural, igual nos dois modos
     onAccentFill: "#FAF9F5", // 11,20:1
     accentStroke: "#6E5D59", // banda já se separa do papel (10,01:1)
+    chipFill: "#E2DAE1", // declarado pelo kit de componentes, opaco
+    chipText: "#5A2A6E", // 7,71:1 — o "chip selecionado" do design
+    chipBorder: "#5A2A6E", // 9,37:1 sobre surface
     iconDefault: "#6E5D59",
     cardBorder: "#6E5D59",
   },
@@ -223,6 +241,9 @@ const vinho: { light: Palette; dark: Palette } = {
     accentFill: "#5B2829", // banda bordô; texto papel 11,20:1
     onAccentFill: "#FAF9F5",
     accentStroke: "#C98C84", // 1,29:1 contra o fundo: filete declarado pelo design (§12)
+    chipFill: "#433F49", // declarado pelo kit de componentes, opaco
+    chipText: "#FAF9F5", // primary dá só 4,06:1; o design usa papel (9,74:1)
+    chipBorder: "#9A9AF5", // 5,24:1 sobre surface
     iconDefault: "#C98C84",
     cardBorder: "#C98C84",
   },
@@ -239,6 +260,55 @@ export const PALETTE_LABELS: Record<PaletteId, string> = {
   grimorio: "D — Grimório de Mesa",
   vinho: "E — Vinho de Mesa",
 };
+
+export type ChipSemantic =
+  | "primary"
+  | "secondary"
+  | "error"
+  | "success"
+  | "warning"
+  | "info"
+  | "gold"
+  | "focus"
+  | "hp"
+  | "textSecondary";
+
+export interface Chip {
+  backgroundColor: string;
+  color: string;
+  borderColor: string;
+  // RN só desenha o filete se borderWidth existir; incluir aqui evita que cada
+  // componente precise de uma style base com borderWidth: 1.
+  borderWidth: number;
+  borderStyle: "solid";
+}
+
+/**
+ * Chip/badge do design: preenchimento neutro opaco, ink e filete semânticos.
+ * Nunca `colors.x + "NN"` — o kit de componentes declara "opacidade de fill,
+ * texto, borda e camada: 100 %".
+ *
+ * chipFor(PALETTES.vinho.light, "error")
+ *   → { backgroundColor: "#E2DAE1", color: "#A0344A", borderColor: "#A0344A" }
+ *
+ * Quando o colorido não chega a 4,5:1 sobre o fill, o texto volta à tinta do
+ * corpo; quando a cor semântica não chega a 3:1 sobre a surface, o filete volta
+ * ao chipBorder da paleta. O ink é sempre resolvido, nunca `#fff`.
+ */
+export function chipFor(palette: Palette, semantic?: ChipSemantic): Chip {
+  return chipWith(palette, semantic ? palette[semantic] : palette.primary);
+}
+
+/** Mesmo contrato de chip para um acento qualquer (condição, marca de classe). */
+export function chipWith(palette: Palette, accent: string): Chip {
+  return {
+    backgroundColor: palette.chipFill,
+    color: contrastRatio(accent, palette.chipFill) >= 4.5 ? accent : palette.text,
+    borderColor: contrastRatio(accent, palette.surface) >= 3 ? accent : palette.chipBorder,
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
 
 // Pares estruturalmente invisíveis (≤ 1,6:1), medidos nos artboards exportados.
 // Componente nenhum deve colocar essas cores lado a lado sem um neutro entre elas

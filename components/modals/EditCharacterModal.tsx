@@ -411,10 +411,10 @@ const getStyles = (colors: any) =>
     },
     listItemActive: {
       borderColor: colors.primary,
-      backgroundColor: colors.primary + "15", // Tint leve
+      backgroundColor: colors.chipFill,
     },
     listItemTitle: { fontWeight: "bold", fontSize: 14, color: colors.text },
-    listItemTitleActive: { color: colors.primary },
+    listItemTitleActive: { color: colors.chipText },
     listItemDesc: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
     // Attributes Editor
     attributesEditor: {
@@ -430,7 +430,7 @@ const getStyles = (colors: any) =>
       justifyContent: "space-between",
       paddingVertical: 10,
       borderBottomWidth: 1,
-      borderBottomColor: colors.border + "40",
+      borderBottomColor: colors.border,
     },
     attrEditLabel: {
       fontSize: 16,

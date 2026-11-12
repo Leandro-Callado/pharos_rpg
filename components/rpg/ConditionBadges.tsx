@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor, chipWith } from "@/constants/design-tokens";
 import { ActiveCondition, ConditionName } from "@/types/rpg";
 import { CONDITION_CONFIG } from "@/utils/conditionConfig";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -26,11 +27,15 @@ export const ConditionBadge = ({
   size = "small",
   durationTurns,
 }: ConditionBadgeProps) => {
+  const { colors } = useTheme();
   const config = CONDITION_CONFIG[conditionName];
   if (!config) return null;
 
   const iconSize = size === "small" ? 12 : 16;
   const badgeSize = size === "small" ? 22 : 28;
+  // A condição não declara hex: o acento é um token semântico da paleta ativa e o
+  // chip resolve ink e filete. Antes: `config.color + "25"` como fill.
+  const chip = chipWith(colors, colors[config.color]);
 
   return (
     <View
@@ -40,19 +45,29 @@ export const ConditionBadge = ({
           width: badgeSize,
           height: badgeSize,
           borderRadius: badgeSize / 2,
-          backgroundColor: config.color + "25",
-          borderColor: config.color + "60",
+          backgroundColor: chip.backgroundColor,
+          borderColor: chip.borderColor,
         },
       ]}
     >
       <MaterialCommunityIcons
         name={config.icon}
         size={iconSize}
-        color={config.color}
+        color={chip.color}
       />
       {durationTurns !== undefined && durationTurns !== null && size === "medium" && (
-        <View style={[badgeStyles.durationBubble, { backgroundColor: config.color }]}>
-          <Text style={badgeStyles.durationText}>{durationTurns}</Text>
+        <View
+          style={[
+            badgeStyles.durationBubble,
+            {
+              backgroundColor: chip.backgroundColor,
+              borderColor: chip.borderColor,
+            },
+          ]}
+        >
+          <Text style={[badgeStyles.durationText, { color: chip.color }]}>
+            {durationTurns}
+          </Text>
         </View>
       )}
     </View>
@@ -72,11 +87,12 @@ const badgeStyles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
+    borderWidth: 1,
+    borderStyle: "solid",
     justifyContent: "center",
     alignItems: "center",
   },
   durationText: {
-    color: "#fff",
     fontSize: 8,
     fontWeight: "bold",
   },
@@ -153,6 +169,7 @@ const ConditionDetailModal = ({
   const { colors } = useTheme();
   const config = CONDITION_CONFIG[condition.name];
   const styles = useMemo(() => getDetailStyles(colors), [colors]);
+  const conditionChip = config ? chipWith(colors, colors[config.color]) : null;
 
   return (
     <Modal
@@ -171,37 +188,36 @@ const ConditionDetailModal = ({
           <View
             style={[
               styles.header,
-              { backgroundColor: config?.color + "15" },
+              {
+                backgroundColor: colors.chipFill,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.chipBorder,
+              },
             ]}
           >
             <MaterialCommunityIcons
               name={config?.icon || "help-circle"}
               size={28}
-              color={config?.color || colors.text}
+              color={conditionChip ? conditionChip.color : colors.text}
             />
             <Text style={styles.title}>{condition.name}</Text>
             {condition.durationTurns !== undefined && condition.durationTurns !== null && (
-              <View
-                style={[
-                  styles.turnBadge,
-                  { backgroundColor: config?.color + "30" },
-                ]}
-              >
+              <View style={[styles.turnBadge, conditionChip ?? chipFor(colors)]}>
                 <Text
-                  style={[styles.turnBadgeText, { color: config?.color }]}
+                  style={[
+                    styles.turnBadgeText,
+                    { color: conditionChip ? conditionChip.color : colors.text },
+                  ]}
                 >
                   {condition.durationTurns} {condition.durationTurns === 1 ? "turno" : "turnos"}
                 </Text>
               </View>
             )}
             {(condition.durationTurns === undefined || condition.durationTurns === null) && (
-              <View
-                style={[
-                  styles.turnBadge,
-                  { backgroundColor: colors.error + "20" },
-                ]}
-              >
-                <Text style={[styles.turnBadgeText, { color: colors.error }]}>
+              <View style={[styles.turnBadge, chipFor(colors, "error")]}>
+                <Text
+                  style={[styles.turnBadgeText, { color: chipFor(colors, "error").color }]}
+                >
                   Permanente
                 </Text>
               </View>
@@ -271,6 +287,8 @@ const getDetailStyles = (colors: any) =>
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: 12,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     turnBadgeText: {
       fontSize: 11,

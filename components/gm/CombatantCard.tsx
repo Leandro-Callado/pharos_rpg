@@ -11,6 +11,7 @@ import {
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Combatant, Skill } from "@/types/rpg";
 import { getActionKey } from "@/utils/rpgUtils";
 
@@ -31,6 +32,9 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   const activeStance = item.stances?.find((s) => s.id === item.activeStanceId);
   const stanceBonus = activeStance?.acBonus || 0;
   const totalAC = (item.armorClass || 10) + stanceBonus;
+  // Chips calculados uma vez: chipFor devolve fill, ink e filete já validados.
+  const acChip = chipFor(colors);
+  const focusChip = chipFor(colors, "focus");
 
   const toggleAction = (type: "standard" | "bonus" | "reaction") => {
     const newActions = { ...actions, [type]: !actions[type] };
@@ -116,14 +120,14 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
         <View style={styles.infoCol}>
           <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
           <View style={styles.badgeRow}>
-            <View style={[styles.miniBadge, { backgroundColor: colors.primary + "15" }]}>
-              <MaterialCommunityIcons name="shield" size={10} color={colors.primary} />
-              <Text style={[styles.miniBadgeText, { color: colors.primary }]}>{totalAC}</Text>
+            <View style={[styles.miniBadge, acChip]}>
+              <MaterialCommunityIcons name="shield" size={10} color={acChip.color} />
+              <Text style={[styles.miniBadgeText, { color: acChip.color }]}>{totalAC}</Text>
             </View>
             {item.focus.max > 0 && (
-              <View style={[styles.miniBadge, { backgroundColor: colors.focus + "15" }]}>
-                <Ionicons name="flash" size={10} color={colors.focus} />
-                <Text style={[styles.miniBadgeText, { color: colors.focus }]}>{item.focus.current}</Text>
+              <View style={[styles.miniBadge, focusChip]}>
+                <Ionicons name="flash" size={10} color={focusChip.color} />
+                <Text style={[styles.miniBadgeText, { color: focusChip.color }]}>{item.focus.current}</Text>
               </View>
             )}
             <Text style={styles.typeLabel}>{item.type.toUpperCase()}</Text>
@@ -273,7 +277,7 @@ const getStyles = (colors: any, isDark: boolean) =>
     infoCol: { flex: 1, marginLeft: 12, gap: 2 },
     name: { fontSize: 15, fontWeight: "bold", color: colors.text },
     badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-    miniBadge: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, gap: 2 },
+    miniBadge: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, gap: 2, borderWidth: 1, borderStyle: "solid" },
     miniBadgeText: { fontSize: 11, fontWeight: "bold" },
     typeLabel: { fontSize: 9, color: colors.textSecondary, fontWeight: "900", marginLeft: 4 },
     hpCtrl: { flexDirection: "row", alignItems: "center", backgroundColor: colors.inputBg, borderRadius: 10, borderWidth: 1, borderColor: colors.border },

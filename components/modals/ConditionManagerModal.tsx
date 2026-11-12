@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipWith } from "@/constants/design-tokens";
 import { useCampaign } from "@/context/CampaignContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { ActiveCondition, Combatant, ConditionName } from "@/types/rpg";
@@ -81,13 +82,14 @@ export const ConditionManagerModal = ({
     const config = CONDITION_CONFIG[name];
     const isSelected = selectedCondition === name;
     const isAlreadyActive = activeConditions.some((c) => c.name === name);
+    const chip = chipWith(colors, colors[config.color]);
 
     return (
       <TouchableOpacity
         key={name}
         style={[
           styles.conditionOption,
-          isSelected && { borderColor: config.color, backgroundColor: config.color + "15" },
+          isSelected && { borderColor: chip.borderColor, backgroundColor: colors.chipFill },
           isAlreadyActive && { opacity: 0.4 },
         ]}
         onPress={() => {
@@ -99,12 +101,12 @@ export const ConditionManagerModal = ({
         <MaterialCommunityIcons
           name={config.icon}
           size={20}
-          color={config.color}
+          color={chip.color}
         />
         <Text
           style={[
             styles.conditionOptionText,
-            isSelected && { color: config.color, fontWeight: "bold" },
+            isSelected && { color: chip.color, fontWeight: "bold" },
           ]}
         >
           {name}
@@ -115,6 +117,12 @@ export const ConditionManagerModal = ({
       </TouchableOpacity>
     );
   };
+
+  // Chip do estado "aplicar": o acento da condição resolve ink e filete, mas o
+  // botão em si é uma ação primary (fill primary + onPrimary).
+  const applyChip = selectedCondition
+    ? chipWith(colors, colors[CONDITION_CONFIG[selectedCondition].color])
+    : { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border };
 
   return (
     <Modal
@@ -142,18 +150,19 @@ export const ConditionManagerModal = ({
               <Text style={styles.sectionTitle}>Condições Ativas</Text>
               {activeConditions.map((cond) => {
                 const config = CONDITION_CONFIG[cond.name];
+                const chip = config ? chipWith(colors, colors[config.color]) : null;
                 return (
                   <View
                     key={cond.id}
                     style={[
                       styles.activeRow,
-                      { borderLeftColor: config?.color || colors.border },
+                      { borderLeftColor: chip ? chip.borderColor : colors.border },
                     ]}
                   >
                     <MaterialCommunityIcons
                       name={config?.icon || "help-circle"}
                       size={22}
-                      color={config?.color || colors.text}
+                      color={chip ? chip.color : colors.text}
                     />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.activeName}>{cond.name}</Text>
@@ -161,7 +170,7 @@ export const ConditionManagerModal = ({
                         {cond.description || config?.description}
                       </Text>
                       {cond.durationTurns !== undefined && cond.durationTurns !== null ? (
-                        <Text style={[styles.activeDuration, { color: config?.color }]}>
+                        <Text style={[styles.activeDuration, { color: chip ? chip.color : colors.text }]}>
                           ⏱ {cond.durationTurns} {cond.durationTurns === 1 ? "turno restante" : "turnos restantes"}
                         </Text>
                       ) : (
@@ -201,9 +210,9 @@ export const ConditionManagerModal = ({
                   <MaterialCommunityIcons
                     name={CONDITION_CONFIG[selectedCondition].icon}
                     size={24}
-                    color={CONDITION_CONFIG[selectedCondition].color}
+                    color={applyChip.color}
                   />
-                  <Text style={[styles.applyTitle, { color: CONDITION_CONFIG[selectedCondition].color }]}>
+                  <Text style={[styles.applyTitle, { color: applyChip.color }]}>
                     {selectedCondition}
                   </Text>
                 </View>
@@ -228,12 +237,17 @@ export const ConditionManagerModal = ({
                   style={[
                     styles.applyBtn,
                     {
-                      backgroundColor: CONDITION_CONFIG[selectedCondition].color,
+                      backgroundColor: colors.primary,
+                      borderColor: applyChip.borderColor,
                     },
                   ]}
                   onPress={handleApply}
                 >
-                  <MaterialCommunityIcons name="check" size={20} color="#fff" />
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={20}
+                    color={colors.onPrimary}
+                  />
                   <Text style={styles.applyBtnText}>
                     APLICAR {selectedCondition.toUpperCase()}
                   </Text>
@@ -391,7 +405,7 @@ const getStyles = (colors: any) =>
       gap: 8,
     },
     applyBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "900",
       fontSize: 14,
       letterSpacing: 1,

@@ -11,6 +11,7 @@ import {
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Skill } from "@/types/rpg";
 
 import { ActionTracker } from "@/components/rpg/ActionTracker";
@@ -350,12 +351,12 @@ const getStyles = (colors: any) =>
       borderRadius: 4,
     },
     costBadgeDisabled: {
-      backgroundColor: colors.error + "15",
+      backgroundColor: colors.chipFill,
       borderWidth: 1,
       borderColor: colors.error,
     },
     costText: { fontSize: 12, fontWeight: "bold", color: colors.text },
-    costTextDisabled: { color: colors.error },
+    costTextDisabled: { color: chipFor(colors, "error").color },
     skillBody: {
       marginTop: 12,
       borderTopWidth: 1,

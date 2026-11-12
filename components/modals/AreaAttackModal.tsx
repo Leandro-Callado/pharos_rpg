@@ -978,7 +978,9 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderBottomColor: colors.border,
     },
     targetRowSelected: {
-      backgroundColor: colors.primary + "15",
+      backgroundColor: colors.chipFill,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
     },
     checkbox: {
       width: 22,
@@ -1256,7 +1258,10 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: colors.primary + "15",
+      backgroundColor: colors.chipFill,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      borderStyle: "solid",
       paddingVertical: 4,
       paddingHorizontal: 8,
       borderRadius: 6,
@@ -1264,7 +1269,7 @@ const getStyles = (colors: any, isDark: boolean) =>
     singleRollText: {
       fontSize: 11,
       fontWeight: "bold",
-      color: colors.primary,
+      color: colors.chipText,
     },
     actorResultRow: {
       flexDirection: "row",

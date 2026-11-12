@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { NpcTemplate } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
@@ -22,6 +23,9 @@ export const NpcCard = ({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(false);
+  // Chips do cabeçalho: fill neutro, ink e filete resolvidos pela paleta.
+  const hpChip = chipFor(colors, "hp");
+  const acChip = chipFor(colors);
 
   // Helper para formatar modificador
   const formatMod = (val: number) => {
@@ -49,20 +53,13 @@ export const NpcCard = ({
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <View style={styles.badgeRow}>
-              <View
-                style={[styles.badge, { backgroundColor: colors.error + "20" }]}
-              >
-                <Text style={[styles.badgeText, { color: colors.error }]}>
+              <View style={[styles.badge, hpChip]}>
+                <Text style={[styles.badgeText, { color: hpChip.color }]}>
                   HP {item.maxHp}
                 </Text>
               </View>
-              <View
-                style={[
-                  styles.badge,
-                  { backgroundColor: colors.primary + "20" },
-                ]}
-              >
-                <Text style={[styles.badgeText, { color: colors.primary }]}>
+              <View style={[styles.badge, acChip]}>
+                <Text style={[styles.badgeText, { color: acChip.color }]}>
                   CA {item.armorClass}
                 </Text>
               </View>
@@ -212,13 +209,13 @@ const getStyles = (colors: any) =>
     },
     cardTitle: { fontSize: 18, fontWeight: "bold", color: colors.text },
     badgeRow: { flexDirection: "row", gap: 8 },
-    badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+    badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderStyle: "solid" },
     badgeText: { fontWeight: "bold", fontSize: 12 },
     cardBody: {
       padding: 16,
       paddingTop: 0,
       borderTopWidth: 1,
-      borderTopColor: colors.border + "50",
+      borderTopColor: colors.border,
     },
     statsRow: {
       flexDirection: "row",
