@@ -34,7 +34,8 @@ const SpectatorCardComponent = ({
       style={[
         styles.spectatorCard,
         isActive && { borderColor: colors.primary, borderWidth: 2 },
-        isDead && { opacity: 0.6 },
+        // Morto: fill neutro e filete do error declarados, não alpha.
+        isDead && styles.deadCard,
       ]}
     >
       {/* IMAGEM DO COMBATENTE */}
@@ -159,6 +160,8 @@ const getStyles = (colors: any) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
+    // Combatante morto: fill neutro e filete do error, sem alpha.
+    deadCard: { backgroundColor: colors.inputBg, borderColor: colors.error },
     initBadge: {
       position: "absolute",
       bottom: -6, // Sai um pouco para fora

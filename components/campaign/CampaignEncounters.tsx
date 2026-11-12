@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
+import { buttonStyle, chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { EncounterBestiaryPicker } from "./EncounterBestiaryPicker";
 import {
@@ -354,11 +354,16 @@ export function CampaignEncounters({
               onPress={handleSubmit}
               style={[
                 styles.saveBtn,
-                { backgroundColor: colors.primary, opacity: !name.trim() || busy ? 0.6 : 1 },
+                buttonStyle(colors, "primary", !name.trim() || busy ? "disabled" : "solid"),
                 webPointer,
               ]}
             >
-              <Text style={{ color: colors.onPrimary, fontWeight: "bold" }}>
+              <Text
+                style={{
+                  color: !name.trim() || busy ? colors.text : colors.onPrimary,
+                  fontWeight: "bold",
+                }}
+              >
                 {editingId ? "Salvar Alterações" : "Criar Encontro"}
               </Text>
             </TouchableOpacity>
@@ -759,7 +764,7 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(128,128,128,0.12)",
+    borderTopColor: colors.border,
     paddingTop: 10,
     marginTop: 4,
   },

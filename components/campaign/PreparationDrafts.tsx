@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle } from "@/constants/design-tokens";
 import {
   CampaignApiError, createCampaignApi, PreparationDraft, PreparationDraftSummary,
   PreparationSourceRef, PreparationSourceRevision,
@@ -230,7 +231,7 @@ function StringList({ title, items, colors }: { title: string; items: string[]; 
 
 function Button({ label, onPress, colors, disabled = false, expanded }: { label: string; onPress: () => void; colors: ThemeColors; disabled?: boolean; expanded?: boolean }) {
   return <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress}
-    style={[styles.button, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }]}><Text style={styles.buttonText}>{label}</Text></TouchableOpacity>;
+    style={[styles.button, buttonStyle(colors, "primary", disabled ? "disabled" : "solid")]}><Text style={[styles.buttonText, { color: disabled ? colors.text : colors.onPrimary }]}>{label}</Text></TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({
@@ -242,5 +243,5 @@ const styles = StyleSheet.create({
   group: { gap: 6 },
   check: { paddingVertical: 8 },
   button: { alignSelf: "flex-start", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 },
-  buttonText: { color: "#fff", fontWeight: "700" },
+  buttonText: { fontWeight: "700" },
 });

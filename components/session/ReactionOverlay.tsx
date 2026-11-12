@@ -1,6 +1,7 @@
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
+import { chipWith, type Palette } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { Combatant, ResolveActionPayload, Skill } from "@/types/rpg";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -21,6 +22,8 @@ interface Props {
 const ReactionOverlayComponent = ({ combatant }: Props) => {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  // Skill de reação entra como chip: fill neutro opaco, filete e tinta do acento.
+  const skillChip = chipWith(colors, colors.secondary);
   const { showAlert } = useAlert();
   const { sendMessage } = useWebSocket();
   const { updateCombatant, combatants } = useCampaign(); // Necessário para alvos do ataque
@@ -132,7 +135,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <MaterialCommunityIcons name="flash-alert" size={16} color="#fff" />
+        <MaterialCommunityIcons name="flash-alert" size={16} color={colors.onAccentFill} />
         <Text style={styles.headerText}>REAÇÕES DISPONÍVEIS</Text>
       </View>
 
@@ -146,7 +149,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
           style={styles.reactionBtn}
           onPress={() => setAttackModalOpen(true)}
         >
-          <MaterialCommunityIcons name="sword-cross" size={20} color="#fff" />
+          <MaterialCommunityIcons name="sword-cross" size={20} color={colors.text} />
           <View>
             <Text style={styles.btnTitle}>Ataque Oportunidade</Text>
             <Text style={styles.btnSub}>Corpo-a-corpo</Text>
@@ -157,10 +160,10 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
         {reactionSkills.map((skill) => (
           <TouchableOpacity
             key={skill.id}
-            style={[styles.reactionBtn, { backgroundColor: "#6a1b9a" }]} // Roxo mais escuro
+            style={[styles.reactionBtn, skillChip]}
             onPress={() => handleUseReactionSkill(skill)}
           >
-            <MaterialCommunityIcons name="shield-star" size={20} color="#fff" />
+            <MaterialCommunityIcons name="shield-star" size={20} color={skillChip.color} />
             <View>
               <Text style={styles.btnTitle}>{skill.name}</Text>
               <Text style={styles.btnSub}>{skill.cost} Foco</Text>
@@ -198,14 +201,15 @@ export const ReactionOverlay = React.memo(
 
 export default ReactionOverlay;
 
-const getStyles = (colors: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: {
       position: "absolute",
       bottom: 0,
       left: 0,
       right: 0,
-      backgroundColor: "#4a148c", // Roxo (Reação)
+      // Banda estrutural do kit (accentFill), nunca roxo Material hardcode.
+      backgroundColor: colors.accentFill,
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
       elevation: 10,
@@ -217,10 +221,9 @@ const getStyles = (colors: any) =>
       justifyContent: "center",
       paddingVertical: 8,
       gap: 6,
-      backgroundColor: "rgba(0,0,0,0.2)",
     },
     headerText: {
-      color: "#fff",
+      color: colors.onAccentFill,
       fontWeight: "bold",
       fontSize: 12,
       letterSpacing: 1,
@@ -231,22 +234,23 @@ const getStyles = (colors: any) =>
     },
     reactionBtn: {
       flexDirection: "row",
-      backgroundColor: "rgba(255,255,255,0.15)",
+      backgroundColor: colors.chipFill,
       padding: 10,
       borderRadius: 8,
       alignItems: "center",
       gap: 10,
       minWidth: 160,
       borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.3)",
+      borderStyle: "solid",
+      borderColor: colors.chipBorder,
     },
     btnTitle: {
-      color: "#fff",
+      color: colors.text,
       fontWeight: "bold",
       fontSize: 13,
     },
     btnSub: {
-      color: "rgba(255,255,255,0.7)",
+      color: colors.textSecondary,
       fontSize: 10,
     },
   });

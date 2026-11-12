@@ -259,7 +259,7 @@ const vinho: { light: Palette; dark: Palette } = {
     secondary: "#C98C84", // terracota clara; 4,77:1 (no design é "aviso e borda")
     onSecondary: "#231A1A", // 6,13:1 sobre o fill
     text: "#FAF9F5", // 12,56:1 sobre surface
-    textSecondary: "#C98C84", // texto secundário medido nas magias/badges
+    textSecondary: "#C98C84", // 4,77:1 sobre surface; 4,40:1 sobre inputBg — abaixo de AA, por isso fills neutros de estado usam `text`
     border: "#C98C84", // 4,77:1 — borda real dos cards no escuro
     inputBg: "#3B342F", // surface elevada
     error: "#F0786C", // derivado; #E4675B é 4,03:1 sobre surface e não passa AA
@@ -340,6 +340,62 @@ export function chipWith(palette: Palette, accent: string): Chip {
     backgroundColor: palette.chipFill,
     color: contrastRatio(accent, palette.chipFill) >= 4.5 ? accent : palette.text,
     borderColor: contrastRatio(accent, palette.surface) >= 3 ? accent : palette.chipBorder,
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
+
+// Semânticas que têm ink declarado nas paletas. gold, hp, focus e textSecondary
+// não têm: nenhum texto pode sentar sobre esses fills, então voltam ao chip.
+const DECLARED_INK: Partial<Record<ChipSemantic, keyof Palette>> = {
+  primary: "onPrimary",
+  secondary: "onSecondary",
+  error: "onError",
+  success: "onSuccess",
+  warning: "onWarning",
+  info: "onInfo",
+};
+
+/** Ink declarado de um fill semântico; `null` quando o fill não admite texto. */
+export function inkFor(palette: Palette, semantic: ChipSemantic): string | null {
+  const key = DECLARED_INK[semantic];
+  return key ? palette[key] : null;
+}
+
+export type ButtonVariant = "solid" | "ghost" | "disabled";
+
+/**
+ * Botão do kit de componentes:
+ *   solid    → fill semântico + ink declarado da paleta
+ *   ghost    → chip neutro opaco, acento como ink e filete
+ *   disabled → fill e filete neutros, tinta do corpo (`text`)
+ * Nenhum estado usa opacity: o design declara "opacidade de fill, texto, borda e
+ * camada: 100 %". `textSecondary` não serve como ink de botão desabilitado — em
+ * E escuro dá 4,40:1 sobre `inputBg`, abaixo de AA.
+ *
+ * buttonStyle(PALETTES.vinho.light, "error", "solid")
+ *   → { backgroundColor: "#A0344A", color: "#FAF9F5", ... }
+ */
+export function buttonStyle(
+  palette: Palette,
+  semantic: ChipSemantic,
+  variant: ButtonVariant = "solid",
+): Chip {
+  if (variant === "disabled") {
+    return {
+      backgroundColor: palette.inputBg,
+      color: palette.text,
+      borderColor: palette.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    };
+  }
+  const ink = variant === "solid" ? inkFor(palette, semantic) : null;
+  if (!ink) return chipFor(palette, semantic);
+  return {
+    backgroundColor: palette[semantic],
+    color: ink,
+    borderColor: palette[semantic],
     borderWidth: 1,
     borderStyle: "solid",
   };

@@ -137,7 +137,6 @@ const getStyles = (colors: any) =>
       marginHorizontal: 10,
       borderStyle: "dotted",
       borderWidth: 1, // Simula pontilhado se supported ou linha sólida sutil
-      opacity: 0.3,
     },
     historyValue: {
       fontSize: 18,

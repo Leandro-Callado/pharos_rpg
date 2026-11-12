@@ -266,7 +266,9 @@ const getStyles = (colors: any) =>
       textAlign: "center",
       fontSize: 18,
       fontWeight: "bold",
-      color: colors.error,
+      // O input tem fill neutro: a tinta do corpo é a única AA sobre inputBg;
+      // o filete error continua carregando a semântica.
+      color: colors.text,
     },
     manualBtn: {
       backgroundColor: colors.surface,
@@ -280,13 +282,15 @@ const getStyles = (colors: any) =>
     manualBtnDisabled: {
       backgroundColor: colors.inputBg,
       borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     manualBtnText: {
       color: colors.error,
       fontWeight: "bold",
     },
     manualBtnTextDisabled: {
-      color: colors.textSecondary,
+      color: colors.text,
     },
     endTurnBtn: {
       width: "100%",

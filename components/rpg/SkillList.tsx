@@ -142,7 +142,7 @@ const getStyles = (colors: any) =>
       letterSpacing: 1.2,
     },
     modTextHighlight: { color: colors.primary },
-    line: { flex: 1, height: 1, backgroundColor: colors.border, opacity: 0.3 },
+    line: { flex: 1, height: 1, backgroundColor: colors.border },
 
     // Lista em formato de linhas (mais legível para badges)
     skillsListContainer: {

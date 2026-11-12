@@ -174,7 +174,6 @@ const getStyles = (colors: any, isDark: boolean) =>
       height: 1,
       backgroundColor: colors.border,
       marginHorizontal: 12,
-      opacity: 0.5,
     },
     historyValue: {
       fontSize: 18,

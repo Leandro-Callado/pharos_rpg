@@ -1,4 +1,6 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor } from "@/constants/design-tokens";
+import { ActionButton } from "@/components/ui/ActionButton";
 import {
   CampaignDetails,
   CampaignEncounter,
@@ -73,43 +75,8 @@ interface CampaignWorkspaceProps {
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
 
-function ActionButton({
-  label,
-  icon,
-  onPress,
-  disabled,
-  color,
-  textColor = "#fff",
-  outline = false,
-}: {
-  label: string;
-  icon?: any;
-  onPress: () => void;
-  disabled?: boolean;
-  color: string;
-  textColor?: string;
-  outline?: boolean;
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={[
-        styles.button,
-        outline
-          ? { borderWidth: 1, borderColor: color, backgroundColor: "transparent" }
-          : { backgroundColor: color },
-        { opacity: disabled ? 0.5 : 1 },
-        webPointer,
-      ]}
-    >
-      {icon && <Ionicons name={icon} size={16} color={outline ? color : textColor} />}
-      <Text style={[styles.buttonText, { color: outline ? color : textColor }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
+// Botões do painel vêm do ActionButton compartilhado (components/ui), que resolve
+// fill, ink e filete pela paleta ativa. Estado desabilitado não usa opacity.
 /** Painel responsivo para preparar a campanha em desktop ou no celular. */
 export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   const { colors, campaigns, selected, invite, busy } = props;
@@ -117,15 +84,18 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   const isDesktop = width >= 920;
   const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "journal" | "preparation" | "drafts">("sessions");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
+  const styles = getStyles(colors);
+  const gmChip = chipFor(colors, "primary");
+  const playerChip = chipFor(colors, "secondary");
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
       {/* Barra Superior */}
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <View style={styles.topBarLeft}>
-          <View style={[styles.roleBadge, { backgroundColor: "rgba(187, 134, 252, 0.15)" }]}>
-            <MaterialCommunityIcons name="shield-crown" size={20} color={colors.primary} />
-            <Text style={[styles.roleBadgeText, { color: colors.primary }]}>Mestre</Text>
+          <View style={[styles.roleBadge, gmChip]}>
+            <MaterialCommunityIcons name="shield-crown" size={20} color={gmChip.color} />
+            <Text style={[styles.roleBadgeText, { color: gmChip.color }]}>Mestre</Text>
           </View>
           <Text style={[styles.topBarTitle, { color: colors.text }]}>
             {selected ? selected.name : "Painel da Mesa"}
@@ -137,19 +107,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
             <ActionButton
               label={showCampaignSwitcher ? "Focar na Mesa" : "Outras Mesas"}
               icon="layers-outline"
-              color={colors.primary}
+              palette={colors}
+              semantic="primary"
               onPress={() => setShowCampaignSwitcher(!showCampaignSwitcher)}
-              outline
             />
           )}
 
           <ActionButton
             label="Sair da Mesa"
             icon="log-out-outline"
-            color={colors.error}
+            palette={colors}
+            semantic="error"
             disabled={busy}
             onPress={props.onLogout}
-            outline
           />
         </View>
       </View>
@@ -186,7 +156,9 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
               label="Criar Campanha"
               icon="add-outline"
               disabled={busy || !props.name.trim()}
-              color={colors.primary}
+              palette={colors}
+              semantic="primary"
+              solid
               onPress={props.onCreate}
             />
           </View>
@@ -233,9 +205,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                         styles.campaignItem,
                         {
                           borderColor: isSelected ? colors.primary : colors.border,
-                          backgroundColor: isSelected
-                            ? "rgba(187, 134, 252, 0.10)"
-                            : colors.inputBg,
+                          backgroundColor: isSelected ? colors.chipFill : colors.inputBg,
+                          borderStyle: "solid",
                           borderLeftWidth: isSelected ? 4 : 1,
                         },
                         webPointer,
@@ -313,7 +284,9 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     label="Abrir Combate da Campanha"
                     icon="flash-outline"
                     disabled={busy}
-                    color={colors.primary}
+                    palette={colors}
+                    semantic="primary"
+                    solid
                     onPress={props.onStartCombat}
                   />
 
@@ -321,8 +294,9 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     label="Gerar Convite (24h)"
                     icon="ticket-outline"
                     disabled={busy}
-                    color={colors.secondary || colors.info}
-                    textColor="#121212"
+                    palette={colors}
+                    semantic="secondary"
+                    solid
                     onPress={props.onInvite}
                   />
                 </View>
@@ -341,7 +315,9 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                       <ActionButton
                         label="Copiar Código"
                         icon="copy-outline"
-                        color={colors.primary}
+                        palette={colors}
+                        semantic="primary"
+                        solid
                         onPress={props.onCopyInvite}
                       />
                     </View>
@@ -552,10 +528,15 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                             <View
                               style={[
                                 styles.memberAvatar,
-                                { backgroundColor: isGm ? colors.primary : colors.secondary || colors.info },
+                                { backgroundColor: isGm ? colors.primary : colors.secondary },
                               ]}
                             >
-                              <Text style={styles.memberAvatarText}>
+                              <Text
+                                style={[
+                                  styles.memberAvatarText,
+                                  { color: isGm ? colors.onPrimary : colors.onSecondary },
+                                ]}
+                              >
                                 {member.name.slice(0, 2).toUpperCase()}
                               </Text>
                             </View>
@@ -565,17 +546,13 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                                 <View
                                   style={[
                                     styles.rolePill,
-                                    {
-                                      backgroundColor: isGm
-                                        ? "rgba(187, 134, 252, 0.15)"
-                                        : "rgba(3, 218, 198, 0.15)",
-                                    },
+                                    isGm ? gmChip : playerChip,
                                   ]}
                                 >
                                   <Text
                                     style={[
                                       styles.rolePillText,
-                                      { color: isGm ? colors.primary : colors.secondary || colors.info },
+                                      { color: (isGm ? gmChip : playerChip).color },
                                     ]}
                                   >
                                     {isGm ? "Mestre" : "Jogador"}
@@ -595,7 +572,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                               onPress={() => props.onInspectMember?.(member)}
                               style={[styles.inspectButton, { backgroundColor: colors.primary }, webPointer]}
                             >
-                              <Ionicons name="eye-outline" size={14} color="#fff" />
+                              <Ionicons name="eye-outline" size={14} color={colors.onPrimary} />
                               <Text style={styles.inspectButtonText}>Inspecionar Ficha</Text>
                             </TouchableOpacity>
                           )}
@@ -697,7 +674,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   content: {
     width: "100%",
     maxWidth: 1240,
@@ -849,7 +826,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   activePillText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 11,
     fontWeight: "bold",
   },
@@ -960,7 +937,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   memberAvatarText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 13,
   },
@@ -1013,7 +989,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   inspectButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 11,
     fontWeight: "bold",
   },

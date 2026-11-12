@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { buttonStyle, type ChipSemantic, type Palette } from "@/constants/design-tokens";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -19,68 +20,60 @@ export const ActionTracker = ({
   turnActions,
   onToggle,
 }: ActionTrackerProps) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
+  // Cada tipo de ação é uma semântica da paleta; "gasto" é o estado desabilitado
+  // do kit (fill e filete neutros), nunca opacity. Ex-#fb8c00 e #8e24aa eram hex
+  // Material sem ink declarado.
   const actionsConfig: {
     type: ActionType;
     label: string;
     icon: any;
-    color: string;
+    semantic: ChipSemantic;
   }[] = [
     {
       type: "standard",
       label: "Padrão",
       icon: "sword-cross",
-      color: colors.primary,
+      semantic: "primary",
     },
     {
       type: "bonus",
       label: "Bônus",
       icon: "star-four-points",
-      color: "#fb8c00",
+      semantic: "warning",
     },
     {
       type: "reaction",
       label: "Reação",
       icon: "shield-alert",
-      color: "#8e24aa",
+      semantic: "secondary",
     },
   ];
 
   return (
     <View style={styles.actionsRow}>
-      {actionsConfig.map(({ type, label, icon, color }) => {
+      {actionsConfig.map(({ type, label, icon, semantic }) => {
         const isActive = turnActions[type];
+        const button = buttonStyle(colors, semantic, isActive ? "solid" : "disabled");
 
         return (
           <TouchableOpacity
             key={type}
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: isActive ? color : isDark ? "#2c2c2c" : "#f0f0f0",
-                borderColor: isActive ? color : colors.border,
-              },
-            ]}
+            style={[styles.actionBtn, button]}
             onPress={() => onToggle(type)}
             activeOpacity={0.7}
           >
-            <View style={[
-              styles.iconCircle,
-              { backgroundColor: isActive ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.05)" }
-            ]}>
+            <View style={[styles.iconCircle, { backgroundColor: isActive ? colors.surface : colors.inputBg }]}>
               <MaterialCommunityIcons
                 name={icon}
                 size={16}
-                color={isActive ? "#fff" : colors.textSecondary}
+                color={button.color}
               />
             </View>
             <Text
-              style={[
-                styles.actionBtnText,
-                { color: isActive ? "#fff" : colors.textSecondary },
-              ]}
+              style={[styles.actionBtnText, { color: button.color }]}
             >
               {label}
             </Text>
@@ -96,7 +89,7 @@ export const ActionTracker = ({
   );
 };
 
-const getStyles = (colors: any, isDark: boolean) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     actionsRow: {
       flexDirection: "row",
@@ -139,7 +132,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       width: 16,
       height: 16,
       borderRadius: 8,
-      backgroundColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.5)",
+      backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,

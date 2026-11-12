@@ -5,6 +5,7 @@ import { PreparationCredentials } from "@/components/campaign/PreparationCredent
 import { PreparationDrafts } from "@/components/campaign/PreparationDrafts";
 import { NpcBestiaryLink } from "@/components/campaign/NpcBestiaryLink";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { useRouter } from "expo-router";
 import { CampaignSession as Session, useCampaignAuth } from "@/context/CampaignAuthContext";
@@ -470,9 +471,8 @@ export default function GMCampaignsScreen() {
       {!!error && (
         <View
           style={{
-            backgroundColor: "rgba(229, 57, 53, 0.12)",
-            borderColor: colors.error,
-            borderWidth: 1,
+            // Banner de erro: chip opaco, filete do error, tinta resolvida.
+            ...chipFor(colors, "error"),
             borderRadius: 10,
             marginHorizontal: 16,
             marginTop: 16,
@@ -486,7 +486,7 @@ export default function GMCampaignsScreen() {
           }}
         >
           <Ionicons name="alert-circle" size={20} color={colors.error} />
-          <Text accessibilityRole="alert" style={{ color: colors.error, flex: 1, fontWeight: "600", fontSize: 14 }}>
+          <Text accessibilityRole="alert" style={{ color: chipFor(colors, "error").color, flex: 1, fontWeight: "600", fontSize: 14 }}>
             {error}
           </Text>
         </View>

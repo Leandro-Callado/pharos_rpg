@@ -285,12 +285,20 @@ export const AttackModal = ({
                 <TouchableOpacity
                   style={[
                     styles.continueBtn,
-                    selectedTargets.length === 0 && { opacity: 0.5 },
+                    // Botão indisponível: fill, filete e tinta declarados, não alpha.
+                    selectedTargets.length === 0 && styles.disabledBtn,
                   ]}
                   onPress={handleContinue}
                   disabled={selectedTargets.length === 0}
                 >
-                  <Text style={styles.continueBtnText}>CONTINUAR</Text>
+                  <Text
+                    style={[
+                      styles.continueBtnText,
+                      selectedTargets.length === 0 && { color: colors.text },
+                    ]}
+                  >
+                    CONTINUAR
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -531,13 +539,20 @@ export const AttackModal = ({
               <TouchableOpacity
                 style={[
                   styles.confirmBtn,
-                  !hitValue && { opacity: 0.5 },
+                  // Desabilitado: fill e filete neutros, tinta declarada. Nunca alpha.
+                  !hitValue && styles.disabledBtn,
                   isCrit && styles.confirmBtnCrit,
                 ]}
                 onPress={handleSubmit}
                 disabled={!hitValue}
               >
-                <Text style={[styles.confirmText, isCrit && { color: critChip.color }]}>
+                <Text
+                  style={[
+                    styles.confirmText,
+                    !hitValue && { color: colors.text },
+                    isCrit && { color: critChip.color },
+                  ]}
+                >
                   {isCrit ? "DESFERIR CRÍTICO!" : "CONFIRMAR ATAQUE"}
                 </Text>
               </TouchableOpacity>
@@ -754,6 +769,14 @@ const getStyles = (colors: any) =>
       alignItems: "center",
     },
     confirmText: { color: colors.onSuccess, fontWeight: "bold", fontSize: 16 },
+    // Estado desabilitado do kit (docs/IDENTIDADE_VISUAL.md §9): fill neutro, filete
+    // declarado e tinta textSecondary. Nenhum alpha.
+    disabledBtn: {
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    },
     critBanner: {
       flexDirection: "row",
       backgroundColor: colors.chipFill,

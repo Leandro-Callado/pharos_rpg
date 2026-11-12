@@ -796,7 +796,7 @@ ainda é a exportação web.
 
 ---
 
-## 17. Próxima fatia
+## 17. Pendências abertas na fatia 5 (histórico)
 
 1. **Os 43 `rgba()` de camada** — tints de fundo do tema antigo viram chip ou token
    opaco, tela por tela.
@@ -806,5 +806,106 @@ ainda é a exportação web.
 4. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
 5. Depois disso, escolha de paleta por jogador/mestre com persistência.
 6. **Fonte serif para narrativa** (`ui-serif, Georgia, serif`): RN 0.81 não resolve
-   `Georgia` em Android e exige `expo-font` + fonte versionada. Decisão do operador
-   ainda pendente.
+   `Georgia` em Android e exige `expo-font` + fonte versionada.
+
+---
+
+## 18. Fatia 6 executada — camadas opacas (2026-11-12)
+
+**Decisão do operador sobre a fonte:** *manter fonte do sistema*. Nada de
+`expo-font` nem serif versionada; `ui-serif, Georgia, serif` sai do contrato.
+
+Branch `feat/rgba-layers`. 43 arquivos, +755/−408.
+
+### 18.1 O que desapareceu
+
+| Métrica | Antes | Agora |
+|---|---|---|
+| `opacity < 1` em conteúdo | 35 | **0** |
+| tint de camada `rgba()` | 43 | **0** |
+| sufixo alpha em template literal (`` `${stColor}20` ``) | — | **0** |
+| literais hex fora de `design-tokens.ts` | 225 | **160** |
+| literais de texto branco | 35 | **17** |
+| scrims de modal | 21 | **20** |
+| sombras `rgba()` | 4 | **4** (trava nova) |
+
+Os 35 de `opacity` não eram os 23 que a trava registrava: a regex antiga só
+encontrava `opacity: 0.5`. Doze sites estavam escritos como
+`opacity: canSubmit ? 1 : 0.5` e eram invisíveis para o teste. A regex agora pega
+as duas formas, e a trava é **zero**.
+
+### 18.2 Estado desabilitado: fill, filete e tinta declarados
+
+Nenhum estado "indisponível" pode ser alpha. `buttonStyle(palette, semantic, variant)`
+é o contrato:
+
+| variante | fill | ink | filete |
+|---|---|---|---|
+| `solid` | `palette[semantic]` | `onX` declarado, AA | — |
+| `ghost` | `chipFill` opaco | acento, se AA; senão `text` | acento, se ≥ 3:1 sobre surface |
+| `disabled` | `inputBg` | **`text`** | `border`, 1 px |
+
+`textSecondary` **não** serve como tinta de botão desabilitado: em E escuro dá
+4,40:1 sobre `inputBg` (`#C98C84` sobre `#3B342F`) — abaixo de AA. O token
+`textSecondary` continua `#C98C84`, medido no artboard e AA sobre `surface`
+(4,77:1); apenas deixa de ser tinta de fill neutro. Por consequência, toda tinta
+que senta sobre `inputBg` ou `chipFill` é a tinta do corpo:
+
+- `components/rpg/DeathSaveMonitor.tsx` — o campo de dano manual tinha `color: colors.error`
+  sobre `inputBg` (4,43:1 em E escuro). Agora `text`; o filete `error` continua
+  carregando a semântica.
+- `components/gm/CombatantCard.tsx` — `chipText`, `tinyLabel`, `miniActionText`,
+  `sectionHeader` (todos sobre `inputBg`) → `text`.
+- `components/modals/EditCharacterModal.tsx` — `classChipText`, `chipText`,
+  `listItemDesc`, `modPreview` → `text`; `classChipTextDisabled` era `error` sobre
+  `inputBg`, agora `text` com line-through.
+- `components/rpg/EquipSlot.tsx`, `components/rpg/LearnSpellItem.tsx`,
+  `components/rpg/StanceSelector.tsx`, `app/(player)/home.tsx`,
+  `components/modals/FeatsModal.tsx` — rótulos sobre fill neutro seguem a mesma regra.
+- Styles de módulo cegas ao tema (`CombatLog`, `Quests`, `Sessions`, `Workspace`,
+  `MemberSheetModal`, `PlayerCampaignWorkspace`) viraram `getStyles(colors)`; as
+  ramificações `isDark` de `CombatantCard`, `ActionTracker`, `EquipSlot` e
+  `ActiveTurnInterface` foram removidas, porque a paleta já resolve claro/escuro.
+- Botões duplicados de painel extraídos para `components/ui/ActionButton.tsx`,
+  usado por `CampaignWorkspace` e `PlayerCampaignWorkspace`.
+
+### 18.3 Exceções declaradas
+
+**Scrims (20).** `rgba(0,0,0,0.x)` sobre o fundo do modal: sem scrim o usuário não
+vê a mesa atrás do diálogo. Travado em 20 — subir é falha de teste.
+
+**Sombras (14).** O kit diz "opacidade de fill, texto, borda e camada: 100 %", e
+sombra não é camada de conteúdo: é projeção. Quatro `rgba()` dentro de `boxShadow`
+web (`CampaignAuthForm`, `CampaignJournal`, `CampaignWorkspace`,
+`PlayerCampaignWorkspace`) e dez `shadowOpacity` nativos (0,1–0,3). A trava
+`SHADOW_BASELINE = 4` só conta as rgba de sombra; `shadowOpacity` é ignorado pela
+trava de `opacity`, que é de elemento.
+
+`opacity: fadeAnim` em `context/AlertContext.tsx` é animação (fade do toast), não
+estado. Fora da regra.
+
+### 18.4 Travas novas em `tests/design-tokens.cjs`
+
+1. `layerCounts()` separa scrim, sombra e camada, e ignora `shadowOpacity`.
+2. A trava de `opacity` pega ternários: `opacity: ready ? 1 : 0.5`.
+3. Nenhum fill pode ser montado por sufixo alpha em template literal.
+4. `buttonStyle` tem ink AA em `solid` e `ghost`, filete declarado em `disabled`,
+   e `gold`/`hp`/`focus` não têm ink — caem no chip, nunca no fill saturado.
+5. `text` é AA sobre `inputBg` e `chipFill` nas seis paletas.
+6. Nenhum objeto de style usa um acento como tinta sobre fill neutro.
+7. Toda style de estado desabilitado (`*Disabled`, `*Locked`, `*Spent`, `*Used`)
+   declara fill **e** filete.
+
+**Validado:** 149 testes (144 → 149), lint exit 0, `tsc --noEmit` exit 0,
+`expo export --platform web` OK.
+**Não validado:** renderização nativa (Expo 54 / RN 0.81). A única evidência
+visual continua sendo a exportação web; nada foi visto em emulador ou dispositivo.
+
+---
+
+## 19. Próxima fatia
+
+1. **160 literais hex** e **17 textos brancos** restantes: botões sobre fills que
+   ainda não são token (`#c62828`, `#2e7d32`, `#e65100`), ícones de avatar.
+2. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
+3. Escolha de paleta por jogador/mestre com persistência.

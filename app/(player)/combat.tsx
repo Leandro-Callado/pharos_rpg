@@ -194,7 +194,7 @@ const getStyles = (colors: any) =>
     hudLabel: { fontSize: 11, fontWeight: "bold", color: colors.textSecondary },
     resourceValue: { fontSize: 12, color: colors.textSecondary },
     resourceCurrent: { fontSize: 16, fontWeight: "900" },
-    resourceMax: { fontSize: 12, fontWeight: "600", opacity: 0.7 },
+    resourceMax: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
     acValueContainer: {
       flexDirection: "row",
       alignItems: "center",

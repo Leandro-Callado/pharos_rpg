@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { AddNpcModal } from "@/components/modals/AddNpcModal";
+import { buttonStyle } from "@/constants/design-tokens";
 import { NpcCard } from "@/components/rpg/NpcCard";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
@@ -38,6 +39,8 @@ export default function NpcScreen() {
   const { showAlert } = useAlert();
   const { sendMessage, isConnected } = useWebSocket();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  // Sincronizando = botão desabilitado declarado, não alpha.
+  const syncBtn = buttonStyle(colors, "primary", isSyncingNpcs ? "disabled" : "ghost");
 
   const [modalVisible, setModalVisible] = useState(false);
   const [qtyModalVisible, setQtyModalVisible] = useState(false);
@@ -197,14 +200,14 @@ export default function NpcScreen() {
             showAlert("Sincronização", "Biblioteca de NPCs sincronizada com a nuvem!");
           }}
           disabled={isSyncingNpcs}
-          style={[styles.iconBtn, { opacity: isSyncingNpcs ? 0.6 : 1 }]}
+          style={[styles.iconBtn, syncBtn]}
         >
           <Ionicons
             name={isSyncingNpcs ? "sync-outline" : "cloud-done-outline"}
             size={22}
-            color={colors.primary}
+            color={syncBtn.color}
           />
-          <Text style={{ color: colors.primary, marginLeft: 6, fontWeight: "600", fontSize: 13 }}>
+          <Text style={{ marginLeft: 6, fontWeight: "600", fontSize: 13, color: syncBtn.color }}>
             {isSyncingNpcs ? "Sincronizando..." : "Sincronizar Nuvem"}
           </Text>
         </TouchableOpacity>

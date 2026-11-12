@@ -2,6 +2,7 @@ import { CampaignAuthForm } from "@/components/campaign/CampaignAuthForm";
 import { PlayerCampaignWorkspace } from "@/components/campaign/PlayerCampaignWorkspace";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { initiativeBonus } from "@/utils/featRules";
 import { useRouter } from "expo-router";
@@ -267,9 +268,8 @@ export default function PlayerCampaignsScreen() {
       {!!error && (
         <View
           style={{
-            backgroundColor: "rgba(229, 57, 53, 0.12)",
-            borderColor: colors.error,
-            borderWidth: 1,
+            // Banner de erro: chip opaco, filete do error, tinta resolvida.
+            ...chipFor(colors, "error"),
             borderRadius: 10,
             marginHorizontal: 16,
             marginTop: 16,
@@ -283,7 +283,7 @@ export default function PlayerCampaignsScreen() {
           }}
         >
           <Ionicons name="alert-circle" size={20} color={colors.error} />
-          <Text accessibilityRole="alert" style={{ color: colors.error, flex: 1, fontWeight: "600", fontSize: 14 }}>
+          <Text accessibilityRole="alert" style={{ color: chipFor(colors, "error").color, flex: 1, fontWeight: "600", fontSize: 14 }}>
             {error}
           </Text>
         </View>

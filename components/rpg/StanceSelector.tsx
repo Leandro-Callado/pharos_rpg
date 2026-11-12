@@ -62,6 +62,8 @@ export const StanceSelector = ({
                 style={[
                   styles.stanceName,
                   isActive && (index === 0 ? styles.activeTextP1 : styles.activeTextP2),
+                  // Fill neutro do botão desabilitado: tinta do corpo, não a mutada.
+                  !canSwitch && { color: colors.text },
                 ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -206,7 +208,7 @@ const getStyles = (colors: any) =>
       borderColor: chipFor(colors, "error").borderColor,
       elevation: 2,
     },
-    btnDisabled: { backgroundColor: colors.inputBg },
+    btnDisabled: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     lockBadge: {
       position: "absolute",
       top: 2,

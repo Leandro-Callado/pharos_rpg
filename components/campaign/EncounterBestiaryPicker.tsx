@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle } from "@/constants/design-tokens";
 import { useCampaignMeta } from "@/context/CampaignContext";
 import { CampaignEncounterMonster } from "@/services/campaignApi";
 import { bestiaryCount, bestiaryEncounterMonster } from "@/services/encounterBestiary";
@@ -36,8 +37,8 @@ export function EncounterBestiaryPicker({ colors, onAdd }: Props) {
       {!count && <Text accessibilityRole="alert" style={{ color: colors.error }}>Informe um número inteiro de 1 a 100.</Text>}
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !count }} disabled={!count}
         onPress={() => { if (!count) return; onAdd(bestiaryEncounterMonster(selected, count, npcToCombatant(selected, 0))); setSelectedId(null); setQuantity("1"); }}
-        style={{ alignSelf: "flex-start", backgroundColor: colors.primary, opacity: count ? 1 : 0.5, padding: 9, borderRadius: 6 }}>
-        <Text style={{ color: colors.onPrimary, fontWeight: "700" }}>Adicionar ao encontro</Text>
+        style={[{ alignSelf: "flex-start", padding: 9, borderRadius: 6 }, buttonStyle(colors, "primary", count ? "solid" : "disabled")]}>
+        <Text style={{ color: count ? colors.onPrimary : colors.text, fontWeight: "700" }}>Adicionar ao encontro</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" onPress={() => { setSelectedId(null); setQuantity("1"); }}>
         <Text style={{ color: colors.textSecondary }}>Cancelar seleção</Text>

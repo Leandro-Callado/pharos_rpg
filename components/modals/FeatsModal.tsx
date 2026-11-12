@@ -1,6 +1,7 @@
 import { useAlert } from "@/context/AlertContext"; // <--- Importar Alert
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { buttonStyle } from "@/constants/design-tokens";
 import { FEATS_DATA } from "@/data/progression";
 import { AttributeName, Feat } from "@/types/rpg";
 import { FEAT_ATTRIBUTES, FEAT_LEVELS, featAutomationLabel } from "@/utils/featRules";
@@ -129,7 +130,7 @@ export const FeatsModal = ({ visible, onClose }: Props) => {
       flexDirection: "row",
       alignItems: "center",
     },
-    slotLocked: { opacity: 0.5, backgroundColor: colors.inputBg },
+    slotLocked: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     slotIcon: { width: 40, alignItems: "center" },
     slotInfo: { flex: 1, marginLeft: 10 },
     slotTitle: { fontSize: 16, fontWeight: "bold", color: colors.text },
@@ -202,9 +203,10 @@ export const FeatsModal = ({ visible, onClose }: Props) => {
                   <Text style={styles.featName}>{choices.includes(name) ? "✓ " : "○ "}{name}</Text>
                 </TouchableOpacity>
               ))}
-              <TouchableOpacity disabled={choices.length !== 2} style={[styles.addBtn, { opacity: choices.length === 2 ? 1 : 0.5 }]}
+              <TouchableOpacity disabled={choices.length !== 2}
+                style={[styles.addBtn, buttonStyle(colors, "primary", choices.length === 2 ? "solid" : "disabled")]}
                 onPress={() => handleSelectFeat(pendingFeat)}>
-                <Text style={styles.addText}>CONFIRMAR ATRIBUTOS</Text>
+                <Text style={[styles.addText, choices.length !== 2 && { color: colors.text }]}>CONFIRMAR ATRIBUTOS</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => { setPendingFeat(null); setChoices([]); }} style={styles.removeBtn}>
                 <Text style={styles.featBenefit}>Escolher outra façanha</Text>
@@ -290,7 +292,7 @@ export const FeatsModal = ({ visible, onClose }: Props) => {
                         {slot.feat.name}
                       </Text>
                       <Text style={styles.slotDesc}>{slot.feat.benefit}</Text>
-                      {!slot.unlocked && <Text style={styles.slotDesc}>Inativa até o nível {slot.level}. Bônus automáticos suspensos.</Text>}
+                      {!slot.unlocked && <Text style={[styles.slotDesc, { color: colors.text }]}>Inativa até o nível {slot.level}. Bônus automáticos suspensos.</Text>}
                       <Text style={styles.featObj}>{featAutomationLabel(slot.feat)}</Text>
                     </View>
                   ) : slot.unlocked ? (

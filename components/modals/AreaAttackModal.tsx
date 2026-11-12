@@ -587,12 +587,19 @@ export const AreaAttackModal = ({
                 <TouchableOpacity
                   style={[
                     styles.continueBtn,
-                    selectedTargets.length === 0 && { opacity: 0.5 },
+                    selectedTargets.length === 0 && styles.disabledBtn,
                   ]}
                   onPress={() => setStep(2)}
                   disabled={selectedTargets.length === 0}
                 >
-                  <Text style={styles.continueBtnText}>AVANÇAR PARA SALVAGUARDAS</Text>
+                  <Text
+                    style={[
+                      styles.continueBtnText,
+                      selectedTargets.length === 0 && { color: colors.text },
+                    ]}
+                  >
+                    AVANÇAR PARA SALVAGUARDAS
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -760,9 +767,14 @@ export const AreaAttackModal = ({
                       <MaterialCommunityIcons
                         name={requestSent ? "account-clock" : "send"}
                         size={15}
-                        color="#fff"
+                        color={requestSent ? colors.textSecondary : colors.onSecondary}
                       />
-                      <Text style={styles.requestPlayersBtnText}>
+                      <Text
+                        style={[
+                          styles.requestPlayersBtnText,
+                          requestSent && styles.requestPlayersBtnSentText,
+                        ]}
+                      >
                         {requestSent ? "SOLICITADO" : "SOLICITAR"}
                       </Text>
                     </TouchableOpacity>
@@ -897,13 +909,24 @@ export const AreaAttackModal = ({
               <TouchableOpacity
                 style={[
                   styles.confirmBtn,
-                  parseInt(baseDamage, 10) === 0 && { opacity: 0.5 },
+                  parseInt(baseDamage, 10) === 0 && styles.disabledBtn,
                 ]}
                 onPress={handleSubmit}
                 disabled={parseInt(baseDamage, 10) === 0}
               >
-                <MaterialCommunityIcons name="flash" size={20} color="#fff" />
-                <Text style={styles.confirmBtnText}>APLICAR DANO EM ÁREA</Text>
+                <MaterialCommunityIcons
+                  name="flash"
+                  size={20}
+                  color={parseInt(baseDamage, 10) === 0 ? colors.textSecondary : colors.onPrimary}
+                />
+                <Text
+                  style={[
+                    styles.confirmBtnText,
+                    parseInt(baseDamage, 10) === 0 && { color: colors.text },
+                  ]}
+                >
+                  APLICAR DANO EM ÁREA
+                </Text>
               </TouchableOpacity>
 
               {/* Voltar para seleção */}
@@ -1028,6 +1051,13 @@ const getStyles = (colors: any, isDark: boolean) =>
       paddingVertical: 12,
       borderRadius: 8,
       alignItems: "center",
+    },
+    // Estado desabilitado do kit: fill neutro e filete declarado, nunca alpha.
+    disabledBtn: {
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     continueBtnText: {
       color: colors.onPrimary,
@@ -1161,19 +1191,25 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: "#6a1b9a",
+      backgroundColor: colors.secondary,
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: 8,
     },
+    // Pedido já enviado: estado desabilitado declarado, sem alpha.
     requestPlayersBtnSent: {
-      backgroundColor: "#4a148c",
-      opacity: 0.85,
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     requestPlayersBtnText: {
-      color: "#fff",
+      color: colors.onSecondary,
       fontWeight: "bold",
       fontSize: 11,
+    },
+    requestPlayersBtnSentText: {
+      color: colors.text,
     },
     rollPendingBtn: {
       flexDirection: "row",

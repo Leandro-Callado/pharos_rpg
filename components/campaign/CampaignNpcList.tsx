@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
+import { buttonStyle, chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignNpc, CampaignNpcInput, NpcAttitude, NpcVisibility } from "@/services/campaignApi";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -288,11 +288,16 @@ export function CampaignNpcList({
               onPress={handleSubmit}
               style={[
                 styles.saveBtn,
-                { backgroundColor: colors.primary, opacity: !name.trim() || busy ? 0.6 : 1 },
+                buttonStyle(colors, "primary", !name.trim() || busy ? "disabled" : "solid"),
                 webPointer,
               ]}
             >
-              <Text style={{ color: colors.onPrimary, fontWeight: "bold" }}>
+              <Text
+                style={{
+                  color: !name.trim() || busy ? colors.text : colors.onPrimary,
+                  fontWeight: "bold",
+                }}
+              >
                 {editingId ? "Salvar Alterações" : "Salvar NPC"}
               </Text>
             </TouchableOpacity>
