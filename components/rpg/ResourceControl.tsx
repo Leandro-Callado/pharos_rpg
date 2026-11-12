@@ -44,7 +44,7 @@ export function ResourceControl({
           current={current}
           max={max}
           color={color}
-          backgroundColor={colors.border}
+          backgroundColor={colors.inputBg}
           height={12}
         />
       </View>

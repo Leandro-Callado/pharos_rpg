@@ -1,6 +1,14 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
+import { MOTION } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
-import React from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { motionDuration, SPRING_MODAL, useIsReducedMotion } from "@/utils/motion";
+import React, { useEffect } from "react";
+import { Modal, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 interface Props {
   visible: boolean;
@@ -18,6 +26,27 @@ export const ThemedModal = ({
   animationType = "slide",
 }: Props) => {
   const { colors } = useTheme();
+  const isReducedMotion = useIsReducedMotion();
+  const translateY = useSharedValue(isReducedMotion ? 0 : 18);
+  const scale = useSharedValue(isReducedMotion ? 1 : 0.96);
+
+  useEffect(() => {
+    if (!visible) return;
+    const duration = motionDuration(MOTION.modal, isReducedMotion);
+    if (duration === 0) {
+      translateY.value = 0;
+      scale.value = 1;
+      return;
+    }
+    translateY.value = 18;
+    scale.value = 0.96;
+    translateY.value = withTiming(0, { ...SPRING_MODAL, duration });
+    scale.value = withTiming(1, { ...SPRING_MODAL, duration });
+  }, [visible, isReducedMotion, translateY, scale]);
+
+  const cardAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }, { scale: scale.value }],
+  }));
 
   return (
     <Modal
@@ -27,25 +56,26 @@ export const ThemedModal = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View
+        <Animated.View
           style={[
             styles.card,
             { backgroundColor: colors.surface, borderColor: colors.border },
+            cardAnimStyle,
           ]}
         >
           {/* Header Padrão */}
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-            <TouchableOpacity onPress={onClose}>
+            <ScalePressable haptic="light" onPress={onClose}>
               <Text style={{ color: colors.primary, fontWeight: "bold" }}>
                 Fechar
               </Text>
-            </TouchableOpacity>
+            </ScalePressable>
           </View>
 
           {/* Conteúdo */}
           <View>{children}</View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
