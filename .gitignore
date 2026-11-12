@@ -37,6 +37,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# artefatos locais de geração de PR (a descrição vive no GitHub)
+PR_DESCRIPTION*.md
+
 app-example
 
 # generated native folders
