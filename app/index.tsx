@@ -4,17 +4,47 @@
 // `#121212`/`#1e1e1e`/`#fff` fora de qualquer paleta. Agora segue o kit:
 // fundo, cards e filetes vêm da paleta ativa, e o card do mestre usa o fill
 // próprio do mestre (`gmFill`), não o `primary` do jogador.
+import { ScalePressable } from "@/components/ui/ScalePressable";
+import { MOTION, SPACE, RADIUS, TYPE, type Palette } from "@/constants/design-tokens";
+import { useTheme } from "@/context/ThemeContext";
+import { motionDuration, SPRING_MODAL, useIsReducedMotion } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useTheme } from "@/context/ThemeContext";
-import { SPACE, RADIUS, TYPE, type Palette } from "@/constants/design-tokens";
+import React, { useEffect, useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  const isReducedMotion = useIsReducedMotion();
+
+  const playerY = useSharedValue(isReducedMotion ? 0 : 16);
+  const gmY = useSharedValue(isReducedMotion ? 0 : 16);
+
+  useEffect(() => {
+    const duration = motionDuration(MOTION.modal, isReducedMotion);
+    if (duration === 0) {
+      playerY.value = 0;
+      gmY.value = 0;
+      return;
+    }
+    playerY.value = withTiming(0, { ...SPRING_MODAL, duration });
+    gmY.value = withDelay(60, withTiming(0, { ...SPRING_MODAL, duration }));
+  }, [isReducedMotion, playerY, gmY]);
+
+  const playerAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: playerY.value }],
+  }));
+  const gmAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: gmY.value }],
+  }));
 
   const handleSelectPlayer = () => {
     router.replace("/(player)/home"); // Redireciona para as abas de jogador
@@ -31,34 +61,38 @@ export default function RoleSelectionScreen() {
 
       <View style={styles.cardContainer}>
         {/* Card Jogador */}
-        <TouchableOpacity
-          style={styles.card}
-          onPress={handleSelectPlayer}
-          activeOpacity={0.8}
-        >
-          <View style={styles.iconCircle}>
-            <Ionicons name="person" size={40} color={colors.success} />
-          </View>
-          <Text style={styles.roleTitle}>Jogador</Text>
-          <Text style={styles.roleDesc}>
-            Gerencie sua ficha, inventário e magias.
-          </Text>
-        </TouchableOpacity>
+        <Animated.View style={playerAnimStyle}>
+          <ScalePressable
+            haptic="medium"
+            style={styles.card}
+            onPress={handleSelectPlayer}
+          >
+            <View style={styles.iconCircle}>
+              <Ionicons name="person" size={40} color={colors.success} />
+            </View>
+            <Text style={styles.roleTitle}>Jogador</Text>
+            <Text style={styles.roleDesc}>
+              Gerencie sua ficha, inventário e magias.
+            </Text>
+          </ScalePressable>
+        </Animated.View>
 
         {/* Card Mestre */}
-        <TouchableOpacity
-          style={styles.card}
-          onPress={handleSelectGM}
-          activeOpacity={0.8}
-        >
-          <View style={[styles.iconCircle, { backgroundColor: colors.gmFill }]}>
-            <MaterialCommunityIcons name="crown" size={40} color={colors.onGmFill} />
-          </View>
-          <Text style={styles.roleTitle}>Mestre</Text>
-          <Text style={styles.roleDesc}>
-            Gerencie combates, NPCs e segredos.
-          </Text>
-        </TouchableOpacity>
+        <Animated.View style={gmAnimStyle}>
+          <ScalePressable
+            haptic="medium"
+            style={styles.card}
+            onPress={handleSelectGM}
+          >
+            <View style={[styles.iconCircle, { backgroundColor: colors.gmFill }]}>
+              <MaterialCommunityIcons name="crown" size={40} color={colors.onGmFill} />
+            </View>
+            <Text style={styles.roleTitle}>Mestre</Text>
+            <Text style={styles.roleDesc}>
+              Gerencie combates, NPCs e segredos.
+            </Text>
+          </ScalePressable>
+        </Animated.View>
       </View>
     </View>
   );

@@ -1,9 +1,10 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
 import { useTheme } from "@/context/ThemeContext";
 import { chipFor } from "@/constants/design-tokens";
 import { Stance } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 interface StanceSelectorProps {
   stances: Stance[];
@@ -32,23 +33,24 @@ export const StanceSelector = ({
       <Text style={styles.label}>Postura de Combate</Text>
 
       <View style={styles.toggleGroup}>
-        <TouchableOpacity
+        <ScalePressable
+          haptic="selection"
           style={[styles.btn, isNeutral && styles.btnNeutralActive]}
           onPress={() => onStanceChange(-1)}
-          activeOpacity={0.7}
         >
           <Text style={[styles.btnText, isNeutral && styles.btnTextActive]}>
             Neutra
           </Text>
-        </TouchableOpacity>
+        </ScalePressable>
 
         {stances.map((stance, index) => {
           const isActive = currentStanceIdx === index;
           const canSwitch = isActive || turnActions.bonus;
 
           return (
-            <TouchableOpacity
+            <ScalePressable
               key={stance.id || index}
+              haptic="selection"
               style={[
                 styles.btn,
                 isActive && (index === 0 ? styles.btnP1Active : styles.btnP2Active),
@@ -56,7 +58,6 @@ export const StanceSelector = ({
               ]}
               onPress={() => canSwitch && onStanceChange(index)}
               disabled={!canSwitch}
-              activeOpacity={0.7}
             >
               <Text
                 style={[
@@ -76,7 +77,7 @@ export const StanceSelector = ({
                   <Ionicons name="lock-closed" size={8} color={colors.textSecondary} />
                 </View>
               )}
-            </TouchableOpacity>
+            </ScalePressable>
           );
         })}
       </View>

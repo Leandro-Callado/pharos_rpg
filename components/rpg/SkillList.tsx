@@ -1,3 +1,4 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
 import { useTheme } from "@/context/ThemeContext";
 import { buttonStyle } from "@/constants/design-tokens";
 import { SKILL_GROUPS } from "@/data/expertiseData";
@@ -35,14 +36,15 @@ const ProficiencyBadge = ({
   const current = config[level];
 
   return (
-    <TouchableOpacity
+    <ScalePressable
+      haptic="selection"
       onPress={onPress}
       style={[styles.badgeContainer, current]}
     >
       <Text style={[styles.badgeText, { color: current.color }]}>
         {current.label}
       </Text>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 

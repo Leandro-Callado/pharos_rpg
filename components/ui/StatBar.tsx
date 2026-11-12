@@ -1,5 +1,13 @@
-import React from "react";
+import { MOTION } from "@/constants/design-tokens";
+import { clampPercent, motionDuration, useIsReducedMotion } from "@/utils/motion";
+import React, { useEffect } from "react";
 import { View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 interface Props {
   current: number;
@@ -16,8 +24,25 @@ export const StatBar = ({
   backgroundColor,
   height = 8,
 }: Props) => {
-  // Garante entre 0% e 100%
-  const percent = Math.min(100, Math.max(0, (current / max) * 100));
+  const targetPercent = clampPercent(current, max);
+  const progress = useSharedValue(targetPercent);
+  const isReducedMotion = useIsReducedMotion();
+
+  useEffect(() => {
+    const duration = motionDuration(MOTION.modal, isReducedMotion);
+    if (duration === 0) {
+      progress.value = targetPercent;
+      return;
+    }
+    progress.value = withTiming(targetPercent, {
+      duration,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [targetPercent, isReducedMotion, progress]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${progress.value}%`,
+  }));
 
   return (
     <View
@@ -28,8 +53,8 @@ export const StatBar = ({
         overflow: "hidden",
       }}
     >
-      <View
-        style={{ width: `${percent}%`, backgroundColor: color, height: "100%" }}
+      <Animated.View
+        style={[{ backgroundColor: color, height: "100%" }, fillStyle]}
       />
     </View>
   );

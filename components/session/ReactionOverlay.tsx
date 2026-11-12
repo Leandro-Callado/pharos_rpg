@@ -1,11 +1,12 @@
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
-import { chipWith, type Palette } from "@/constants/design-tokens";
+import { chipWith, MOTION, type Palette } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { Combatant, ResolveActionPayload, Skill } from "@/types/rpg";
+import { motionDuration, SPRING_MODAL, useIsReducedMotion } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -13,6 +14,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { AttackModal } from "../modals/AttackModal";
 
 interface Props {
@@ -29,6 +35,24 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   const { updateCombatant, combatants } = useCampaign(); // Necessário para alvos do ataque
 
   const [attackModalOpen, setAttackModalOpen] = useState(false);
+  const isReducedMotion = useIsReducedMotion();
+  const hasReaction = !!combatant.turnActions?.reaction;
+  const translateY = useSharedValue(isReducedMotion ? 0 : 28);
+
+  useEffect(() => {
+    if (!hasReaction) return;
+    const duration = motionDuration(MOTION.modal, isReducedMotion);
+    if (duration === 0) {
+      translateY.value = 0;
+      return;
+    }
+    translateY.value = 28;
+    translateY.value = withTiming(0, { ...SPRING_MODAL, duration });
+  }, [hasReaction, isReducedMotion, translateY]);
+
+  const entranceStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
 
   // Filtra Skills de Reação
   const reactionSkills = useMemo(() => {
@@ -44,7 +68,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   }, [combatant.skills]);
 
   // Se já gastou a reação, não mostra nada
-  if (!combatant.turnActions?.reaction) return null;
+  if (!hasReaction) return null;
 
   // --- HANDLERS ---
 
@@ -133,7 +157,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   };
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, entranceStyle]}>
       <View style={styles.header}>
         <MaterialCommunityIcons name="flash-alert" size={16} color={colors.onAccentFill} />
         <Text style={styles.headerText}>REAÇÕES DISPONÍVEIS</Text>
@@ -181,7 +205,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
         onConfirmAttack={handleOpportunityAttack}
         isGm={false}
       />
-    </View>
+    </Animated.View>
   );
 };
 

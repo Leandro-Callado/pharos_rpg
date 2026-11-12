@@ -7,12 +7,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
-import { actionStyle, chipFor, type Palette } from "@/constants/design-tokens";
+import { actionStyle, chipFor, MOTION, type Palette } from "@/constants/design-tokens";
 import { Combatant, Skill } from "@/types/rpg";
+import { useIsReducedMotion } from "@/utils/motion";
 import { getActionKey } from "@/utils/rpgUtils";
 
 export const CombatantCard = ({ item }: { item: Combatant }) => {
@@ -22,6 +24,7 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
+  const isReducedMotion = useIsReducedMotion();
 
   const actions = item.turnActions || {
     standard: true,
@@ -97,7 +100,8 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   };
 
   return (
-    <View
+    <Animated.View
+      layout={isReducedMotion ? undefined : LinearTransition.duration(MOTION.modal)}
       style={[
         styles.cardContainer,
         item.type === "player" || item.type === "pet"
@@ -257,7 +261,7 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
           </View>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 };
 

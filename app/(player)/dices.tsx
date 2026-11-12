@@ -1,6 +1,14 @@
+import { MOTION } from "@/constants/design-tokens";
+import { motionDuration, SPRING_PRESS, useIsReducedMotion } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, StatusBar } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 // Contexto e Componentes
 import { DiceRoller } from "@/components/rpg/DiceRoller";
@@ -9,15 +17,28 @@ import { useTheme } from "@/context/ThemeContext";
 export default function DiceScreen() {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const isReducedMotion = useIsReducedMotion();
+  const resultScale = useSharedValue(1);
 
   const [history, setHistory] = useState<{ dice: string; val: number }[]>([]);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
+
+  const resultAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: resultScale.value }],
+  }));
 
   const handleRollResult = (sides: number, result: number) => {
     setLastRoll(result);
     setHistory((prev) =>
       [{ dice: `d${sides}`, val: result }, ...prev].slice(0, 10),
     );
+    const duration = motionDuration(MOTION.press, isReducedMotion);
+    if (duration > 0) {
+      resultScale.value = withSequence(
+        withTiming(1.16, { duration }),
+        withTiming(1, SPRING_PRESS),
+      );
+    }
   };
 
   return (
@@ -27,16 +48,20 @@ export default function DiceScreen() {
       {/* --- RESULTADO DESTAQUE --- */}
       <View style={styles.resultContainer}>
         <Text style={styles.resultLabel}>Resultado</Text>
-        <View style={styles.valueCircle}>
+        <Animated.View style={[styles.valueCircle, resultAnimStyle]}>
           <Text style={styles.resultValue}>
             {lastRoll !== null ? lastRoll : "?"}
           </Text>
-        </View>
+        </Animated.View>
       </View>
 
       <View style={styles.diceSection}>
         <Text style={styles.sectionTitle}>Mesa de Dados</Text>
-        <DiceRoller onRoll={handleRollResult} color={colors.primary} />
+        <DiceRoller
+          onRoll={handleRollResult}
+          color={colors.primary}
+          inkColor={colors.onPrimary}
+        />
       </View>
 
       {/* --- HISTÓRICO --- */}

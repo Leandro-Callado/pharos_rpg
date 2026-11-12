@@ -1,7 +1,16 @@
+import { MOTION } from "@/constants/design-tokens";
 import { Combatant } from "@/types/rpg";
+import { motionDuration, SPRING_PRESS, useIsReducedMotion } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useRef } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Animated, {
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { ConditionBar } from "../rpg/ConditionBadges";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
 
@@ -25,8 +34,28 @@ const GMCombatantCardComponent = ({
   onAdvancePhase,
 }: GMCombatantCardProps) => {
   const isPlayer = item.type === "player";
+  const isReducedMotion = useIsReducedMotion();
+  const pulseScale = useSharedValue(1);
+  const prevActiveRef = useRef(false);
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (isActive && !prevActiveRef.current) {
+      const duration = motionDuration(MOTION.press, isReducedMotion);
+      if (duration > 0) {
+        pulseScale.value = withSequence(
+          withTiming(1.02, { duration }),
+          withTiming(1, SPRING_PRESS),
+        );
+      }
+    }
+    prevActiveRef.current = isActive;
+  }, [isActive, isReducedMotion, pulseScale]);
+
+  const cardAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulseScale.value }],
+  }));
 
   useEffect(() => {
     return () => {
@@ -45,11 +74,13 @@ const GMCombatantCardComponent = ({
   );
 
   return (
-    <View
+    <Animated.View
+      layout={isReducedMotion ? undefined : LinearTransition.duration(MOTION.modal)}
       style={[
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.border },
         isActive && { borderColor: colors.gmAccent, borderWidth: 2 },
+        cardAnimStyle,
       ]}
     >
       <View style={styles.cardHeader}>
@@ -212,7 +243,7 @@ const GMCombatantCardComponent = ({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 };
 

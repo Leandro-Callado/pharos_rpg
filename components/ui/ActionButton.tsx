@@ -1,10 +1,9 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
 import { buttonStyle, type ChipSemantic } from "@/constants/design-tokens";
 import { ThemeColors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Platform, Text, TouchableOpacity } from "react-native";
-
-const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
+import { Text } from "react-native";
 
 export interface ActionButtonProps {
   label: string;
@@ -33,7 +32,8 @@ export function ActionButton({
 }: ActionButtonProps) {
   const style = buttonStyle(palette, semantic, disabled ? "disabled" : solid ? "solid" : "ghost");
   return (
-    <TouchableOpacity
+    <ScalePressable
+      haptic="light"
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
@@ -48,11 +48,10 @@ export function ActionButton({
           borderRadius: 8,
         },
         style,
-        webPointer,
       ]}
     >
       {icon && <Ionicons name={icon} size={16} color={style.color} />}
       <Text style={{ color: style.color, fontWeight: "600", fontSize: 13 }}>{label}</Text>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 }

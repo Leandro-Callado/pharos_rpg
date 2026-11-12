@@ -1,8 +1,9 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
 import { useTheme } from "@/context/ThemeContext";
 import { actionStyle, type ActionKind, type Palette } from "@/constants/design-tokens";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 // Definição dos tipos de ação
 export type ActionType = "standard" | "bonus" | "reaction";
@@ -40,11 +41,11 @@ export const ActionTracker = ({
         const tile = actionStyle(colors, type, isActive);
 
         return (
-          <TouchableOpacity
+          <ScalePressable
             key={type}
+            haptic="selection"
             style={[styles.actionBtn, tile]}
             onPress={() => onToggle(type)}
-            activeOpacity={0.7}
           >
             <View style={styles.iconCircle}>
               <MaterialCommunityIcons name={icon} size={16} color={tile.color} />
@@ -57,7 +58,7 @@ export const ActionTracker = ({
                 <MaterialCommunityIcons name="close" size={12} color={colors.text} />
               </View>
             )}
-          </TouchableOpacity>
+          </ScalePressable>
         );
       })}
     </View>
