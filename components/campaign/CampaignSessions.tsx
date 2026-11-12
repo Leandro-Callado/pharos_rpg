@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignSession, CampaignSessionInput, SessionStatus } from "@/services/campaignApi";
 import { DateTimePickerField } from "@/components/ui/DateTimePickerField";
@@ -34,6 +35,7 @@ export function CampaignSessions({
   onUpdateSession,
   onDeleteSession,
 }: CampaignSessionsProps) {
+  const styles = getStyles(colors);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sessionNumber, setSessionNumber] = useState<string>(String(sessions.length + 1));
   const [title, setTitle] = useState("");
@@ -83,11 +85,15 @@ export function CampaignSessions({
     resetForm();
   }
 
-  function getStatusColor(st: SessionStatus) {
-    if (st === "completed") return "#4caf50";
-    if (st === "active") return colors.primary;
-    return colors.textSecondary;
-  }
+  // Status da sessão não tem cor própria: o chip resolve fill, ink e filete.
+  // Ex-#4caf50 era um hex Material sem ink declarado.
+  const STATUS_SEMANTIC: Record<SessionStatus, ChipSemantic> = {
+    planned: "info",
+    active: "primary",
+    completed: "success",
+  };
+  const statusChip = (st: SessionStatus) => chipFor(colors, STATUS_SEMANTIC[st]);
+  const canSubmit = !busy && title.trim();
 
   return (
     <View style={styles.container}>
@@ -110,7 +116,7 @@ export function CampaignSessions({
             }}
             style={[styles.addButton, { backgroundColor: colors.primary }, webPointer]}
           >
-            <Ionicons name="add" size={16} color="#fff" />
+            <Ionicons name="add" size={16} color={colors.onPrimary} />
             <Text style={styles.addButtonText}>Nova Sessão</Text>
           </TouchableOpacity>
         )}
@@ -164,17 +170,14 @@ export function CampaignSessions({
                     onPress={() => setStatus(st)}
                     style={[
                       styles.statusSelectPill,
-                      {
-                        backgroundColor: status === st ? getStatusColor(st) : colors.surface,
-                        borderColor: colors.border,
-                      },
+                      status === st ? statusChip(st) : { backgroundColor: colors.surface, borderColor: colors.border },
                       webPointer,
                     ]}
                   >
                     <Text
                       style={[
                         styles.statusSelectText,
-                        { color: status === st ? "#fff" : colors.textSecondary },
+                        { color: status === st ? statusChip(st).color : colors.textSecondary },
                       ]}
                     >
                       {st === "planned" ? "Plan" : st === "active" ? "Ativ" : "Conc"}
@@ -215,11 +218,14 @@ export function CampaignSessions({
               onPress={handleSubmit}
               style={[
                 styles.primaryButton,
-                { backgroundColor: colors.primary, opacity: busy || !title.trim() ? 0.5 : 1 },
+                // Estado desabilitado: fill, filete e tinta declarados, não opacity.
+                canSubmit
+                  ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                  : { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
                 webPointer,
               ]}
             >
-              <Text style={styles.primaryButtonText}>
+              <Text style={[styles.primaryButtonText, { color: canSubmit ? colors.onPrimary : colors.text }]}>
                 {editingId ? "Salvar Alterações" : "Criar Sessão"}
               </Text>
             </TouchableOpacity>
@@ -238,7 +244,7 @@ export function CampaignSessions({
       ) : (
         <View style={styles.sessionList}>
           {sessions.map((sess) => {
-            const stColor = getStatusColor(sess.status);
+            const chip = statusChip(sess.status);
             return (
               <View
                 key={sess.id}
@@ -263,8 +269,8 @@ export function CampaignSessions({
                   </View>
 
                   <View style={styles.sessionRight}>
-                    <View style={[styles.statusPill, { backgroundColor: `${stColor}20`, borderColor: stColor }]}>
-                      <Text style={[styles.statusPillText, { color: stColor }]}>
+                    <View style={[styles.statusPill, chip]}>
+                      <Text style={[styles.statusPillText, { color: chip.color }]}>
                         {STATUS_LABELS[sess.status]}
                       </Text>
                     </View>
@@ -307,7 +313,7 @@ export function CampaignSessions({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     marginTop: 16,
   },
@@ -345,7 +351,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   addButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "bold",
   },
@@ -418,7 +424,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   primaryButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "bold",
   },
@@ -459,7 +465,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   sessionBadgeText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "bold",
   },

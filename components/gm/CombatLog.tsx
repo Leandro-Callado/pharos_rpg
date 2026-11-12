@@ -8,6 +8,7 @@ interface CombatLogProps {
 
 const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
   const flatListRef = useRef<FlatList>(null);
+  const styles = getStyles(colors);
 
   useEffect(() => {
     if (logs.length > 0) {
@@ -19,7 +20,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
     <View
       style={[
         styles.logContainer,
-        { backgroundColor: colors.background, borderColor: colors.primary },
+        { backgroundColor: colors.background, borderColor: colors.gmAccent },
       ]}
     >
       <View style={styles.logHeader}>
@@ -33,12 +34,12 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
         contentContainerStyle={{ padding: 8 }}
         renderItem={({ item }) => (
           <Text style={[styles.logText, { color: colors.text }]}>
-            <Text style={{ color: colors.primary }}>{"> "}</Text>
+            <Text style={{ color: colors.gmAccent }}>{"> "}</Text>
             {item}
           </Text>
         )}
         ListEmptyComponent={
-          <Text style={[styles.logText, { opacity: 0.5 }]}>
+          <Text style={[styles.logText, { color: colors.textSecondary }]}>
             Aguardando eventos...
           </Text>
         }
@@ -58,15 +59,16 @@ export const CombatLog = React.memo(CombatLogComponent, (prev, next) => {
 
 export default CombatLog;
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   logContainer: {
     margin: 16,
     borderRadius: 8,
     borderWidth: 1,
     overflow: "hidden",
   },
+  // Banda do terminal: fill declarado da paleta, não tint translúcido.
   logHeader: {
-    backgroundColor: "rgba(0,0,0,0.2)",
+    backgroundColor: colors.inputBg,
     padding: 5,
     paddingHorizontal: 10,
   },

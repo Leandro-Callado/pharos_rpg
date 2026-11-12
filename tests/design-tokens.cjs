@@ -7,21 +7,25 @@ const ts = require('typescript');
 const UI_SOURCES = ['app', 'components', 'constants', 'context', 'utils'];
 const TOKEN_FILE = 'constants/design-tokens.ts';
 
-// Base medida antes da camada de tokens: 441 literais de cor em app/, components/,
-// constants/, context/, utils/. A fatia 1 eliminou os hex de theme.ts; cada fatia
-// seguinte baixa o teto. 225 medido em 2026-11-12 (comentários não
-// contam): os chips mataram os tints, e a fatia do ink semântico derrubou os hex
-// Material dos modais, das fichas e das telas de campanha.
-const HEX_BUDGET = 225;
+// Dívida medida antes da camada de tokens: 441 literais de cor em app/, components/,
+// constants/, context/, utils. Cada fatia baixa o teto. 107 medidos em 2026-11-12
+// (comentários não contam): os chips mataram os tints, o ink semântico derrubou os
+// hex Material dos modais, a fatia das camadas opacas levou os últimos rgba() e o
+// vinho do mestre (gmFill) substituiu o "Vermelho do Mestre" (#c62828) e os chips
+// do bestiário.
+const HEX_BUDGET = 107;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
 const ALPHA_TINT_BASELINE = 0;
-// Camadas translúcidas restantes. 21 são scrims de modal (rgba(0,0,0,0.x)), que o
-// design não proíbe: sem elas o modal não deixa ver a mesa atrás. As demais são
-// tints de camada do tema antigo e devem virar chip/token fatia a fatia.
-const SCRIM_BASELINE = 21;
-const RGBA_LAYER_BASELINE = 43;
-const OPACITY_BASELINE = 23;
+// Camadas translúcidas restantes. 20 são scrims de modal (rgba(0,0,0,0.x)), que o
+// design não proíbe: sem eles o modal não deixa ver a mesa atrás. 4 são sombras web
+// (rgba dentro de boxShadow) — exceção declarada em docs/IDENTIDADE_VISUAL.md §18.
+// Tint de camada e opacity de conteúdo: zero. Estado desabilitado precisa de fill,
+// filete e tinta declarados, nunca de alpha.
+const SCRIM_BASELINE = 20;
+const SHADOW_BASELINE = 4;
+const RGBA_LAYER_BASELINE = 0;
+const OPACITY_BASELINE = 0;
 
 function tokenModule() {
   const source = fs.readFileSync(TOKEN_FILE, 'utf8');
@@ -239,38 +243,299 @@ test('hp é cor de barra e ícone, nunca tinta de texto', () => {
 });
 
 // Camadas translúcidas: scrims de modal são legítimos (sem eles não se vê a mesa
-// atrás), mas todo outro tint de camada é dívida. Travado em 2026-11-12.
+// atrás), sombras web são a segunda exceção declarada, e todo outro tint de camada
+// é dívida. Travado em 2026-11-12: depois da fatia dos chips, nenhum tint resta.
 function layerCounts() {
-  let rgba = 0;
   let scrim = 0;
+  let shadow = 0;
+  let layer = 0;
   let opacity = 0;
   for (const dir of UI_SOURCES) {
     for (const entry of fs.readdirSync(dir, { recursive: true })) {
       const path = `${dir}/${entry}`;
       if (!/\.(ts|tsx)$/.test(path)) continue;
-      const source = fs.readFileSync(path, 'utf8');
-      rgba += (source.match(/rgba\(/g) || []).length;
-      scrim += (source.match(/rgba\(0,\s*0,\s*0,\s*0\.[1-9]\)/g) || []).length;
-      opacity += (source.match(/opacity:\s*0\.\d+/g) || []).length;
+      const source = fs.readFileSync(path, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      for (const line of source.split('\n')) {
+        for (const match of line.match(/rgba\([^)]*\)/g) || []) {
+          if (/boxShadow|shadowColor/.test(line)) shadow++;
+          else if (/rgba\(\s*0,\s*0,\s*0,\s*0\.\d+\s*\)/.test(match)) scrim++;
+          else layer++;
+        }
+        // shadowOpacity é alpha de sombra, não estado de conteúdo: a trava de
+        // opacity só vale para opacity de elemento. A regex pega também o ternário
+        // `opacity: ready ? 1 : 0.5`, que é como o tema antigo expressava "desabilitado".
+        if (/shadowOpacity/.test(line)) continue;
+        opacity += (line.match(/opacity:\s*[^,\n}]*?0\.\d+/g) || []).length;
+      }
     }
   }
-  return { rgba, scrim, opacity };
+  return { scrim, shadow, layer, opacity };
 }
 
 test('as camadas translúcidas não aumentam', () => {
-  const { rgba, scrim, opacity } = layerCounts();
+  const { scrim, shadow, layer, opacity } = layerCounts();
   assert.ok(
     scrim <= SCRIM_BASELINE,
     `${scrim} scrims de modal (baseline ${SCRIM_BASELINE})`
   );
   assert.ok(
-    rgba - scrim <= RGBA_LAYER_BASELINE,
-    `${rgba - scrim} tints de camada rgba() (baseline ${RGBA_LAYER_BASELINE})`
+    shadow <= SHADOW_BASELINE,
+    `${shadow} sombras rgba() (baseline ${SHADOW_BASELINE})`
+  );
+  assert.ok(
+    layer <= RGBA_LAYER_BASELINE,
+    `${layer} tints de camada rgba() (baseline ${RGBA_LAYER_BASELINE})`
   );
   assert.ok(
     opacity <= OPACITY_BASELINE,
     `${opacity} elementos com opacity < 1 (baseline ${OPACITY_BASELINE})`
   );
+});
+
+// `${color}20` era o truque do tema antigo para fazer um tint a partir de um hex
+// de 6 dígitos. Nenhuma style pode voltar a isso: o fill do chip é declarado.
+test('nenhum fill é montado por sufixo alpha em template literal', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const lines = fs.readFileSync(path, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '')
+        .split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (/`[^`]*\$\{[^}]+\}[0-9A-Fa-f]{2}`/.test(lines[i])) offenders.push(`${path}:${i + 1}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `alpha por concatenación de hex: ${offenders.join(', ')}`);
+});
+
+// buttonStyle é o contrato dos botões: solid usa o ink declarado do fill, ghost
+// usa o chip neutro, disabled usa inputBg + filete + tinta do corpo. Nenhum estado
+// é comunicado por opacity.
+test('buttonStyle declara ink AA e nunca usa opacity', () => {
+  const { PALETTES, contrastRatio, buttonStyle, inkFor } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      for (const semantic of SEMANTIC_FILLS) {
+        const solid = buttonStyle(colors, semantic, 'solid');
+        assert.equal(solid.backgroundColor, colors[semantic], `${id}/${variant} ${semantic}: solid não usa o fill da paleta`);
+        const ratio = contrastRatio(solid.color, solid.backgroundColor);
+        assert.ok(ratio >= 4.5, `${id}/${variant} ${semantic}: ink ${solid.color} sobre ${solid.backgroundColor} = ${ratio.toFixed(2)}:1`);
+        const ghost = buttonStyle(colors, semantic, 'ghost');
+        assert.equal(ghost.backgroundColor, colors.chipFill, `${id}/${variant} ${semantic}: ghost não usa o chip neutro`);
+        assert.ok(
+          contrastRatio(ghost.color, ghost.backgroundColor) >= 4.5,
+          `${id}/${variant} ${semantic}: ink do ghost ${ghost.color} = ${contrastRatio(ghost.color, ghost.backgroundColor).toFixed(2)}:1`
+        );
+      }
+      const disabled = buttonStyle(colors, 'primary', 'disabled');
+      assert.equal(disabled.backgroundColor, colors.inputBg, `${id}/${variant} disabled não usa inputBg`);
+      const disabledRatio = contrastRatio(disabled.color, disabled.backgroundColor);
+      assert.ok(
+        disabledRatio >= 4.5,
+        `${id}/${variant} disabled: ink ${disabled.color} sobre ${disabled.backgroundColor} = ${disabledRatio.toFixed(2)}:1`
+      );
+      assert.ok(disabled.borderWidth === 1, `${id}/${variant} disabled sem filete declarado`);
+      // gold, hp e focus não têm ink: nenhum texto pode sentar sobre esses fills.
+      for (const semantic of ['gold', 'hp', 'focus']) {
+        assert.equal(inkFor(colors, semantic), null, `${id}/${variant} ${semantic} não deveria ter ink declarado`);
+        assert.equal(
+          buttonStyle(colors, semantic, 'solid').backgroundColor,
+          colors.chipFill,
+          `${id}/${variant} ${semantic} sem ink deve voltar ao chip, nunca ao fill saturado`
+        );
+      }
+    }
+  }
+});
+
+// Fill neutro (caixa, chip, estado desabilitado) só admite a tinta do corpo:
+// em E escuro, textSecondary dá 4,40:1 sobre inputBg e 3,70:1 sobre chipFill,
+// ambos abaixo de AA. `text` passa nas seis paletas.
+test('a tinta do corpo é legível sobre todo fill neutro', () => {
+  const { PALETTES, contrastRatio } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      for (const fill of ['inputBg', 'chipFill']) {
+        const ratio = contrastRatio(colors.text, colors[fill]);
+        assert.ok(
+          ratio >= 4.5,
+          `${id}/${variant}: ${colors.text} sobre ${fill} (${colors[fill]}) = ${ratio.toFixed(2)}:1`
+        );
+      }
+    }
+  }
+});
+
+// Nenhum texto pode sentar sobre um fill neutro usando um acento sem ink AA:
+// o par fill+tinta tem de ser declarado no mesmo objeto de style.
+test('nenhuma tinta semântica usa o fill neutro como fundo', () => {
+  const offenders = [];
+  const inkRe = /color:\s*colors\.(textSecondary|primary|secondary|error|success|warning|info|gold|hp|focus)\b/;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      for (const match of source.matchAll(/([A-Za-z][A-Za-z0-9]*)\s*:\s*\{([^{}]*)\}/g)) {
+        const body = match[2];
+        if (/backgroundColor:\s*colors\.(inputBg|chipFill)/.test(body) && inkRe.test(body)) {
+          offenders.push(`${path} :: ${match[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `fill neutro com tinta semântica: ${offenders.join(', ')}`);
+});
+
+// Style de estado desabilitado tem de declarar o filete — sem ele o fill neutro
+// se confunde com a surface e o estado some na tela.
+test('todo estado desabilitado declara fill e filete', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      for (const match of source.matchAll(/([A-Za-z][A-Za-z0-9]*(?:Disabled|Locked|Spent|Used))[A-Za-z]*\s*:\s*\{([^{}]*)\}/g)) {
+        const body = match[2];
+        if (/backgroundColor:\s*colors\.(inputBg|chipFill)/.test(body) && !/borderWidth/.test(body)) {
+          offenders.push(`${path} :: ${match[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `estado neutro sem filete declarado: ${offenders.join(', ')}`);
+});
+
+// O mestre tem tinta própria: o operador pediu vinho na área do GM. `gmFill` é
+// o fill, `onGmFill` a tinta sobre ele e `gmAccent` o acento legível (ícones,
+// filetes) sobre a surface. Travas: ink AA, acento AA sobre surface, e o vinho
+// distinto de `primary`, `error`, `success` e `warning` — senão o botão do mestre
+// se confunde com a ação do jogador ou com um botão de danger.
+// Dois fills são "distinguíveis" quando o matiz está afastado ou quando a
+// luminância difere o suficiente — mesma regra dos tiles de ação.
+function distinct(first, second, contrast) {
+  return hueDistance(first, second) >= 30 || contrast(first, second) >= 1.3;
+}
+
+test('a tinta do mestre é legível e distinta do jogador e do danger', () => {
+  const { PALETTES, contrastRatio, gmButton } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const solid = gmButton(colors, 'solid');
+      assert.ok(
+        contrastRatio(colors.onGmFill, colors.gmFill) >= 4.5,
+        `${id}/${variant}: ink ${colors.onGmFill} sobre gmFill ${colors.gmFill} = ${contrastRatio(colors.onGmFill, colors.gmFill).toFixed(2)}:1`
+      );
+      assert.ok(
+        contrastRatio(colors.gmAccent, colors.surface) >= 4.5,
+        `${id}/${variant}: acento ${colors.gmAccent} sobre surface ${colors.surface} = ${contrastRatio(colors.gmAccent, colors.surface).toFixed(2)}:1`
+      );
+      assert.ok(solid.borderColor === colors.gmAccent, `${id}/${variant} botão do mestre sem filete declarado`);
+      for (const other of ['primary', 'error', 'success', 'warning']) {
+        assert.ok(
+          distinct(colors.gmFill, colors[other], contrastRatio),
+          `${id}/${variant}: gmFill ${colors.gmFill} confundível com ${other} ${colors[other]}`
+        );
+      }
+      const ghost = gmButton(colors, 'ghost');
+      assert.ok(
+        contrastRatio(ghost.color, ghost.backgroundColor) >= 4.5,
+        `${id}/${variant} botão ghost do mestre ilegível`
+      );
+    }
+  }
+});
+
+// O mestre tem fill próprio. `primary` é a ação do jogador; nas telas do GM um
+// botão preenchido em primary (periwinkle em E escuro) lê como roxo, e o operador
+// pediu vinho na parte do mestre. Ratchet: nenhum arquivo em app/(gm) ou
+// components/gm pode pintar um botão com `colors.primary`.
+test("a parte do mestre não usa o primary do jogador como preenchimento", () => {
+  const offenders = [];
+  for (const dir of ['app/(gm)', 'components/gm']) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const src = stripComments(fs.readFileSync(path, 'utf8'));
+      if (/backgroundColor:\s*colors\.primary/.test(src) || /buttonStyle\([^)]*"primary"/.test(src)) {
+        offenders.push(path);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `GM usa primary como fill: ${offenders.join(', ')}`);
+});
+
+// Os três tiles de ação do turno precisam ser distinguíveis por matiz, não por
+// luminância: em E escuro `secondary` e `warning` são o mesmo #C98C84, e Bônus e
+// Reação saíram indistinguíveis. Por isso cada paleta declara actionStandard,
+// actionBonus e actionReaction — e o ink só pode sentar sobre o próprio fill.
+function hueOf(hex) {
+  const value = hex.slice(1);
+  const channel = (i) => parseInt(value.slice(i * 2, i * 2 + 2), 16) / 255;
+  const [r, g, b] = [channel(0), channel(1), channel(2)];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === min) return 0;
+  const delta = max - min;
+  const segment =
+    max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return (segment * 60 + 360) % 360;
+}
+
+function hueDistance(first, second) {
+  const diff = Math.abs(hueOf(first) - hueOf(second));
+  return Math.min(diff, 360 - diff);
+}
+
+test('os três tiles de ação têm matizes distintos e ink AA sobre o próprio fill', () => {
+  const { PALETTES, contrastRatio, actionStyle } = tokenModule();
+  const kinds = ['standard', 'bonus', 'reaction'];
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const fills = kinds.map((kind) => actionStyle(colors, kind, true).backgroundColor);
+      for (let i = 0; i < kinds.length; i++) {
+        const tile = actionStyle(colors, kinds[i], true);
+        const ratio = contrastRatio(tile.color, tile.backgroundColor);
+        assert.ok(
+          ratio >= 4.5,
+          `${id}/${variant} ${kinds[i]}: ink ${tile.color} sobre ${tile.backgroundColor} = ${ratio.toFixed(2)}:1`
+        );
+        for (let j = i + 1; j < kinds.length; j++) {
+          // "Distinguível" = matiz afastado OU diferença clara de luminância.
+          // Dois browns da mesma familia (D claro) são legíveis mesmo com matiz
+          // próximo; dois hex idênticos nunca são.
+          const distinctHue = hueDistance(fills[i], fills[j]) >= 30;
+          const distinctLightness = contrastRatio(fills[i], fills[j]) >= 1.3;
+          assert.ok(
+            distinctHue || distinctLightness,
+            `${id}/${variant}: ${kinds[i]} (${fills[i]}) e ${kinds[j]} (${fills[j]}) são indistinguíveis`
+          );
+        }
+      }
+      // Gasto: volta ao neutro do kit, nunca ao fill saturado.
+      const spent = actionStyle(colors, 'standard', false);
+      assert.equal(spent.backgroundColor, colors.inputBg, `${id}/${variant} tile gasto não usa o fill neutro`);
+      assert.ok(
+        contrastRatio(spent.color, spent.backgroundColor) >= 4.5,
+        `${id}/${variant} tile gasto: tinta ilegível`
+      );
+    }
+  }
 });
 
 // Chip do kit de componentes: fill neutro opaco, ink e filete semânticos. A
@@ -461,11 +726,10 @@ test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => 
   );
 });
 
-// Literais de texto branco que ainda existem na UI: 35 em 2026-11-12, espalhados
-// em modals, fichas e telas de campanha. Cada um está sobre um fill que ainda não
-// é token (#c62828, #2e7d32, rgba, etc.). O design declara "opacidade 100 %" e ink
-// por fill, então cada fatia baixa este número — ele nunca pode subir.
-const WHITE_TEXT_BASELINE = 35;
+// Literais de texto branco que ainda existem na UI: 10 em 2026-11-12, em botões
+// sobre fills que ainda não são token (AreaAttackModal, DiceRoller) e sombras de
+// avatar. Cada fatia baixa este número — nunca pode subir.
+const WHITE_TEXT_BASELINE = 10;
 
 test('a dívida de texto branco literal não aumenta', () => {
   let count = 0;

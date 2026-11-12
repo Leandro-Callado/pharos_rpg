@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle, chipFor, chipWith } from "@/constants/design-tokens";
 import { tableNamesForRole, TableRole } from "@/services/tableRoster";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -42,6 +43,9 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
   ];
 
   const isGm = role === "gm";
+  // Fill do ícone e do badge vêm do chip: o acento resolve ink e filete por
+  // paleta, sem tint translúcido.
+  const roleChip = chipFor(colors, isGm ? "primary" : "secondary");
 
   return (
     <View
@@ -59,13 +63,13 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
         <View
           style={[
             styles.iconWrapper,
-            { backgroundColor: isGm ? "rgba(187, 134, 252, 0.15)" : "rgba(3, 218, 198, 0.15)" },
+            chipWith(colors, isGm ? colors.primary : colors.secondary),
           ]}
         >
           {isGm ? (
-            <MaterialCommunityIcons name="shield-crown" size={32} color={colors.primary} />
+            <MaterialCommunityIcons name="shield-crown" size={32} color={roleChip.color} />
           ) : (
-            <Ionicons name="dice-outline" size={32} color={colors.secondary || colors.primary} />
+            <Ionicons name="dice-outline" size={32} color={roleChip.color} />
           )}
         </View>
         <Text style={[styles.title, { color: colors.text }]}>
@@ -74,10 +78,10 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
         <View
           style={[
             styles.badge,
-            { backgroundColor: isGm ? "rgba(187, 134, 252, 0.12)" : "rgba(3, 218, 198, 0.12)" },
+            roleChip,
           ]}
         >
-          <Text style={[styles.badgeText, { color: isGm ? colors.primary : colors.secondary || colors.primary }]}>
+          <Text style={[styles.badgeText, { color: roleChip.color }]}>
             {isGm ? "Identidade do Mestre" : "Mesa Pharos"}
           </Text>
         </View>
@@ -150,13 +154,13 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
                 <Ionicons
                   name={isSelected ? "checkmark-circle" : "person-outline"}
                   size={16}
-                  color={isSelected ? "#fff" : colors.textSecondary}
+                  color={isSelected ? colors.onPrimary : colors.textSecondary}
                 />
                 <Text
                   style={[
                     styles.choiceText,
                     {
-                      color: isSelected ? "#fff" : colors.text,
+                      color: isSelected ? colors.onPrimary : colors.text,
                       fontWeight: isSelected ? "bold" : "normal",
                     },
                   ]}
@@ -196,15 +200,16 @@ export function CampaignAuthForm({ colors, busy, role, onSubmit }: CampaignAuthF
         onPress={submit}
         style={[
           styles.button,
-          {
-            backgroundColor: colors.primary,
-            opacity: busy || !name || !pin ? 0.5 : 1,
-          },
+          buttonStyle(colors, "primary", busy || !name || !pin ? "disabled" : "solid"),
           webPointer,
         ]}
       >
-        <Ionicons name={busy ? "hourglass-outline" : "log-in-outline"} size={20} color="#fff" />
-        <Text style={styles.buttonText}>{busy ? "Autenticando..." : "Entrar na Mesa"}</Text>
+        <Ionicons
+          name={busy ? "hourglass-outline" : "log-in-outline"}
+          size={20}
+          color={busy || !name || !pin ? colors.text : colors.onPrimary}
+        />
+        <Text style={[styles.buttonText, (busy || !name || !pin) && { color: colors.text }]}>{busy ? "Autenticando..." : "Entrar na Mesa"}</Text>
       </TouchableOpacity>
     </View>
   );

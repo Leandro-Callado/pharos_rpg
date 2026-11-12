@@ -34,7 +34,7 @@ export default function GMDashboard() {
       <Text style={styles.sectionTitle}>Mesa de Dados</Text>
 
       {/* Componente Reutilizável (Cor Vermelha para o Mestre) */}
-      <DiceRoller onRoll={handleRollResult} color="#c62828" />
+      <DiceRoller onRoll={handleRollResult} color={colors.gmAccent} />
 
       {/* --- HISTÓRICO --- */}
       <View style={styles.historySection}>
@@ -91,7 +91,7 @@ const getStyles = (colors: any) =>
     resultValue: {
       fontSize: 80,
       fontWeight: "bold",
-      color: "#c62828", // Vermelho Sangue (Tema GM)
+      color: colors.gmAccent, // vinho do mestre, não o primary do jogador
       includeFontPadding: false,
     },
 
@@ -137,7 +137,6 @@ const getStyles = (colors: any) =>
       marginHorizontal: 10,
       borderStyle: "dotted",
       borderWidth: 1, // Simula pontilhado se supported ou linha sólida sutil
-      opacity: 0.3,
     },
     historyValue: {
       fontSize: 18,

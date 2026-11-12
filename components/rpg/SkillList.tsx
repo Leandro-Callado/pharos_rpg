@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
+import { buttonStyle } from "@/constants/design-tokens";
 import { SKILL_GROUPS } from "@/data/expertiseData";
 import { AttributeName, Character, ProficiencyLevel } from "@/types/rpg";
 import React, { useMemo } from "react";
@@ -23,13 +23,13 @@ const ProficiencyBadge = ({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  // Chip do design: fill neutro opaco, ink e filete semânticos. Ex-#2e7d32,
-  // #1565c0, #6a1b9a com texto branco — Material cores que não sobrevivem a E.
+  // NT usa preenchimento neutro (não treinado); T, E e EX usam fill sólido
+  // semântico com ink AA declarado da paleta para se destacar da lista.
   const config = {
-    0: { label: "NT", ...chipFor(colors, "textSecondary") },
-    1: { label: "T", ...chipFor(colors, "success") }, // Treinado (+2)
-    2: { label: "E", ...chipFor(colors, "info") }, // Especialista (+4)
-    3: { label: "EX", backgroundColor: colors.primary, color: colors.onPrimary, borderColor: colors.primary }, // Expert (+6)
+    0: { label: "NT", ...buttonStyle(colors, "primary", "disabled") },
+    1: { label: "T", ...buttonStyle(colors, "success", "solid") }, // Treinado (+2)
+    2: { label: "E", ...buttonStyle(colors, "info", "solid") }, // Especialista (+4)
+    3: { label: "EX", ...buttonStyle(colors, "primary", "solid") }, // Expert (+6)
   };
 
   const current = config[level];
@@ -142,7 +142,7 @@ const getStyles = (colors: any) =>
       letterSpacing: 1.2,
     },
     modTextHighlight: { color: colors.primary },
-    line: { flex: 1, height: 1, backgroundColor: colors.border, opacity: 0.3 },
+    line: { flex: 1, height: 1, backgroundColor: colors.border },
 
     // Lista em formato de linhas (mais legível para badges)
     skillsListContainer: {

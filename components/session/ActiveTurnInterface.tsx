@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAlert } from "@/context/AlertContext";
 import { useTheme } from "@/context/ThemeContext";
+import { type Palette } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import {
   ActionCostType,
@@ -49,8 +50,8 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
   const { sendMessage, submittedSavingThrows } = useWebSocket();
   const { showAlert } = useAlert();
 
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const [attackModalOpen, setAttackModalOpen] = useState(false);
   const [areaAttackModalOpen, setAreaAttackModalOpen] = useState(false);
@@ -800,7 +801,8 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
             <TouchableOpacity
               style={[
                 styles.mainAttackBtn,
-                !turnActions.standard && { opacity: 0.5 },
+                // Ação já usada: fill, filete e tinta declarados. Nunca alpha.
+                !turnActions.standard && styles.spentBtn,
                 { flex: 1, marginRight: 8 },
               ]}
               onPress={() => {
@@ -808,14 +810,25 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
                 else showAlert("Sem Ação", "Você já usou sua ação padrão.");
               }}
             >
-              <MaterialCommunityIcons name="sword" size={20} color="#fff" />
-              <Text style={styles.mainAttackText}>ATAQUE DIRETO</Text>
+              <MaterialCommunityIcons
+                name="sword"
+                size={20}
+                color={turnActions.standard ? colors.onError : colors.text}
+              />
+              <Text
+                style={[
+                  styles.mainAttackText,
+                  !turnActions.standard && { color: colors.text },
+                ]}
+              >
+                ATAQUE DIRETO
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.areaAttackBtn,
-                !turnActions.standard && { opacity: 0.5 },
+                !turnActions.standard && styles.spentBtn,
                 { flex: 1 },
               ]}
               onPress={() => {
@@ -823,8 +836,19 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
                 else showAlert("Sem Ação", "Você já usou sua ação padrão.");
               }}
             >
-              <MaterialCommunityIcons name="image-filter-vintage" size={20} color="#fff" />
-              <Text style={styles.areaAttackBtnText}>ATAQUE EM ÁREA</Text>
+              <MaterialCommunityIcons
+                name="image-filter-vintage"
+                size={20}
+                color={turnActions.standard ? colors.onPrimary : colors.text}
+              />
+              <Text
+                style={[
+                  styles.areaAttackBtnText,
+                  !turnActions.standard && { color: colors.text },
+                ]}
+              >
+                ATAQUE EM ÁREA
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -843,7 +867,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               <MaterialCommunityIcons
                 name="auto-fix"
                 size={20}
-                color="#b39ddb"
+                color={colors.secondary}
               />
               <Text
                 style={[
@@ -883,11 +907,20 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         )}
 
         <TouchableOpacity
-          style={[styles.endTurnBtnBig, isEndingTurn && { opacity: 0.5 }]}
+          style={[
+            styles.endTurnBtnBig,
+            // "Encerrando" é o estado desabilitado do kit: fill e filete neutros.
+            isEndingTurn && styles.spentBtn,
+          ]}
           onPress={handleEndTurn}
           disabled={isEndingTurn}
         >
-          <Text style={styles.endTurnText}>
+          <Text
+            style={[
+              styles.endTurnText,
+              isEndingTurn && { color: colors.text },
+            ]}
+          >
             {isEndingTurn ? "ENCERRANDO..." : "ENCERRAR MEU TURNO"}
           </Text>
         </TouchableOpacity>
@@ -1008,7 +1041,7 @@ export const ActiveTurnInterface = React.memo(
 export default ActiveTurnInterface;
 
 // ESTILOS LIMPOS (Sem rastros do antigo menu de Death Saves)
-const getStyles = (colors: any, isDark: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
 
@@ -1044,8 +1077,17 @@ const getStyles = (colors: any, isDark: any) =>
       alignItems: "center",
       marginVertical: 12,
     },
+    // Estado desabilitado do kit: fill neutro, filete declarado. O ink do texto é
+    // aplicado inline com colors.text — nunca opacity.
+    spentBtn: {
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    },
     mainAttackBtn: {
-      backgroundColor: "#d32f2f", // Vermelho sangue
+      // Ataque = semântica de error; ink declarado pela paleta.
+      backgroundColor: colors.error,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -1055,13 +1097,13 @@ const getStyles = (colors: any, isDark: any) =>
       elevation: 3,
     },
     mainAttackText: {
-      color: "#fff",
+      color: colors.onError,
       fontWeight: "900",
       fontSize: 13,
       letterSpacing: 0.5,
     },
     areaAttackBtn: {
-      backgroundColor: "#c2185b", // Magenta / explosão
+      backgroundColor: colors.primary,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -1071,7 +1113,7 @@ const getStyles = (colors: any, isDark: any) =>
       elevation: 3,
     },
     areaAttackBtnText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "900",
       fontSize: 13,
       letterSpacing: 0.5,

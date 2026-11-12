@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor } from "@/constants/design-tokens";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -34,6 +35,11 @@ export function MemberSheetModal({
   const attributes = sheet?.attributes || {};
   const equipment = sheet?.equipment || {};
   const silver = sheet?.silver ?? 0;
+  // Badges do kit: fill neutro opaco, ink e filete resolvidos por paleta.
+  const styles = getStyles(colors);
+  const classChip = chipFor(colors, "primary");
+  const ancestryChip = chipFor(colors, "secondary");
+  const specChip = chipFor(colors, "gold");
 
   const attrList: { key: string; label: string }[] = [
     { key: "Força", label: "FOR" },
@@ -99,15 +105,15 @@ export function MemberSheetModal({
               <>
                 {/* Badges Principais */}
                 <View style={styles.badgeRow}>
-                  <View style={[styles.badge, { backgroundColor: "rgba(187, 134, 252, 0.15)" }]}>
-                    <Text style={[styles.badgeText, { color: colors.primary }]}>Classe: {charClass}</Text>
+                  <View style={[styles.badge, classChip]}>
+                    <Text style={[styles.badgeText, { color: classChip.color }]}>Classe: {charClass}</Text>
                   </View>
-                  <View style={[styles.badge, { backgroundColor: "rgba(3, 218, 198, 0.15)" }]}>
-                    <Text style={[styles.badgeText, { color: colors.secondary || colors.info }]}>Ancestralidade: {ancestry}</Text>
+                  <View style={[styles.badge, ancestryChip]}>
+                    <Text style={[styles.badgeText, { color: ancestryChip.color }]}>Ancestralidade: {ancestry}</Text>
                   </View>
                   {sheet.specialization?.name && (
-                    <View style={[styles.badge, { backgroundColor: "rgba(255, 179, 0, 0.15)" }]}>
-                      <Text style={[styles.badgeText, { color: "#ffb300" }]}>
+                    <View style={[styles.badge, specChip]}>
+                      <Text style={[styles.badgeText, { color: specChip.color }]}>
                         Espec: {sheet.specialization.name}
                       </Text>
                     </View>
@@ -131,7 +137,7 @@ export function MemberSheetModal({
                           styles.progressBarFill,
                           {
                             width: `${hpPercent}%`,
-                            backgroundColor: hpPercent > 25 ? colors.error : "#ff3333",
+                            backgroundColor: colors.hp,
                           },
                         ]}
                       />
@@ -213,7 +219,7 @@ export function MemberSheetModal({
                 {/* Moedas e Recursos */}
                 <View style={[styles.resourceRow, { borderColor: colors.border }]}>
                   <View style={styles.resourceItem}>
-                    <MaterialCommunityIcons name="cash-multiple" size={18} color="#ffd700" />
+                    <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.gold} />
                     <Text style={[styles.resourceText, { color: colors.text }]}>
                       Pratas: <Text style={{ fontWeight: "bold" }}>{silver}</Text>
                     </Text>
@@ -239,7 +245,7 @@ export function MemberSheetModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.75)",
@@ -272,7 +278,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   avatarText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: "bold",
   },
@@ -348,7 +354,7 @@ const styles = StyleSheet.create({
   },
   progressBarBg: {
     height: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: colors.inputBg,
     borderRadius: 3,
     overflow: "hidden",
   },
@@ -391,7 +397,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   modText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 10,
     fontWeight: "bold",
   },

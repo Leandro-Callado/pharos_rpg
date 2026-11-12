@@ -47,6 +47,21 @@ export interface Palette {
   chipBorder: string; // filete do chip (mínimo 3:1 sobre surface)
   iconDefault: string;
   cardBorder: string;
+  // Tiles das três ações do turno. Cada paleta declara fill e ink próprios:
+  // "primary/secondary/warning" colidem entre si (em E escuro secondary e
+  // warning são o mesmo hex #C98C84) e deixariam Bônus e Reação indistinguíveis.
+  actionStandard: string;
+  onActionStandard: string;
+  actionBonus: string;
+  onActionBonus: string;
+  actionReaction: string;
+  onActionReaction: string;
+  // Fill da parte do mestre (banda, FAB, botões de ação do GM). O operador pediu
+  // vinho na área do mestre: `primary` é a cor de ação do jogador, e em E escuro
+  // é o periwinkle #9A9AF5, que lê como roxo. O GM tem tinta própria.
+  gmFill: string;
+  onGmFill: string; // ink sobre gmFill (>= 4,5:1)
+  gmAccent: string; // vinho claro: acento legível sobre surface e filete do botão do mestre
 }
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
@@ -112,6 +127,15 @@ const mesa: { light: Palette; dark: Palette } = {
     chipBorder: "#6A3AB8", // 7,22:1 sobre surface
     iconDefault: "#5A6172",
     cardBorder: "#7F8896",
+    gmFill: "#8E2A44", // vinho do mestre; branco 8,19:1, e o fill já se separa do fundo
+    onGmFill: "#FFFFFF",
+    gmAccent: "#8E2A44",
+    actionStandard: "#6A3AB8", // 7,22:1
+    onActionStandard: "#FFFFFF",
+    actionBonus: "#8A6414", // 5,37:1
+    onActionBonus: "#FFFFFF",
+    actionReaction: "#14655A", // 6,91:1
+    onActionReaction: "#FFFFFF",
   },
   dark: {
     background: "#0F0F23",
@@ -143,6 +167,15 @@ const mesa: { light: Palette; dark: Palette } = {
     chipBorder: "#6B7280", // primary só dá 2,90:1 sobre surface; a borda passa 3,41:1
     iconDefault: "#94A3B8",
     cardBorder: "#6B7280",
+    gmFill: "#A0344A", // vinho do mestre; branco 6,81:1. Fill só 2,42:1 sobre surface:
+    onGmFill: "#FFFFFF", // o filete de vinho claro é o que define o botão
+    gmAccent: "#EF7B8D", // 6,20:1 sobre surface, 2,56:1 sobre o fill
+    actionStandard: "#7C3AED", // branco 5,70:1
+    onActionStandard: "#FFFFFF",
+    actionBonus: "#FFCA28", // ink escuro 12,34:1; branco dá 1,74:1
+    onActionBonus: "#0F0F23",
+    actionReaction: "#4ADE80", // 10,83:1
+    onActionReaction: "#0F0F23",
   },
 };
 
@@ -179,6 +212,15 @@ const grimorio: { light: Palette; dark: Palette } = {
     chipBorder: "#4E3116", // 10,37:1 sobre surface
     iconDefault: "#684E3F",
     cardBorder: "#8A7365",
+    gmFill: "#7A3B2E", // vinho/couro do mestre; papel 7,71:1, fill 7,38:1 sobre surface
+    onGmFill: "#FFF3E6",
+    gmAccent: "#7A3B2E",
+    actionStandard: "#4E3116", // 10,83:1
+    onActionStandard: "#FFF3E6",
+    actionBonus: "#8A6414", // 4,91:1
+    onActionBonus: "#FFF3E6",
+    actionReaction: "#34695C", // 5,79:1
+    onActionReaction: "#FFF3E6",
   },
   dark: {
     background: "#1C1410",
@@ -210,6 +252,15 @@ const grimorio: { light: Palette; dark: Palette } = {
     chipBorder: "#E8B45C", // 8,50:1 sobre surface
     iconDefault: "#B9A79A",
     cardBorder: "#8C7B6B",
+    gmFill: "#7A3B2E", // vinho/couro do mestre; papel 6,96:1. Fill 1,91:1 sobre surface:
+    onGmFill: "#F5E7DC", // o filete clarifica o limite do botão
+    gmAccent: "#C9A08B", // 6,79:1 sobre surface, 3,56:1 sobre o fill
+    actionStandard: "#E8B45C", // 9,61:1
+    onActionStandard: "#1C1410",
+    actionBonus: "#7FB6A8", // 7,92:1
+    onActionBonus: "#1C1410",
+    actionReaction: "#8FB8D6", // 8,64:1
+    onActionReaction: "#1C1410",
   },
 };
 
@@ -250,6 +301,15 @@ const vinho: { light: Palette; dark: Palette } = {
     chipBorder: "#5A2A6E", // 9,37:1 sobre surface
     iconDefault: "#6E5D59",
     cardBorder: "#6E5D59",
+    gmFill: "#5B2829", // bordô da banda; papel 11,20:1 e 10,48:1 sobre surface
+    onGmFill: "#FAF9F5",
+    gmAccent: "#5B2829",
+    actionStandard: "#5A2A6E", // roxo de ação do design; 10,01:1
+    onActionStandard: "#FAF9F5",
+    actionBonus: "#8B3F3D", // terracota; 6,93:1
+    onActionBonus: "#FAF9F5",
+    actionReaction: "#566766", // verdigris; 5,65:1
+    onActionReaction: "#FAF9F5",
   },
   dark: {
     background: "#292522", // charcoal (55,6 % da ficha escura)
@@ -259,7 +319,7 @@ const vinho: { light: Palette; dark: Palette } = {
     secondary: "#C98C84", // terracota clara; 4,77:1 (no design é "aviso e borda")
     onSecondary: "#231A1A", // 6,13:1 sobre o fill
     text: "#FAF9F5", // 12,56:1 sobre surface
-    textSecondary: "#C98C84", // texto secundário medido nas magias/badges
+    textSecondary: "#C98C84", // 4,77:1 sobre surface; 4,40:1 sobre inputBg — abaixo de AA, por isso fills neutros de estado usam `text`
     border: "#C98C84", // 4,77:1 — borda real dos cards no escuro
     inputBg: "#3B342F", // surface elevada
     error: "#F0786C", // derivado; #E4675B é 4,03:1 sobre surface e não passa AA
@@ -281,6 +341,15 @@ const vinho: { light: Palette; dark: Palette } = {
     chipBorder: "#9A9AF5", // 5,24:1 sobre surface
     iconDefault: "#C98C84",
     cardBorder: "#C98C84",
+    gmFill: "#5B2829", // bordô da banda; papel 11,20:1. Fill só 1,12:1 sobre surface:
+    onGmFill: "#FAF9F5", // o filete terracota (4,77:1 sobre surface) é o que define o botão
+    gmAccent: "#C98C84",
+    actionStandard: "#9A9AF5", // periwinkle; 6,74:1
+    onActionStandard: "#231A1A",
+    actionBonus: "#C98C84", // terracota; 6,13:1
+    onActionBonus: "#231A1A",
+    actionReaction: "#7FB6A8", // verdigris; 7,42:1
+    onActionReaction: "#231A1A",
   },
 };
 
@@ -340,6 +409,135 @@ export function chipWith(palette: Palette, accent: string): Chip {
     backgroundColor: palette.chipFill,
     color: contrastRatio(accent, palette.chipFill) >= 4.5 ? accent : palette.text,
     borderColor: contrastRatio(accent, palette.surface) >= 3 ? accent : palette.chipBorder,
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
+
+// Semânticas que têm ink declarado nas paletas. gold, hp, focus e textSecondary
+// não têm: nenhum texto pode sentar sobre esses fills, então voltam ao chip.
+const DECLARED_INK: Partial<Record<ChipSemantic, keyof Palette>> = {
+  primary: "onPrimary",
+  secondary: "onSecondary",
+  error: "onError",
+  success: "onSuccess",
+  warning: "onWarning",
+  info: "onInfo",
+};
+
+/** Ink declarado de um fill semântico; `null` quando o fill não admite texto. */
+export function inkFor(palette: Palette, semantic: ChipSemantic): string | null {
+  const key = DECLARED_INK[semantic];
+  return key ? palette[key] : null;
+}
+
+export type ButtonVariant = "solid" | "ghost" | "disabled";
+
+/**
+ * Botão do kit de componentes:
+ *   solid    → fill semântico + ink declarado da paleta
+ *   ghost    → chip neutro opaco, acento como ink e filete
+ *   disabled → fill e filete neutros, tinta do corpo (`text`)
+ * Nenhum estado usa opacity: o design declara "opacidade de fill, texto, borda e
+ * camada: 100 %". `textSecondary` não serve como ink de botão desabilitado — em
+ * E escuro dá 4,40:1 sobre `inputBg`, abaixo de AA.
+ *
+ * buttonStyle(PALETTES.vinho.light, "error", "solid")
+ *   → { backgroundColor: "#A0344A", color: "#FAF9F5", ... }
+ */
+export function buttonStyle(
+  palette: Palette,
+  semantic: ChipSemantic,
+  variant: ButtonVariant = "solid",
+): Chip {
+  if (variant === "disabled") {
+    return {
+      backgroundColor: palette.inputBg,
+      color: palette.text,
+      borderColor: palette.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    };
+  }
+  const ink = variant === "solid" ? inkFor(palette, semantic) : null;
+  if (!ink) return chipFor(palette, semantic);
+  return {
+    backgroundColor: palette[semantic],
+    color: ink,
+    borderColor: palette[semantic],
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
+
+/**
+ * Botão da parte do mestre: vinho, não `primary`. O operador pediu o vinho na
+ * área do GM; `primary` é a cor de ação do jogador (em E escuro, periwinkle).
+ *
+ * gmButton(PALETTES.vinho.dark)
+ *   → { backgroundColor: "#5B2829", color: "#FAF9F5", borderColor: "#C98C84" }
+ *
+ * `ghost` e `disabled` usam o neutro do kit, com o vinho como acento: o fill
+ * bordô não se separa da surface escura (1,12:1), então o filete é obrigatório.
+ */
+export function gmButton(palette: Palette, variant: ButtonVariant = "solid"): Chip {
+  if (variant === "disabled") {
+    return {
+      backgroundColor: palette.inputBg,
+      color: palette.text,
+      borderColor: palette.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    };
+  }
+  if (variant === "ghost") {
+    return {
+      backgroundColor: palette.chipFill,
+      color: contrastRatio(palette.gmFill, palette.chipFill) >= 4.5 ? palette.gmFill : palette.text,
+      borderColor: contrastRatio(palette.gmFill, palette.surface) >= 3 ? palette.gmFill : palette.gmAccent,
+      borderWidth: 1,
+      borderStyle: "solid",
+    };
+  }
+  return {
+    backgroundColor: palette.gmFill,
+    color: palette.onGmFill,
+    borderColor: palette.gmAccent,
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
+
+export type ActionKind = "standard" | "bonus" | "reaction";
+
+const ACTION_TOKENS: Record<ActionKind, { fill: keyof Palette; ink: keyof Palette }> = {
+  standard: { fill: "actionStandard", ink: "onActionStandard" },
+  bonus: { fill: "actionBonus", ink: "onActionBonus" },
+  reaction: { fill: "actionReaction", ink: "onActionReaction" },
+};
+
+/**
+ * Tile de ação do turno (Padrão / Bônus / Reação):
+ *   disponível → fill e ink declarados por paleta
+ *   gasto      → estado neutro do kit (inputBg + filete + tinta do corpo)
+ * Os tokens são próprios porque as semânticas genéricas colidem: em E escuro
+ * `secondary` e `warning` são o mesmo `#C98C84`, e Bônus e Reação ficariam
+ * indistinguíveis. O ink sempre senta sobre o próprio fill, nunca sobre a surface.
+ *
+ * actionStyle(PALETTES.vinho.dark, "reaction", true)
+ *   → { backgroundColor: "#7FB6A8", color: "#231A1A", ... }
+ */
+export function actionStyle(
+  palette: Palette,
+  kind: ActionKind,
+  available: boolean,
+): Chip {
+  if (!available) return buttonStyle(palette, "primary", "disabled");
+  const { fill, ink } = ACTION_TOKENS[kind];
+  return {
+    backgroundColor: palette[fill],
+    color: palette[ink],
+    borderColor: palette[fill],
     borderWidth: 1,
     borderStyle: "solid",
   };

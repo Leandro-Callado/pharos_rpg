@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle } from "@/constants/design-tokens";
 import { CampaignApiError, createCampaignApi, PreparationToken } from "@/services/campaignApi";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -160,8 +161,8 @@ function Button({ label, onPress, colors, disabled = false }: {
 }) {
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
-      onPress={onPress} style={[styles.button, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }]}>
-      <Text style={styles.buttonText}>{label}</Text>
+      onPress={onPress} style={[styles.button, buttonStyle(colors, "primary", disabled ? "disabled" : "solid")]}>
+      <Text style={[styles.buttonText, { color: disabled ? colors.text : colors.onPrimary }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -174,5 +175,5 @@ const styles = StyleSheet.create({
   item: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 8 },
   actions: { gap: 8 },
   button: { alignSelf: "flex-start", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 },
-  buttonText: { color: "#fff", fontWeight: "700" },
+  buttonText: { fontWeight: "700" },
 });

@@ -1,4 +1,6 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor } from "@/constants/design-tokens";
+import { ActionButton } from "@/components/ui/ActionButton";
 import { CampaignNpc, CampaignQuest, CampaignSession, CampaignSummary, JournalEntry } from "@/services/campaignApi";
 import { CampaignJournalList } from "./CampaignJournal";
 import { CampaignSessions } from "./CampaignSessions";
@@ -33,46 +35,13 @@ interface PlayerCampaignWorkspaceProps {
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
 
-function CampaignButton({
-  label,
-  icon,
-  onPress,
-  disabled,
-  color,
-  textColor = "#fff",
-  outline = false,
-}: {
-  label: string;
-  icon?: any;
-  onPress: () => void;
-  disabled?: boolean;
-  color: string;
-  textColor?: string;
-  outline?: boolean;
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={[
-        styles.button,
-        outline
-          ? { borderWidth: 1, borderColor: color, backgroundColor: "transparent" }
-          : { backgroundColor: color },
-        { opacity: disabled ? 0.5 : 1 },
-        webPointer,
-      ]}
-    >
-      {icon && <Ionicons name={icon} size={16} color={outline ? color : textColor} />}
-      <Text style={[styles.buttonText, { color: outline ? color : textColor }]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
+// Botões do painel vêm do ActionButton compartilhado (components/ui), que resolve
+// fill, ink e filete pela paleta ativa. Estado desabilitado não usa opacity.
 /** Entrada e vínculo explícito: uma falha no vínculo não exige novo convite. */
 export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
   const { colors, campaigns, selected, busy } = props;
+  const styles = getStyles(colors);
+  const playerChip = chipFor(colors, "secondary");
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const [tab, setTab] = useState<"sheet" | "sessions" | "quests" | "npcs" | "journal">("sheet");
@@ -89,11 +58,11 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
           <View
             style={[
               styles.roleBadge,
-              { backgroundColor: "rgba(3, 218, 198, 0.15)" },
+              playerChip,
             ]}
           >
-            <Ionicons name="person-outline" size={18} color={colors.secondary || colors.info} />
-            <Text style={[styles.roleBadgeText, { color: colors.secondary || colors.info }]}>Jogador</Text>
+            <Ionicons name="person-outline" size={18} color={playerChip.color} />
+            <Text style={[styles.roleBadgeText, { color: playerChip.color }]}>Jogador</Text>
           </View>
           <Text style={[styles.topBarTitle, { color: colors.text }]}>
             {selected ? selected.name : "Painel da Mesa"}
@@ -102,22 +71,22 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {selected && (
-            <CampaignButton
+            <ActionButton
               label={showCampaignSwitcher ? "Focar na Mesa" : "Outras Mesas"}
               icon="layers-outline"
-              color={colors.primary}
+              palette={colors}
+              semantic="primary"
               onPress={() => setShowCampaignSwitcher(!showCampaignSwitcher)}
-              outline
             />
           )}
 
-          <CampaignButton
+          <ActionButton
             label="Sair da Mesa"
             icon="log-out-outline"
             disabled={busy}
-            color={colors.error}
+            palette={colors}
+            semantic="error"
             onPress={props.onLogout}
-            outline
           />
         </View>
       </View>
@@ -152,11 +121,13 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
               ]}
             />
 
-            <CampaignButton
+            <ActionButton
               label="Entrar na Campanha"
               icon="enter-outline"
               disabled={busy || !props.inviteCode.trim()}
-              color={colors.primary}
+              palette={colors}
+              semantic="primary"
+              solid
               onPress={props.onJoin}
             />
           </View>
@@ -205,9 +176,8 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                         styles.campaignItem,
                         {
                           borderColor: isSelected ? colors.primary : colors.border,
-                          backgroundColor: isSelected
-                            ? "rgba(187, 134, 252, 0.10)"
-                            : colors.inputBg,
+                          backgroundColor: isSelected ? colors.chipFill : colors.inputBg,
+                          borderStyle: "solid",
                           borderLeftWidth: isSelected ? 4 : 1,
                         },
                         webPointer,
@@ -431,7 +401,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                         <Ionicons
                           name={isCurrentSheetLinked ? "shield-checkmark" : "person"}
                           size={18}
-                          color="#fff"
+                          color={isCurrentSheetLinked ? colors.onSuccess : colors.onPrimary}
                         />
                       </View>
                       <View style={{ flex: 1 }}>
@@ -452,7 +422,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                   {/* Ações da Campanha */}
                   <View style={styles.actionsContainer}>
                     {selected.characterId !== props.characterId && (
-                      <CampaignButton
+                      <ActionButton
                         label={
                           selected.characterId
                             ? "Substituir Vínculo pela Ficha Atual"
@@ -460,39 +430,44 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                         }
                         icon={selected.characterId ? "swap-horizontal-outline" : "link-outline"}
                         disabled={busy || !props.characterId}
-                        color={colors.primary}
+                        palette={colors}
+                        semantic="primary"
+                        solid
                         onPress={props.onLink}
                       />
                     )}
 
                     {isCurrentSheetLinked && !!props.onSyncSheet && (
-                      <CampaignButton
+                      <ActionButton
                         label="Sincronizar Ficha Completa"
                         icon="cloud-upload-outline"
                         disabled={busy}
-                        color={colors.secondary || colors.info}
-                        textColor="#121212"
+                        palette={colors}
+                        semantic="secondary"
+                        solid
                         onPress={props.onSyncSheet}
                       />
                     )}
 
                     {!!selected.characterId && !!props.onUnlink && (
-                      <CampaignButton
+                      <ActionButton
                         label="Desvincular Ficha"
                         icon="unlink-outline"
                         disabled={busy}
-                        color={colors.error}
-                        outline
+                        palette={colors}
+                        semantic="error"
                         onPress={props.onUnlink}
                       />
                     )}
 
                     {isCurrentSheetLinked && (
-                      <CampaignButton
+                      <ActionButton
                         label="Rolar Iniciativa e Abrir Combate"
                         icon="flash-outline"
                         disabled={busy}
-                        color={colors.primary}
+                        palette={colors}
+                        semantic="primary"
+                        solid
                         onPress={props.onStartCombat}
                       />
                     )}
@@ -550,7 +525,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   content: {
     width: "100%",
     maxWidth: 1240,
@@ -703,7 +678,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   activePillText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 11,
     fontWeight: "bold",
   },

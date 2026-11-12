@@ -11,7 +11,7 @@ import {
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
+import { actionStyle, chipFor, type Palette } from "@/constants/design-tokens";
 import { Combatant, Skill } from "@/types/rpg";
 import { getActionKey } from "@/utils/rpgUtils";
 
@@ -19,14 +19,21 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   const [expanded, setExpanded] = useState(false);
   const { removeCombatant, updateCombatant, sortCombat } = useCampaign();
 
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
 
   const actions = item.turnActions || {
     standard: true,
     bonus: true,
     reaction: true,
+  };
+
+  // Tiles P/B/R: disponível = fill e ink declarados na paleta; gasto = neutro do kit.
+  const actionTiles = {
+    standard: actionStyle(colors, "standard", actions.standard),
+    bonus: actionStyle(colors, "bonus", actions.bonus),
+    reaction: actionStyle(colors, "reaction", actions.reaction),
   };
 
   const activeStance = item.stances?.find((s) => s.id === item.activeStanceId);
@@ -159,22 +166,22 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
         <View style={styles.detailsBody}>
           <View style={styles.actionTrackerRow}>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.standard && styles.miniActionUsed, actions.standard && { borderColor: colors.primary }] }
+              style={[styles.miniActionBtn, actionTiles.standard]}
               onPress={() => toggleAction("standard")}
             >
-              <Text style={[styles.miniActionText, actions.standard && { color: colors.primary }]}>P</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.standard.color }]}>P</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.bonus && styles.miniActionUsed, actions.bonus && { borderColor: colors.warning }] }
+              style={[styles.miniActionBtn, actionTiles.bonus]}
               onPress={() => toggleAction("bonus")}
             >
-              <Text style={[styles.miniActionText, actions.bonus && { color: colors.warning }]}>B</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.bonus.color }]}>B</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.reaction && styles.miniActionUsed, actions.reaction && { borderColor: colors.info }] }
+              style={[styles.miniActionBtn, actionTiles.reaction]}
               onPress={() => toggleAction("reaction")}
             >
-              <Text style={[styles.miniActionText, actions.reaction && { color: colors.info }]}>R</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.reaction.color }]}>R</Text>
             </TouchableOpacity>
             
             <TouchableOpacity
@@ -199,7 +206,13 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
                   <TouchableOpacity
                     key={s.id}
                     onPress={() => handleStanceChange(s.id)}
-                    style={[styles.chip, item.activeStanceId === s.id && styles.activeChip, !actions.bonus && item.activeStanceId !== s.id && { opacity: 0.5 }]}
+                    // Postura não utilizável neste turno: estado desabilitado declarado
+                    // (fill, filete e tinta), nunca opacity.
+                    style={[
+                      styles.chip,
+                      item.activeStanceId === s.id && styles.activeChip,
+                      !actions.bonus && item.activeStanceId !== s.id && styles.disabledChip,
+                    ]}
                   >
                     <Text style={[styles.chipText, item.activeStanceId === s.id && styles.activeChipText]}>
                       {s.name} ({(s.acBonus ?? 0) >= 0 ? `+${s.acBonus ?? 0}` : s.acBonus})
@@ -219,7 +232,7 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
                 return (
                   <TouchableOpacity
                     key={skill.id}
-                    style={[styles.skillRow, !canUse && { opacity: 0.4 }]}
+                    style={[styles.skillRow, !canUse && styles.skillRowDisabled]}
                     onPress={() => handleUseSkill(skill)}
                     disabled={!canUse}
                   >
@@ -248,7 +261,7 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   );
 };
 
-const getStyles = (colors: any, isDark: boolean) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     cardContainer: {
       backgroundColor: colors.surface,
@@ -260,7 +273,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       elevation: 2,
     },
     playerCard: { borderLeftWidth: 4, borderLeftColor: colors.success },
-    npcCard: { borderLeftWidth: 4, borderLeftColor: "#c62828" },
+    npcCard: { borderLeftWidth: 4, borderLeftColor: colors.error },
     mainRow: { flexDirection: "row", alignItems: "center", padding: 8 },
     initBox: {
       width: 44,
@@ -273,7 +286,8 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderColor: colors.border,
     },
     initInput: { fontSize: 18, fontWeight: "900", color: colors.text, textAlign: "center", padding: 0 },
-    tinyLabel: { fontSize: 8, fontWeight: "bold", color: colors.textSecondary, marginTop: -2 },
+    // initBox tem fill neutro: a tinta do corpo é a única AA sobre inputBg.
+    tinyLabel: { fontSize: 8, fontWeight: "bold", color: colors.text, marginTop: -2 },
     infoCol: { flex: 1, marginLeft: 12, gap: 2 },
     name: { fontSize: 15, fontWeight: "bold", color: colors.text },
     badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -284,22 +298,23 @@ const getStyles = (colors: any, isDark: boolean) =>
     hpBtn: { padding: 8 },
     hpDisplay: { minWidth: 32, alignItems: "center" },
     hpVal: { fontSize: 16, fontWeight: "900", color: colors.text },
-    detailsBody: { padding: 12, backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)", borderTopWidth: 1, borderTopColor: colors.border },
+    detailsBody: { padding: 12, backgroundColor: colors.inputBg, borderTopWidth: 1, borderTopColor: colors.border },
     actionTrackerRow: { flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" },
     miniActionBtn: { width: 32, height: 28, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    // Chip "usado" segue a regra do design: fill neutro, borda e texto semanticos.
-    // Preencher com a cor da borda deixava o texto a 1,75:1 em E escuro.
-    miniActionUsed: { backgroundColor: colors.inputBg },
-    miniActionText: { fontSize: 12, fontWeight: "bold", color: colors.textSecondary },
+    miniActionText: { fontSize: 12, fontWeight: "bold", color: colors.text },
     resetTurnBtn: { marginLeft: "auto", padding: 6, backgroundColor: colors.inputBg, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
     detailSection: { marginBottom: 12 },
-    sectionHeader: { fontSize: 10, fontWeight: "bold", color: colors.textSecondary, textTransform: "uppercase", marginBottom: 6, letterSpacing: 0.5 },
+    // detailsBody é inputBg: título e rótulos usam a tinta do corpo.
+    sectionHeader: { fontSize: 10, fontWeight: "bold", color: colors.text, textTransform: "uppercase", marginBottom: 6, letterSpacing: 0.5 },
     chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     chip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 6, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border },
-    activeChip: { borderColor: colors.primary },
-    chipText: { fontSize: 11, fontWeight: "bold", color: colors.textSecondary },
-    activeChipText: { color: colors.primary },
+    activeChip: { borderColor: colors.gmAccent },
+    // Desabilitado no kit: fill e filete neutros, tinta do corpo (text). Sem alpha.
+    disabledChip: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
+    chipText: { fontSize: 11, fontWeight: "bold", color: colors.text },
+    activeChipText: { color: colors.gmAccent },
     skillRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, padding: 8, borderRadius: 8, marginBottom: 4, borderWidth: 1, borderColor: colors.border },
+    skillRowDisabled: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     skillName: { fontSize: 13, fontWeight: "bold", color: colors.text },
     skillDesc: { fontSize: 11, color: colors.textSecondary },
     skillCostBadge: { marginLeft: 8, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: colors.inputBg, minWidth: 24, alignItems: "center" },

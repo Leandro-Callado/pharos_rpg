@@ -364,16 +364,16 @@ const getStyles = (colors: any) =>
       backgroundColor: colors.primary,
       borderColor: colors.primary,
     },
-    classChipDisabled: { backgroundColor: colors.inputBg, opacity: 0.5 },
+    classChipDisabled: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     classChipText: {
       fontSize: 14,
-      color: colors.textSecondary,
+      color: colors.text,
       fontWeight: "500",
     },
     classChipTextActive: { color: colors.onPrimary, fontWeight: "bold" },
     classChipTextDisabled: {
       textDecorationLine: "line-through",
-      color: colors.error,
+      color: colors.text,
     },
     chipContainer: {
       flexDirection: "row",
@@ -390,7 +390,7 @@ const getStyles = (colors: any) =>
       borderColor: colors.border,
     },
     chipActive: { backgroundColor: colors.primary },
-    chipText: { color: colors.textSecondary, fontWeight: "500" },
+    chipText: { color: colors.text, fontWeight: "500" },
     chipTextActive: { color: colors.onPrimary },
     helperText: {
       fontSize: 12,
@@ -415,7 +415,7 @@ const getStyles = (colors: any) =>
     },
     listItemTitle: { fontWeight: "bold", fontSize: 14, color: colors.text },
     listItemTitleActive: { color: colors.chipText },
-    listItemDesc: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+    listItemDesc: { fontSize: 12, color: colors.text, marginTop: 2 },
     // Attributes Editor
     attributesEditor: {
       backgroundColor: colors.inputBg,
@@ -441,7 +441,7 @@ const getStyles = (colors: any) =>
     modPreview: {
       width: 60,
       textAlign: "right",
-      color: colors.textSecondary,
+      color: colors.text,
       fontSize: 14,
     },
   });

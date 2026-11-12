@@ -97,7 +97,9 @@ const getStyles = (colors: any) =>
       alignItems: "center",
     },
     image: { width: "100%", height: "100%" },
-    placeholder: { opacity: 0.5 },
+    // Item sem imagem: o fill e o filete do container já declaram o estado vazio,
+    // e o ícone usa textSecondary. O antigo opacity: 0.5 era alpha desnecessário.
+    placeholder: {},
 
     info: { flex: 1 },
     name: { fontSize: 16, fontWeight: "bold", color: colors.text },

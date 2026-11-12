@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor } from "@/constants/design-tokens";
 import { formatSessionDate, getSuggestedNextSessionDate, toDatetimeLocalString } from "@/utils/sessionDate";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -211,10 +212,10 @@ export function DateTimePickerField({
                     onPress={() => handleQuickSelect("saturday")}
                     style={[
                       styles.shortcutPill,
-                      { backgroundColor: "rgba(187, 134, 252, 0.15)", borderColor: colors.primary },
+                      chipFor(colors, "primary"),
                     ]}
                   >
-                    <Text style={[styles.shortcutText, { color: colors.primary, fontWeight: "bold" }]}>
+                    <Text style={[styles.shortcutText, { color: chipFor(colors, "primary").color, fontWeight: "bold" }]}>
                       Sábado 19:30
                     </Text>
                   </TouchableOpacity>

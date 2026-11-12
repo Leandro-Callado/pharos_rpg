@@ -145,14 +145,14 @@ export default function GMCombatScreen() {
               style={{
                 backgroundColor: colors.surface,
                 borderWidth: 1,
-                borderColor: colors.primary,
+                borderColor: colors.gmAccent,
                 marginTop: 12,
                 padding: 16,
                 borderRadius: 8,
                 alignItems: "center",
               }}
             >
-              <Text style={{ color: colors.primary, fontWeight: "bold" }}>
+              <Text style={{ color: colors.gmAccent, fontWeight: "bold" }}>
                 MODO OFFLINE (LOCAL)
               </Text>
             </TouchableOpacity>
@@ -176,12 +176,12 @@ export default function GMCombatScreen() {
           {isNpcTurn && (
             <TouchableOpacity onPress={() => setShowRoster((prev) => !prev)} style={styles.iconBtn}
               accessibilityLabel={showRoster ? "Controlar NPC" : "Gerenciar combatentes"}>
-              <Ionicons name={showRoster ? "game-controller" : "list"} size={24} color={colors.primary} />
+              <Ionicons name={showRoster ? "game-controller" : "list"} size={24} color={colors.gmAccent} />
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={handleNextTurn} style={styles.nextTurnBtn}>
             <Text style={styles.nextTurnText}>PRÓXIMO</Text>
-            <Ionicons name="play-skip-forward" size={16} color="#fff" />
+            <Ionicons name="play-skip-forward" size={16} color={colors.onGmFill} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => {
@@ -200,7 +200,7 @@ export default function GMCombatScreen() {
       {isNpcTurn && !showRoster ? (
         // VEZ DO NPC (Controlador Ativo)
         <View
-          style={{ flex: 1, borderTopWidth: 1, borderColor: colors.primary }}
+          style={{ flex: 1, borderTopWidth: 1, borderColor: colors.gmAccent }}
         >
           <View
             style={{
@@ -254,7 +254,7 @@ export default function GMCombatScreen() {
           style={styles.fab}
           activeOpacity={0.7}
         >
-          <Ionicons name="flag" size={20} color="#fff" />
+          <Ionicons name="flag" size={20} color={colors.onGmFill} />
         </TouchableOpacity>
       )}
 
@@ -287,14 +287,16 @@ const getStyles = (colors: any) =>
     turnLabel: { fontSize: 16, fontWeight: "bold", color: colors.text },
     nextTurnBtn: {
       flexDirection: "row",
-      backgroundColor: colors.primary,
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       paddingHorizontal: 12,
       paddingVertical: 8,
       borderRadius: 6,
       alignItems: "center",
       gap: 6,
     },
-    nextTurnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 12 },
+    nextTurnText: { color: colors.onGmFill, fontWeight: "bold", fontSize: 12 },
     iconBtn: { padding: 8 },
     fab: {
       position: "absolute",
@@ -306,7 +308,9 @@ const getStyles = (colors: any) =>
       alignItems: "center",
       justifyContent: "center",
       elevation: 6,
-      backgroundColor: "#2e7d32",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
     },
     empty: { textAlign: "center", marginTop: 50, color: colors.textSecondary },
     modalOverlay: {
@@ -340,15 +344,17 @@ const getStyles = (colors: any) =>
       fontSize: 16,
     },
     connectBtn: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       padding: 16,
       borderRadius: 8,
       alignItems: "center",
       marginTop: 8,
     },
-    connectBtnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 16 },
+    connectBtnText: { color: colors.onGmFill, fontWeight: "bold", fontSize: 16 },
     finishBtn: {
-      backgroundColor: "#2e7d32",
+      backgroundColor: colors.success,
       padding: 8,
       borderRadius: 8,
       alignItems: "center",

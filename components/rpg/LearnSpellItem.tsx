@@ -34,7 +34,7 @@ export const LearnSpellItem = ({
           <Text
             style={[
               styles.learnName,
-              isLearned && { color: colors.textSecondary },
+              isLearned && { color: colors.text },
             ]}
           >
             {spell.name}
@@ -96,9 +96,13 @@ const getStyles = (colors: any) =>
       overflow: "hidden",
     },
     learnCardDisabled: {
-      backgroundColor: colors.inputBg,
+      // Spell já aprendido: o card vira chip neutro (fill e filete declarados),
+      // sem alpha. O ink do texto é a tinta do corpo.
+      backgroundColor: colors.chipFill,
+      borderColor: colors.chipBorder,
+      borderWidth: 1,
+      borderStyle: "solid",
       elevation: 0,
-      opacity: 0.8,
     },
     learnCardHeader: {
       padding: 12,

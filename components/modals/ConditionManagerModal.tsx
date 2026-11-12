@@ -90,7 +90,8 @@ export const ConditionManagerModal = ({
         style={[
           styles.conditionOption,
           isSelected && { borderColor: chip.borderColor, backgroundColor: colors.chipFill },
-          isAlreadyActive && { opacity: 0.4 },
+          // Condição já ativa: fill e filete neutros, tinta do corpo. Sem alpha.
+          isAlreadyActive && { backgroundColor: colors.inputBg, borderColor: colors.border },
         ]}
         onPress={() => {
           if (!isAlreadyActive) setSelectedCondition(isSelected ? null : name);
@@ -101,12 +102,13 @@ export const ConditionManagerModal = ({
         <MaterialCommunityIcons
           name={config.icon}
           size={20}
-          color={chip.color}
+          color={isAlreadyActive ? colors.textSecondary : chip.color}
         />
         <Text
           style={[
             styles.conditionOptionText,
             isSelected && { color: chip.color, fontWeight: "bold" },
+            isAlreadyActive && { color: colors.text },
           ]}
         >
           {name}

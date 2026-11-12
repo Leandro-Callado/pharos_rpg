@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle } from "@/constants/design-tokens";
 import { AccountCredential } from "@/services/sessionSignIn";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -127,10 +128,20 @@ export function AccountAuthForm({ colors, busy, onSubmit }: AccountAuthFormProps
         accessibilityRole="button"
         disabled={busy}
         onPress={submit}
-        style={[styles.button, { backgroundColor: colors.primary, opacity: canSubmit ? 1 : 0.5 }, webPointer]}
+        // Estado desabilitado declarado (fill neutro, filete, tinta do corpo):
+        // o antigo opacity 0.5 era alpha, contra a regra do kit.
+        style={[
+          styles.button,
+          buttonStyle(colors, "primary", canSubmit ? "solid" : "disabled"),
+          webPointer,
+        ]}
       >
-        <Ionicons name={busy ? "hourglass-outline" : "log-in-outline"} size={20} color="#fff" />
-        <Text style={styles.buttonText}>
+        <Ionicons
+          name={busy ? "hourglass-outline" : "log-in-outline"}
+          size={20}
+          color={canSubmit ? colors.onPrimary : colors.text}
+        />
+        <Text style={[styles.buttonText, !canSubmit && { color: colors.text }]}>
           {busy ? "Autenticando..." : registering ? "Criar conta e entrar" : "Entrar"}
         </Text>
       </TouchableOpacity>

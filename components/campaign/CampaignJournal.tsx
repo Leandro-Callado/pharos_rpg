@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle, chipFor } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { JournalEntry, JournalEntryInput } from "@/services/campaignApi";
 import { Ionicons } from "@expo/vector-icons";
@@ -37,6 +38,7 @@ export function CampaignJournalList({ colors, entries, onEdit, onDelete }: Journ
 
       {entries.map((entry) => {
         const isGmOnly = entry.visibility === "gm";
+        const visibilityChip = isGmOnly ? chipFor(colors, "error") : chipFor(colors, "info");
         return (
           <View
             key={entry.id}
@@ -51,25 +53,15 @@ export function CampaignJournalList({ colors, entries, onEdit, onDelete }: Journ
             <View style={styles.entryHeader}>
               <Text style={[styles.entryTitle, { color: colors.text }]}>{entry.title}</Text>
               <View
-                style={[
-                  styles.visibilityBadge,
-                  {
-                    backgroundColor: isGmOnly
-                      ? "rgba(229, 57, 53, 0.12)"
-                      : "rgba(30, 136, 229, 0.12)",
-                  },
-                ]}
+                style={[styles.visibilityBadge, visibilityChip]}
               >
                 <Ionicons
                   name={isGmOnly ? "lock-closed-outline" : "people-outline"}
                   size={12}
-                  color={isGmOnly ? colors.error : colors.info || colors.primary}
+                  color={visibilityChip.color}
                 />
                 <Text
-                  style={[
-                    styles.visibilityText,
-                    { color: isGmOnly ? colors.error : colors.info || colors.primary },
-                  ]}
+                  style={[styles.visibilityText, { color: visibilityChip.color }]}
                 >
                   {isGmOnly ? "Privada (Mestre)" : "Grupo"}
                 </Text>
@@ -231,15 +223,16 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
           onPress={props.onSave}
           style={[
             styles.saveButton,
-            {
-              backgroundColor: colors.primary,
-              opacity: canSave ? 1 : 0.5,
-            },
+            buttonStyle(colors, "primary", canSave ? "solid" : "disabled"),
             webPointer,
           ]}
         >
-          <Ionicons name="checkmark-outline" size={18} color="#fff" />
-          <Text style={styles.saveText}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
+          <Ionicons
+            name="checkmark-outline"
+            size={18}
+            color={canSave ? colors.onPrimary : colors.text}
+          />
+          <Text style={[styles.saveText, !canSave && { color: colors.text }]}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
         </TouchableOpacity>
 
         {props.editing && props.onDelete && (

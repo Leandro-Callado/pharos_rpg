@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { AddNpcModal } from "@/components/modals/AddNpcModal";
+import { gmButton } from "@/constants/design-tokens";
 import { NpcCard } from "@/components/rpg/NpcCard";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
@@ -38,6 +39,8 @@ export default function NpcScreen() {
   const { showAlert } = useAlert();
   const { sendMessage, isConnected } = useWebSocket();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  // Sincronizando = botão desabilitado declarado, não alpha.
+  const syncBtn = gmButton(colors, isSyncingNpcs ? "disabled" : "ghost");
 
   const [modalVisible, setModalVisible] = useState(false);
   const [qtyModalVisible, setQtyModalVisible] = useState(false);
@@ -197,14 +200,14 @@ export default function NpcScreen() {
             showAlert("Sincronização", "Biblioteca de NPCs sincronizada com a nuvem!");
           }}
           disabled={isSyncingNpcs}
-          style={[styles.iconBtn, { opacity: isSyncingNpcs ? 0.6 : 1 }]}
+          style={[styles.iconBtn, syncBtn]}
         >
           <Ionicons
             name={isSyncingNpcs ? "sync-outline" : "cloud-done-outline"}
             size={22}
-            color={colors.primary}
+            color={syncBtn.color}
           />
-          <Text style={{ color: colors.primary, marginLeft: 6, fontWeight: "600", fontSize: 13 }}>
+          <Text style={{ marginLeft: 6, fontWeight: "600", fontSize: 13, color: syncBtn.color }}>
             {isSyncingNpcs ? "Sincronizando..." : "Sincronizar Nuvem"}
           </Text>
         </TouchableOpacity>
@@ -213,8 +216,8 @@ export default function NpcScreen() {
           onPress={handleImportPlayerAsNpc}
           style={styles.iconBtn}
         >
-          <Ionicons name="download-outline" size={22} color={colors.primary} />
-          <Text style={{ color: colors.primary, marginLeft: 4, fontWeight: "600", fontSize: 13 }}>
+          <Ionicons name="download-outline" size={22} color={colors.gmAccent} />
+          <Text style={{ color: colors.gmAccent, marginLeft: 4, fontWeight: "600", fontSize: 13 }}>
             Importar Player
           </Text>
         </TouchableOpacity>
@@ -238,7 +241,7 @@ export default function NpcScreen() {
       />
 
       <TouchableOpacity style={styles.fab} onPress={handleCreate}>
-        <Ionicons name="add" size={30} color="#fff" />
+        <Ionicons name="add" size={30} color={colors.onGmFill} />
       </TouchableOpacity>
 
       {/* MODAL COMPLEXO DE EDIÇÃO */}
@@ -306,7 +309,15 @@ const getStyles = (colors: any) =>
       // borderBottomColor: colors.border,
     },
     screenTitle: { fontSize: 20, fontWeight: "bold", color: colors.text },
-    iconBtn: { flexDirection: "row", alignItems: "center" },
+    // O chip do botão (ghost/disabled) só parece um chip se tiver raio e respiro:
+    // sem isto o filete de 1 px virava um retângulo colado no ícone.
+    iconBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+    },
 
     // Botão Flutuante (FAB)
     fab: {
@@ -316,7 +327,11 @@ const getStyles = (colors: any) =>
       width: 56,
       height: 56,
       borderRadius: 28,
-      backgroundColor: "#c62828", // Vermelho do Mestre
+      backgroundColor: colors.gmFill, // vinho do mestre
+      // o filete define o limite do FAB: em paletas escuras o bordô não se
+      // separa do fundo (1,12:1 em E escuro)
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       justifyContent: "center",
       elevation: 5,
@@ -373,10 +388,12 @@ const getStyles = (colors: any) =>
     confirmBtn: {
       flex: 1,
       padding: 12,
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       borderRadius: 8,
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
-    saveText: { color: "#fff", fontWeight: "bold" },
+    saveText: { color: colors.onGmFill, fontWeight: "bold" },
   });

@@ -1,6 +1,6 @@
 // src/components/rpg/EquipSlot.tsx
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
+import { chipFor, type Palette } from "@/constants/design-tokens";
 import { EquipmentItem } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
@@ -22,9 +22,9 @@ export const EquipSlot = ({
   type,
   onPress,
 }: EquipSlotProps) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const isEmpty = !item.name || item.name === "Vazio";
-  const styles = useMemo(() => getStyles(colors, isDark, isEmpty), [colors, isDark, isEmpty]);
+  const styles = useMemo(() => getStyles(colors, isEmpty), [colors, isEmpty]);
 
   return (
     <TouchableOpacity
@@ -46,7 +46,7 @@ export const EquipSlot = ({
               <MaterialCommunityIcons
                 name={type === "weapon" ? "sword" : "shield-outline"}
                 size={24}
-                color={isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)"}
+                color={colors.iconDefault}
               />
             </View>
           )}
@@ -73,7 +73,7 @@ export const EquipSlot = ({
   );
 };
 
-const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet.create({
+const getStyles = (colors: Palette, isEmpty: boolean) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: isEmpty ? colors.inputBg : colors.surface,
@@ -99,7 +99,9 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
     fontSize: 9, 
     fontWeight: "900", 
     textTransform: "uppercase",
-    color: colors.textSecondary,
+    // Slot vazio tem fill neutro (inputBg); sobre ele a tinta do corpo é a única
+    // que chega em AA (textSecondary dá 4,40:1 em E escuro).
+    color: isEmpty ? colors.text : colors.textSecondary,
     letterSpacing: 0.5,
   },
   content: { 
@@ -111,7 +113,7 @@ const getStyles = (colors: any, isDark: boolean, isEmpty: boolean) => StyleSheet
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.5)",
+    backgroundColor: colors.inputBg,
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: "center",

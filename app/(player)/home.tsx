@@ -326,7 +326,7 @@ export default function HomeScreen() {
           >
             <View>
               <Text style={styles.btnTitle}>Especialização</Text>
-              <Text style={styles.btnSub}>
+              <Text style={[styles.btnSub, !canSpecialize && { color: colors.text }]}>
                 {character.specialization
                   ? character.specialization.name
                   : canSpecialize
@@ -781,10 +781,14 @@ const getStyles = (colors: ThemeColors) =>
     btnCompleted: {
       backgroundColor: colors.inputBg,
       borderColor: colors.success,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     btnLocked: {
       backgroundColor: colors.inputBg,
       borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     btnTitle: { fontSize: 16, fontWeight: "bold", color: colors.text },
     btnSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },

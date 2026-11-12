@@ -1,12 +1,14 @@
+import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
 import { useTheme } from "@/context/ThemeContext";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { TouchableOpacity } from "react-native";
 
 export default function GMLayout() {
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors } = useTheme();
 
-  const gmColor = "#c62828";
+  // O mestre tem tinta própria (docs/IDENTIDADE_VISUAL.md §19): vinho, não o
+  // `primary` do jogador, que em E escuro é periwinkle.
+  const gmColor = colors.gmAccent;
 
   return (
     <Tabs
@@ -23,15 +25,7 @@ export default function GMLayout() {
           borderBottomColor: colors.border,
         },
         headerTintColor: colors.text,
-        headerRight: () => (
-          <TouchableOpacity onPress={toggleTheme} style={{ marginRight: 15 }}>
-            <Ionicons
-              name={isDark ? "sunny" : "moon"}
-              size={24}
-              color={colors.text}
-            />
-          </TouchableOpacity>
-        ),
+        headerRight: () => <HeaderThemeControls role="gm" />,
       }}
     >
       <Tabs.Screen

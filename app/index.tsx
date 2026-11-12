@@ -1,11 +1,20 @@
 // app/index.tsx
+//
+// Tela de escolha de papel. Era a única tela cega ao tema: declarava
+// `#121212`/`#1e1e1e`/`#fff` fora de qualquer paleta. Agora segue o kit:
+// fundo, cards e filetes vêm da paleta ativa, e o card do mestre usa o fill
+// próprio do mestre (`gmFill`), não o `primary` do jogador.
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useTheme } from "@/context/ThemeContext";
+import { SPACE, RADIUS, TYPE, type Palette } from "@/constants/design-tokens";
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handleSelectPlayer = () => {
     router.replace("/(player)/home"); // Redireciona para as abas de jogador
@@ -27,8 +36,8 @@ export default function RoleSelectionScreen() {
           onPress={handleSelectPlayer}
           activeOpacity={0.8}
         >
-          <View style={[styles.iconCircle, { backgroundColor: "#e8f5e9" }]}>
-            <Ionicons name="person" size={40} color="#2e7d32" />
+          <View style={styles.iconCircle}>
+            <Ionicons name="person" size={40} color={colors.success} />
           </View>
           <Text style={styles.roleTitle}>Jogador</Text>
           <Text style={styles.roleDesc}>
@@ -42,8 +51,8 @@ export default function RoleSelectionScreen() {
           onPress={handleSelectGM}
           activeOpacity={0.8}
         >
-          <View style={[styles.iconCircle, { backgroundColor: "#ffebee" }]}>
-            <MaterialCommunityIcons name="crown" size={40} color="#c62828" />
+          <View style={[styles.iconCircle, { backgroundColor: colors.gmFill }]}>
+            <MaterialCommunityIcons name="crown" size={40} color={colors.onGmFill} />
           </View>
           <Text style={styles.roleTitle}>Mestre</Text>
           <Text style={styles.roleDesc}>
@@ -55,62 +64,64 @@ export default function RoleSelectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#121212", // Fundo escuro dramático
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  title: {
-    fontSize: 42,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 8,
-    letterSpacing: 4,
-  },
-  subtitle: {
-    fontSize: 18,
-    color: "#aaa",
-    marginBottom: 60,
-    textTransform: "uppercase",
-  },
-  cardContainer: {
-    flexDirection: "row", // Ou 'column' se preferir um embaixo do outro
-    gap: 20,
-    width: "100%",
-    justifyContent: "center",
-  },
-  card: {
-    backgroundColor: "#1e1e1e",
-    width: 160,
-    height: 220,
-    borderRadius: 20,
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#333",
-    elevation: 5,
-  },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 20,
-  },
-  roleTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 8,
-  },
-  roleDesc: {
-    fontSize: 12,
-    color: "#888",
-    textAlign: "center",
-  },
-});
+const getStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: SPACE.xxl,
+    },
+    title: {
+      fontSize: 42,
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: SPACE.sm,
+      letterSpacing: 4,
+    },
+    subtitle: {
+      fontSize: TYPE.h2,
+      color: colors.textSecondary,
+      marginBottom: 60,
+      textTransform: "uppercase",
+    },
+    cardContainer: {
+      flexDirection: "row",
+      gap: SPACE.md,
+      width: "100%",
+      justifyContent: "center",
+    },
+    card: {
+      backgroundColor: colors.surface,
+      width: 160,
+      height: 220,
+      borderRadius: 20,
+      padding: SPACE.lg,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.border,
+      elevation: 5,
+    },
+    iconCircle: {
+      width: 80,
+      height: 80,
+      borderRadius: RADIUS.pill,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: SPACE.lg,
+      backgroundColor: colors.inputBg,
+    },
+    roleTitle: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: colors.text,
+      marginBottom: SPACE.sm,
+    },
+    roleDesc: {
+      fontSize: TYPE.label,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+  });

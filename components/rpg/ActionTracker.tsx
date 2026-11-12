@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { actionStyle, type ActionKind, type Palette } from "@/constants/design-tokens";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -19,74 +20,41 @@ export const ActionTracker = ({
   turnActions,
   onToggle,
 }: ActionTrackerProps) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
-  const actionsConfig: {
-    type: ActionType;
-    label: string;
-    icon: any;
-    color: string;
-  }[] = [
-    {
-      type: "standard",
-      label: "Padrão",
-      icon: "sword-cross",
-      color: colors.primary,
-    },
-    {
-      type: "bonus",
-      label: "Bônus",
-      icon: "star-four-points",
-      color: "#fb8c00",
-    },
-    {
-      type: "reaction",
-      label: "Reação",
-      icon: "shield-alert",
-      color: "#8e24aa",
-    },
+  // Cada tipo de ação tem token próprio na paleta (actionStyle). "Gasto" é o
+  // estado neutro do kit, nunca opacity. Ex-#fb8c00 e #8e24aa eram hex Material
+  // sem ink declarado. O ink do ícone vem do tile: sentar sobre `surface` um ink
+  // declarado para o fill saturado dava 1,29:1 em E escuro.
+  const actionsConfig: { type: ActionKind; label: string; icon: any }[] = [
+    { type: "standard", label: "Padrão", icon: "sword-cross" },
+    { type: "bonus", label: "Bônus", icon: "star-four-points" },
+    { type: "reaction", label: "Reação", icon: "shield-alert" },
   ];
 
   return (
     <View style={styles.actionsRow}>
-      {actionsConfig.map(({ type, label, icon, color }) => {
+      {actionsConfig.map(({ type, label, icon }) => {
         const isActive = turnActions[type];
+        const tile = actionStyle(colors, type, isActive);
 
         return (
           <TouchableOpacity
             key={type}
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: isActive ? color : isDark ? "#2c2c2c" : "#f0f0f0",
-                borderColor: isActive ? color : colors.border,
-              },
-            ]}
+            style={[styles.actionBtn, tile]}
             onPress={() => onToggle(type)}
             activeOpacity={0.7}
           >
-            <View style={[
-              styles.iconCircle,
-              { backgroundColor: isActive ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.05)" }
-            ]}>
-              <MaterialCommunityIcons
-                name={icon}
-                size={16}
-                color={isActive ? "#fff" : colors.textSecondary}
-              />
+            <View style={styles.iconCircle}>
+              <MaterialCommunityIcons name={icon} size={16} color={tile.color} />
             </View>
-            <Text
-              style={[
-                styles.actionBtnText,
-                { color: isActive ? "#fff" : colors.textSecondary },
-              ]}
-            >
+            <Text style={[styles.actionBtnText, { color: tile.color }]}>
               {label}
             </Text>
             {!isActive && (
               <View style={styles.spentOverlay}>
-                <MaterialCommunityIcons name="close" size={12} color={colors.textSecondary} />
+                <MaterialCommunityIcons name="close" size={12} color={colors.text} />
               </View>
             )}
           </TouchableOpacity>
@@ -96,7 +64,7 @@ export const ActionTracker = ({
   );
 };
 
-const getStyles = (colors: any, isDark: boolean) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     actionsRow: {
       flexDirection: "row",
@@ -139,7 +107,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       width: 16,
       height: 16,
       borderRadius: 8,
-      backgroundColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.5)",
+      backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,

@@ -796,7 +796,7 @@ ainda é a exportação web.
 
 ---
 
-## 17. Próxima fatia
+## 17. Pendências abertas na fatia 5 (histórico)
 
 1. **Os 43 `rgba()` de camada** — tints de fundo do tema antigo viram chip ou token
    opaco, tela por tela.
@@ -806,5 +806,209 @@ ainda é a exportação web.
 4. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
 5. Depois disso, escolha de paleta por jogador/mestre com persistência.
 6. **Fonte serif para narrativa** (`ui-serif, Georgia, serif`): RN 0.81 não resolve
-   `Georgia` em Android e exige `expo-font` + fonte versionada. Decisão do operador
-   ainda pendente.
+   `Georgia` em Android e exige `expo-font` + fonte versionada.
+
+---
+
+## 18. Fatia 6 executada — camadas opacas (2026-11-12)
+
+**Decisão do operador sobre a fonte:** *manter fonte do sistema*. Nada de
+`expo-font` nem serif versionada; `ui-serif, Georgia, serif` sai do contrato.
+
+Branch `feat/rgba-layers`. 43 arquivos, +755/−408.
+
+### 18.1 O que desapareceu
+
+| Métrica | Antes | Agora |
+|---|---|---|
+| `opacity < 1` em conteúdo | 35 | **0** |
+| tint de camada `rgba()` | 43 | **0** |
+| sufixo alpha em template literal (`` `${stColor}20` ``) | — | **0** |
+| literais hex fora de `design-tokens.ts` | 225 | **160** |
+| literais de texto branco | 35 | **17** |
+| scrims de modal | 21 | **20** |
+| sombras `rgba()` | 4 | **4** (trava nova) |
+
+Os 35 de `opacity` não eram os 23 que a trava registrava: a regex antiga só
+encontrava `opacity: 0.5`. Doze sites estavam escritos como
+`opacity: canSubmit ? 1 : 0.5` e eram invisíveis para o teste. A regex agora pega
+as duas formas, e a trava é **zero**.
+
+### 18.2 Estado desabilitado: fill, filete e tinta declarados
+
+Nenhum estado "indisponível" pode ser alpha. `buttonStyle(palette, semantic, variant)`
+é o contrato:
+
+| variante | fill | ink | filete |
+|---|---|---|---|
+| `solid` | `palette[semantic]` | `onX` declarado, AA | — |
+| `ghost` | `chipFill` opaco | acento, se AA; senão `text` | acento, se ≥ 3:1 sobre surface |
+| `disabled` | `inputBg` | **`text`** | `border`, 1 px |
+
+`textSecondary` **não** serve como tinta de botão desabilitado: em E escuro dá
+4,40:1 sobre `inputBg` (`#C98C84` sobre `#3B342F`) — abaixo de AA. O token
+`textSecondary` continua `#C98C84`, medido no artboard e AA sobre `surface`
+(4,77:1); apenas deixa de ser tinta de fill neutro. Por consequência, toda tinta
+que senta sobre `inputBg` ou `chipFill` é a tinta do corpo:
+
+- `components/rpg/DeathSaveMonitor.tsx` — o campo de dano manual tinha `color: colors.error`
+  sobre `inputBg` (4,43:1 em E escuro). Agora `text`; o filete `error` continua
+  carregando a semântica.
+- `components/gm/CombatantCard.tsx` — `chipText`, `tinyLabel`, `miniActionText`,
+  `sectionHeader` (todos sobre `inputBg`) → `text`.
+- `components/modals/EditCharacterModal.tsx` — `classChipText`, `chipText`,
+  `listItemDesc`, `modPreview` → `text`; `classChipTextDisabled` era `error` sobre
+  `inputBg`, agora `text` com line-through.
+- `components/rpg/EquipSlot.tsx`, `components/rpg/LearnSpellItem.tsx`,
+  `components/rpg/StanceSelector.tsx`, `app/(player)/home.tsx`,
+  `components/modals/FeatsModal.tsx` — rótulos sobre fill neutro seguem a mesma regra.
+- Styles de módulo cegas ao tema (`CombatLog`, `Quests`, `Sessions`, `Workspace`,
+  `MemberSheetModal`, `PlayerCampaignWorkspace`) viraram `getStyles(colors)`; as
+  ramificações `isDark` de `CombatantCard`, `ActionTracker`, `EquipSlot` e
+  `ActiveTurnInterface` foram removidas, porque a paleta já resolve claro/escuro.
+- Botões duplicados de painel extraídos para `components/ui/ActionButton.tsx`,
+  usado por `CampaignWorkspace` e `PlayerCampaignWorkspace`.
+
+### 18.3 Exceções declaradas
+
+**Scrims (20).** `rgba(0,0,0,0.x)` sobre o fundo do modal: sem scrim o usuário não
+vê a mesa atrás do diálogo. Travado em 20 — subir é falha de teste.
+
+**Sombras (14).** O kit diz "opacidade de fill, texto, borda e camada: 100 %", e
+sombra não é camada de conteúdo: é projeção. Quatro `rgba()` dentro de `boxShadow`
+web (`CampaignAuthForm`, `CampaignJournal`, `CampaignWorkspace`,
+`PlayerCampaignWorkspace`) e dez `shadowOpacity` nativos (0,1–0,3). A trava
+`SHADOW_BASELINE = 4` só conta as rgba de sombra; `shadowOpacity` é ignorado pela
+trava de `opacity`, que é de elemento.
+
+`opacity: fadeAnim` em `context/AlertContext.tsx` é animação (fade do toast), não
+estado. Fora da regra.
+
+### 18.4 Travas novas em `tests/design-tokens.cjs`
+
+1. `layerCounts()` separa scrim, sombra e camada, e ignora `shadowOpacity`.
+2. A trava de `opacity` pega ternários: `opacity: ready ? 1 : 0.5`.
+3. Nenhum fill pode ser montado por sufixo alpha em template literal.
+4. `buttonStyle` tem ink AA em `solid` e `ghost`, filete declarado em `disabled`,
+   e `gold`/`hp`/`focus` não têm ink — caem no chip, nunca no fill saturado.
+5. `text` é AA sobre `inputBg` e `chipFill` nas seis paletas.
+6. Nenhum objeto de style usa um acento como tinta sobre fill neutro.
+7. Toda style de estado desabilitado (`*Disabled`, `*Locked`, `*Spent`, `*Used`)
+   declara fill **e** filete.
+
+### 18.5 Segunda rodada: tiles de ação, chip sem raio e tinta do avatar
+
+O operador olhou o app e apontou três defeitos. Todos são consequência da mesma
+regra: **tinta e fill têm ser declarados juntos, e a tinta só vale sobre o fill
+para o qual foi medida.**
+
+**Ícones invisíveis (Padrão / Bônus / Reação).** Em `components/rpg/ActionTracker.tsx`
+o ícone sentava em `iconCircle` com `backgroundColor: colors.surface`, enquanto o
+ink (`onPrimary`) foi declarado para o fill saturado. Em E escuro isso dá
+`#231A1A` sobre `#342F2B` = **1,29:1** — o ícone desaparece. O `iconCircle` deixou
+de overridear o fundo: o ícone usa o ink do próprio tile.
+
+**Bônus e Reação indistinguíveis.** As semânticas genéricas colidem: em E escuro
+`secondary`, `warning`, `border` e `iconDefault` são todos `#C98C84`. Por isso cada
+paleta declara três tokens próprios:
+
+| paleta / modo | Padrão | Bônus | Reação |
+|---|---|---|---|
+| A claro | `#6A3AB8` (7,22:1) | `#8A6414` (5,37:1) | `#14655A` (6,91:1) |
+| A escuro | `#7C3AED` (5,70:1) | `#FFCA28` (12,34:1) | `#4ADE80` (10,83:1) |
+| D claro | `#4E3116` (10,83:1) | `#8A6414` (4,91:1) | `#34695C` (5,79:1) |
+| D escuro | `#E8B45C` (9,61:1) | `#7FB6A8` (7,92:1) | `#8FB8D6` (8,64:1) |
+| E claro | `#5A2A6E` (10,01:1) | `#8B3F3D` (6,93:1) | `#566766` (5,65:1) |
+| E escuro | `#9A9AF5` (6,74:1) | `#C98C84` (6,13:1) | `#7FB6A8` (7,42:1) |
+
+`actionStyle(palette, kind, available)` devolve o tile; `available === false` é o
+estado neutro do kit (`inputBg` + filete + `text`), nunca opacity. A trava exige,
+para cada paleta e modo, ink ≥ 4,5:1 sobre o próprio fill **e** que nenhum par de
+tiles seja indistinguível: matiz afastado (≥ 30°) ou luminância ≥ 1,3:1. Em D claro
+Padrão (`#4E3116`) e Bônus (`#8A6414`) são da mesma família brown — matiz próximo,
+luminância 2,21:1, legíveis.
+
+**"Sincronizar na nuvem" com borda quadrada.** O filete de 1 px do chip estava
+aplicado a um container sem raio nem respiro (`iconBtn: { flexDirection, alignItems }`)
+em `app/(gm)/npcs.tsx`: o resultado era um retângulo colado no ícone. O botão agora
+tem `paddingVertical: 8`, `paddingHorizontal: 12` e `borderRadius: 10`.
+
+**Avatar do espectador.** `components/session/SpectatorCard.tsx` ainda usava
+`fallbackTextColor: "#fff"` sobre `colors.primary` — um dos 17 textos brancos
+restantes. Passou a `colors.onPrimary` (activo) e `colors.text` (inactivo).
+
+**Validado:** 150 testes (149 → 150), lint exit 0, `tsc --noEmit` exit 0,
+`expo export --platform web` OK. Literais hex fora de `design-tokens.ts`: 157
+(orcamento: 160).
+**Não validado:** renderização nativa (Expo 54 / RN 0.81). A única evidência
+visual continua sendo a exportação web; nada foi visto em emulador ou dispositivo.
+
+### 18.6 Terceira rodada: o mestre tem tinta própria (`gmFill`)
+
+O operador pediu o vinho **na parte do mestre**. O problema não era estética: nas
+telas do GM o botão preenchido usava `colors.primary`, que é a cor de ação do
+jogador — em E escuro, periwinkle `#9A9AF5`. O resultado é um botão do mestre que
+lê como roxo. Pior: seis arquivos do GM ignoravam a paleta e escreviam
+`#c62828` ("Vermelho Sangue (Tema GM)") fixo, que não muda entre claro e escuro.
+
+Decisão: **token por paleta**, não uma cor global. Cada paleta declara três tokens:
+
+| paleta / modo | `gmFill` | `onGmFill` (sobre o fill) | `gmAccent` (sobre surface) |
+|---|---|---|---|
+| A claro | `#8E2A44` | `#FFFFFF` (8,19:1) | `#8E2A44` (8,19:1) |
+| A escuro | `#A0344A` | `#FFFFFF` (6,81:1) | `#EF7B8D` (6,20:1) |
+| D claro | `#7A3B2E` | `#FFF3E6` (7,71:1) | `#7A3B2E` (7,38:1) |
+| D escuro | `#7A3B2E` | `#F5E7DC` (6,96:1) | `#C9A08B` (6,79:1) |
+| E claro | `#5B2829` | `#FAF9F5` (11,20:1) | `#5B2829` (10,48:1) |
+| E escuro | `#5B2829` | `#FAF9F5` (11,20:1) | `#C98C84` (4,77:1) |
+
+`gmButton(palette, variant)` devolve fill, ink e filete juntos, como `buttonStyle`.
+A escolha do filete não é decorativa: o fill bordô **não** se separa da surface
+escura (A escuro 2,42:1, D escuro 1,91:1, E escuro 1,12:1). Sem filete, o botão do
+mestre é um bloco da mesma cor do fundo. Por isso `gmAccent` é obrigatório no
+botão, e é a tinta de ícones e textos soltos sobre a surface — nunca o fill.
+
+**Regra derivada (a mesma dos tiles de ação):** a tinta só vale sobre o fill para
+o qual foi medida. `onPrimary` sobre `gmFill` não existe; `onGmFill` sobre
+`inputBg` também não.
+
+Onde foi aplicado: `app/(gm)/_layout.tsx` (aba), `dashboard.tsx` (dado do dado e
+título), `combat.tsx` e `npcs.tsx` (FAB, confirmar, sincronizar),
+`gm-combat-screen.tsx` (conectar, próximo turno, encerrar),
+`components/gm/GMCombatantCard.tsx`, `CombatantCard.tsx` e `CombatLog.tsx`,
+`components/modals/AddNpcModal.tsx`, `components/rpg/NpcCard.tsx` e
+`app/index.tsx` — esta última era a única tela cega ao tema (`#121212`, `#fff`
+fora de qualquer paleta) e virou `getStyles(colors)`.
+
+**Travas novas em `tests/design-tokens.cjs`:**
+
+1. `onGmFill` ≥ 4,5:1 sobre `gmFill` e `gmAccent` ≥ 4,5:1 sobre `surface`, nas
+   seis paletas e ambos modos.
+2. `gmFill` distinto de `primary`, `error`, `success` e `warning` — matiz afastado
+   (≥ 30°) ou luminância ≥ 1,3:1. Sem isso, botão do mestre e botão de danger
+   seriam indistinguíveis (em A escuro, `#A0344A` e `#F2475E` estão a 2 matiz de
+   distância: a trava força luminância).
+3. `gmButton` `ghost` e `disabled` têm ink AA sobre o próprio fill.
+4. Ratchet: nenhum arquivo em `app/(gm)` ou `components/gm` pode usar
+   `backgroundColor: colors.primary` ou `buttonStyle(..., "primary")` como
+   preenchimento.
+
+**Ratchets baixados:** hex fora de `design-tokens.ts` 160 → **107**; texto branco
+literal 17 → **10**.
+
+**Validado:** 152 testes (150 → 152), lint exit 0, `tsc --noEmit` exit 0,
+`expo export --platform web` OK, `/theme-preview` mostra "Ação do mestre" no
+painel de cada paleta.
+**Não validado:** renderização nativa. Continua sendo a única limitação declarada
+desta fatia.
+
+---
+
+## 19. Próxima fatia
+
+1. **107 literais hex** e **10 textos brancos** restantes: `AreaAttackModal`
+   (ramificações `isDark` e fills `#2e7d32`/`#c62828`), `utils/spellUtils.ts` (21
+   hex de escola de magia), `DiceRoller`, `LearnSpellItem`, `ConnectionForm` e
+   `DateTimePickerField`.
+2. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
+3. Escolha de paleta por jogador/mestre com persistência.

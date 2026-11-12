@@ -133,7 +133,14 @@ export const CustomFeatModal = ({ visible, onClose, type }: Props) => {
       marginTop: 24,
     },
     saveBtnDisabled: {
-      opacity: 0.5,
+      // Desabilitado declarado: fill e filete neutros, tinta textSecondary abaixo.
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderStyle: "solid",
+    },
+    saveBtnDisabledText: {
+      color: colors.text,
     },
     saveBtnText: {
       color: colors.onPrimary,
@@ -247,11 +254,19 @@ export const CustomFeatModal = ({ visible, onClose, type }: Props) => {
           />
 
           <TouchableOpacity
-            style={[styles.saveBtn, !name.trim() && styles.saveBtnDisabled]}
+            style={[
+              styles.saveBtn,
+              !name.trim() && styles.saveBtnDisabled,
+            ]}
             onPress={handleSave}
             disabled={!name.trim()}
           >
-            <Text style={styles.saveBtnText}>
+            <Text
+              style={[
+                styles.saveBtnText,
+                !name.trim() && styles.saveBtnDisabledText,
+              ]}
+            >
               {currentFeat ? "Atualizar" : "Salvar"}
             </Text>
           </TouchableOpacity>

@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { buttonStyle, chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignQuest, CampaignQuestInput, QuestStatus, QuestVisibility } from "@/services/campaignApi";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -32,6 +33,7 @@ export function CampaignQuests({
   onUpdateQuest,
   onDeleteQuest,
 }: CampaignQuestsProps) {
+  const styles = getStyles(colors);
   const [filter, setFilter] = useState<"all" | QuestStatus>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -81,11 +83,17 @@ export function CampaignQuests({
     resetForm();
   }
 
-  function getStatusColor(st: QuestStatus) {
-    if (st === "completed") return "#4caf50";
-    if (st === "failed") return colors.error;
-    return colors.primary;
-  }
+  // Status não tem cor própria: o chip resolve fill, ink e filete na paleta
+  // ativa. Ex-#4caf50 era um hex Material sem ink declarado.
+  const STATUS_SEMANTIC: Record<QuestStatus, ChipSemantic> = {
+    active: "primary",
+    completed: "success",
+    failed: "error",
+  };
+  const statusChip = (st: QuestStatus) => chipFor(colors, STATUS_SEMANTIC[st]);
+  // Visibilidade: fill neutro do chip, acento resolvido como ink e filete.
+  const partyChip = chipFor(colors, "secondary");
+  const secretChip = chipFor(colors, "primary");
 
   const filteredQuests = quests.filter((q) => {
     if (filter === "all") return true;
@@ -110,7 +118,7 @@ export function CampaignQuests({
             onPress={() => setShowForm(true)}
             style={[styles.addButton, { backgroundColor: colors.primary }, webPointer]}
           >
-            <Ionicons name="add" size={16} color="#fff" />
+            <Ionicons name="add" size={16} color={colors.onPrimary} />
             <Text style={styles.addButtonText}>Nova Missão</Text>
           </TouchableOpacity>
         )}
@@ -136,7 +144,7 @@ export function CampaignQuests({
               <Text
                 style={[
                   styles.filterPillText,
-                  { color: isSelected ? "#fff" : colors.textSecondary },
+                  { color: isSelected ? colors.onPrimary : colors.text },
                 ]}
               >
                 {opt === "all" ? "Todas" : STATUS_LABELS[opt]}
@@ -170,15 +178,14 @@ export function CampaignQuests({
                   onPress={() => setVisibility("party")}
                   style={[
                     styles.toggleBtn,
-                    {
-                      backgroundColor: visibility === "party" ? "rgba(3, 218, 198, 0.2)" : colors.surface,
-                      borderColor: visibility === "party" ? (colors.secondary || colors.info) : colors.border,
-                    },
+                    visibility === "party"
+                      ? partyChip
+                      : { backgroundColor: colors.surface, borderColor: colors.border },
                     webPointer,
                   ]}
                 >
-                  <Ionicons name="people-outline" size={14} color={visibility === "party" ? (colors.secondary || colors.info) : colors.textSecondary} />
-                  <Text style={[styles.toggleBtnText, { color: visibility === "party" ? (colors.secondary || colors.info) : colors.textSecondary }]}>
+                  <Ionicons name="people-outline" size={14} color={visibility === "party" ? partyChip.color : colors.textSecondary} />
+                  <Text style={[styles.toggleBtnText, { color: visibility === "party" ? partyChip.color : colors.textSecondary }]}>
                     Pública (Grupo)
                   </Text>
                 </TouchableOpacity>
@@ -187,15 +194,14 @@ export function CampaignQuests({
                   onPress={() => setVisibility("gm")}
                   style={[
                     styles.toggleBtn,
-                    {
-                      backgroundColor: visibility === "gm" ? "rgba(187, 134, 252, 0.2)" : colors.surface,
-                      borderColor: visibility === "gm" ? colors.primary : colors.border,
-                    },
+                    visibility === "gm"
+                      ? secretChip
+                      : { backgroundColor: colors.surface, borderColor: colors.border },
                     webPointer,
                   ]}
                 >
-                  <Ionicons name="eye-off-outline" size={14} color={visibility === "gm" ? colors.primary : colors.textSecondary} />
-                  <Text style={[styles.toggleBtnText, { color: visibility === "gm" ? colors.primary : colors.textSecondary }]}>
+                  <Ionicons name="eye-off-outline" size={14} color={visibility === "gm" ? secretChip.color : colors.textSecondary} />
+                  <Text style={[styles.toggleBtnText, { color: visibility === "gm" ? secretChip.color : colors.textSecondary }]}>
                     Secreta (Mestre)
                   </Text>
                 </TouchableOpacity>
@@ -212,8 +218,8 @@ export function CampaignQuests({
                     style={[
                       styles.statusSelectPill,
                       {
-                        backgroundColor: status === st ? getStatusColor(st) : colors.surface,
-                        borderColor: colors.border,
+                        backgroundColor: status === st ? statusChip(st).backgroundColor : colors.surface,
+                        borderColor: status === st ? statusChip(st).borderColor : colors.border,
                       },
                       webPointer,
                     ]}
@@ -221,7 +227,7 @@ export function CampaignQuests({
                     <Text
                       style={[
                         styles.statusSelectText,
-                        { color: status === st ? "#fff" : colors.textSecondary },
+                        { color: status === st ? statusChip(st).color : colors.textSecondary },
                       ]}
                     >
                       {st === "active" ? "Ativ" : st === "completed" ? "Conc" : "Falh"}
@@ -269,11 +275,15 @@ export function CampaignQuests({
               onPress={handleSubmit}
               style={[
                 styles.primaryButton,
-                { backgroundColor: colors.primary, opacity: busy || !title.trim() ? 0.5 : 1 },
+                buttonStyle(colors, "primary", busy || !title.trim() ? "disabled" : "solid"),
                 webPointer,
               ]}
             >
-              <Text style={styles.primaryButtonText}>
+              <Text
+                style={[
+                  styles.primaryButtonText,
+                  (busy || !title.trim()) && { color: colors.text },
+                ]}>
                 {editingId ? "Salvar Alterações" : "Criar Missão"}
               </Text>
             </TouchableOpacity>
@@ -292,7 +302,7 @@ export function CampaignQuests({
       ) : (
         <View style={styles.questList}>
           {filteredQuests.map((quest) => {
-            const stColor = getStatusColor(quest.status);
+            const chip = statusChip(quest.status);
             const isSecret = quest.visibility === "gm";
             return (
               <View
@@ -306,15 +316,15 @@ export function CampaignQuests({
                   <View style={styles.questTitleGroup}>
                     <Text style={[styles.questTitle, { color: colors.text }]}>{quest.title}</Text>
                     <View style={styles.questBadges}>
-                      <View style={[styles.statusPill, { backgroundColor: `${stColor}20`, borderColor: stColor }]}>
-                        <Text style={[styles.statusPillText, { color: stColor }]}>
+                      <View style={[styles.statusPill, chip]}>
+                        <Text style={[styles.statusPillText, { color: chip.color }]}>
                           {STATUS_LABELS[quest.status]}
                         </Text>
                       </View>
                       {isSecret && (
-                        <View style={[styles.visibilityBadge, { backgroundColor: "rgba(187, 134, 252, 0.15)" }]}>
-                          <Ionicons name="eye-off-outline" size={12} color={colors.primary} />
-                          <Text style={[styles.visibilityBadgeText, { color: colors.primary }]}>
+                        <View style={[styles.visibilityBadge, secretChip]}>
+                          <Ionicons name="eye-off-outline" size={12} color={secretChip.color} />
+                          <Text style={[styles.visibilityBadgeText, { color: secretChip.color }]}>
                             Secreta
                           </Text>
                         </View>
@@ -330,7 +340,7 @@ export function CampaignQuests({
                           onPress={() => onUpdateQuest(quest.id, { ...quest, status: "completed" })}
                           style={[styles.iconBtn, webPointer]}
                         >
-                          <Ionicons name="checkmark-circle-outline" size={18} color="#4caf50" />
+                          <Ionicons name="checkmark-circle-outline" size={18} color={colors.success} />
                         </TouchableOpacity>
                       )}
                       <TouchableOpacity
@@ -361,7 +371,7 @@ export function CampaignQuests({
 
                 {quest.reward ? (
                   <View style={styles.rewardRow}>
-                    <MaterialCommunityIcons name="gift-outline" size={16} color="#ffd700" />
+                    <MaterialCommunityIcons name="gift-outline" size={16} color={colors.gold} />
                     <Text style={[styles.rewardText, { color: colors.text }]}>
                       Recompensa: <Text style={{ fontWeight: "bold" }}>{quest.reward}</Text>
                     </Text>
@@ -376,7 +386,7 @@ export function CampaignQuests({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     marginTop: 16,
   },
@@ -414,7 +424,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   addButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "bold",
   },
@@ -521,7 +531,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   primaryButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "bold",
   },
@@ -605,7 +615,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.08)",
+    borderTopColor: colors.border,
   },
   rewardText: {
     fontSize: 12,
