@@ -31,7 +31,7 @@ export interface Palette {
   success: string;
   warning: string;
   info: string;
-  hp: string;
+  hp: string; // barra e ícone de vida; o valor/rótulo do HP usa `text`, não esta cor
   focus: string; // contorno de foco (2px)
   gold: string; // loot/ouro
   accentFill: string; // preenchimento de destaque

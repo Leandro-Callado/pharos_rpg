@@ -564,7 +564,7 @@ exatos.
 
 1. **"Rótulo/valor de HP sobre surface: `#231A1A`"** só vale no modo claro. Sobre
    `#342F2B` essa tinta é 1,15:1. Nas artboards escuras, o valor de HP é de fato
-   `#FAF9F5`. Falta ao design dizer "no claro".
+   `#FAF9F5`. Falta ao design dizer "no claro". **Resolvido em §15.**
 2. **Tipografia.** O kit pede serif para narrativa (`ui-serif, Georgia, serif`),
    sans do sistema para labels e monoespaçado para números tabulares. React Native
    0.81 não resolve `Georgia` em Android; `monospace` funciona no Android e exige
@@ -693,7 +693,35 @@ além dos 21 scrims de modal e 24 `opacity < 1`.
 
 ---
 
-## 15. Próxima fatia
+## 15. Fatia 4 executada — rótulo de HP (2026-11-12)
+
+O kit escreve "Rótulo/valor de HP sobre surface: `#231A1A`" sem qualifier. Sobre
+`#342F2B` essa tinta é 1,15:1: invisível. Nas artboards escuras o valor de HP é
+`#FAF9F5`, ou seja, a tinta do corpo.
+
+**Contrato assumido:** `hp` é cor de **barra e ícone**; o número e o rótulo do HP
+usam `text`. Isso é AA nas seis paletas (E claro 13,02:1, E escuro 12,56:1) e
+evita o caso que falha: em `grimorio/dark`, `hp` = `#C0493A` é 3,25:1 sobre a
+surface — válido para não-texto (3:1), insuficiente para texto (4,5:1).
+
+**Corrigido:**
+- `components/rpg/CombatHud.tsx` — o número de VIDA era `colors.hp || "#ef5350"`;
+  agora `colors.text`. O ícone e a `StatBar` continuam `colors.hp`.
+- `components/gm/GMCombatantCard.tsx` — `PV 12/20` usava `colors.hp || "#ef5350"`;
+  agora `colors.text`.
+- Os quatro `|| "#ef5350"` eram fallback mortos: `hp` existe em toda paleta desde
+  a camada de tokens.
+
+**Trava nova:** `hp é cor de barra e ícone, nunca tinta de texto` — qualquer
+`colors.hp` que não esteja numa janela de `StatBar`/ícone/`backgroundColor` falha
+no teste.
+
+**Validado:** testes, lint 0, `tsc --noEmit` 0. **Não validado:** renderização
+nativa.
+
+---
+
+## 16. Próxima fatia
 
 1. **Ink por fill semântico** — `error`, `success` e `warning` como fundo de botão
   ainda não têm ink declarado. Ou o design declara `onError`/`onSuccess`, ou esses

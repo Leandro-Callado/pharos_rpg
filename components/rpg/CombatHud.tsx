@@ -37,14 +37,16 @@ export const CombatHud = ({
         <View style={styles.healthContainer}>
           <View style={styles.resourceHeader}>
             <View style={styles.labelGroup}>
-              <Ionicons name="heart" size={14} color={colors.hp || "#ef5350"} />
+              <Ionicons name="heart" size={14} color={colors.hp} />
               <Text style={styles.hudLabel}>VIDA</Text>
             </View>
             <Text style={styles.resourceValue}>
               <Text
                 style={[
                   styles.resourceCurrent,
-                  { color: colors.hp || "#ef5350" },
+                  // O kit declara o valor de HP na tinta do corpo, não na cor da
+                  // barra: #231A1A sobre #F5F1EB é 13,02:1. hp é só barra e ícone.
+                  { color: colors.text },
                 ]}
               >
                 {health.current}
@@ -55,7 +57,7 @@ export const CombatHud = ({
           <StatBar
             current={health.current}
             max={health.max}
-            color={colors.hp || "#ef5350"}
+            color={colors.hp}
             backgroundColor={colors.inputBg}
             height={10}
           />

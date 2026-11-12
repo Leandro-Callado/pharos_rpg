@@ -9,9 +9,10 @@ const TOKEN_FILE = 'constants/design-tokens.ts';
 
 // Base medida antes da camada de tokens: 441 literais de cor em app/, components/,
 // constants/, context/, utils/. A fatia 1 eliminou os hex de theme.ts; cada fatia
-// seguinte baixa o teto. 340 medido em 2026-11-12 (comentários não contam), depois
-// de tokenizar os chips e de tirar os 13 hex Material de utils/conditionConfig.ts.
-const HEX_BUDGET = 340;
+// seguinte baixa o teto. 336 medido em 2026-11-12 (comentários não
+// contam), depois de tokenizar os chips, tirar os 13 hex Material de
+// utils/conditionConfig.ts e matar os 4 fallbacks mortos `colors.hp || "#ef5350"`.
+const HEX_BUDGET = 336;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
 const ALPHA_TINT_BASELINE = 0;
@@ -206,8 +207,37 @@ test('nenhum tint de cor usa alpha', () => {
   );
 });
 
+// O kit declara "Rótulo/valor de HP sobre surface: #231A1A" e usa `hp` para barra
+// e ícone. Em grimório escuro hp é 3,25:1 sobre a surface — suficiente para não
+// texto (3:1), insuficiente para texto (4,5:1). Então hp nunca é tinta de texto.
+// Heurística: toda menção a colors.hp precisa estar na mesma janela de linha de um
+// ícone, de uma barra ou de um backgroundColor.
+test('hp é cor de barra e ícone, nunca tinta de texto', () => {
+  const offenders = [];
+  const BAR_OR_ICON = /StatBar|Ionicons|MaterialCommunityIcons|backgroundColor|barFill|miniBarFill|ResourceControl/;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const lines = fs.readFileSync(path, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].includes('colors.hp')) continue;
+        const window = lines.slice(Math.max(0, i - 6), i + 1).join('\n');
+        if (!BAR_OR_ICON.test(window)) {
+          offenders.push(`${path}:${i + 1} → ${lines[i].trim()}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `hp usado como tinta de texto: ${offenders.join(', ')}`
+  );
+});
+
 // Camadas translúcidas: scrims de modal são legítimos (sem eles não se vê a mesa
-// atrás), mas todo outro tint de camada é dívida. travado em 2026-11-12.
+// atrás), mas todo outro tint de camada é dívida. Travado em 2026-11-12.
 function layerCounts() {
   let rgba = 0;
   let scrim = 0;

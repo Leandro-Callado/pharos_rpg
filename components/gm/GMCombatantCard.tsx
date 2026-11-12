@@ -152,7 +152,7 @@ const GMCombatantCardComponent = ({
             <Ionicons name="remove-circle" size={32} color={colors.error} />
           </TouchableOpacity>
           <View style={styles.statValueBox}>
-            <Text style={[styles.statValue, { color: colors.hp || "#ef5350" }]}>
+            <Text style={[styles.statValue, { color: colors.text }]}>
               {item.hp.current}/{item.hp.max}
             </Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
