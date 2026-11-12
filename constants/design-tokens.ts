@@ -2,11 +2,11 @@
 //
 // Camada única de tokens visuais do Pharos RPG.
 //
-// Por que existem duas paletas aqui: a direção visual ainda não foi aprovada
-// pelo operador (docs/IDENTIDADE_VISUAL.md §9). A paleta "mesa" (A, evolução do
-// roxo atual) continua sendo o padrão; "grimorio" (D, "Grimório de Mesa") pode
-// ser ligada por EXPO_PUBLIC_PHAROS_PALETTE=grimorio para comparar o app inteiro
-// lado a lado, ou pelo seletor da tela /theme-preview.
+// Por que existem três paletas aqui: a direção visual ainda não foi aprovada
+// pelo operador (docs/IDENTIDADE_VISUAL.md §9 e §11). A paleta "mesa" (A, evolução
+// do roxo atual) continua sendo o padrão; "grimorio" (D) e "vinho" (E, saída do
+// Figma Make) podem ser ligadas por EXPO_PUBLIC_PHAROS_PALETTE=grimorio|vinho para
+// comparar o app inteiro lado a lado, ou pelo seletor da tela /theme-preview.
 //
 // Regra: componente nenhum declara hex. Cores vêm destes tokens — o teste
 // tests/design-tokens.cjs conta literais de cor fora deste arquivo e falha se
@@ -15,7 +15,7 @@
 // Contrastes verificados com a fórmula WCAG de luminância relativa (a mesma que
 // Dembrandt usa); tabelas em docs/IDENTIDADE_VISUAL.md §8 e §10.
 
-export type PaletteId = "mesa" | "grimorio";
+export type PaletteId = "mesa" | "grimorio" | "vinho";
 
 export interface Palette {
   background: string; // tela
@@ -36,6 +36,7 @@ export interface Palette {
   gold: string; // loot/ouro
   accentFill: string; // preenchimento de destaque
   onAccentFill: string; // texto sobre accentFill
+  accentStroke: string; // filete da banda: obrigatório quando o fill não se separa do fundo
   iconDefault: string;
   cardBorder: string;
 }
@@ -92,6 +93,7 @@ const mesa: { light: Palette; dark: Palette } = {
     gold: "#B7861F", // 3,26:1 — ícones e filetes, não texto corrido
     accentFill: "#C22B45",
     onAccentFill: "#FFFFFF", // 5,64:1
+    accentStroke: "#7F8896", // banda já se separa do fundo (5,15:1): filete dispensável
     iconDefault: "#5A6172",
     cardBorder: "#7F8896",
   },
@@ -114,6 +116,7 @@ const mesa: { light: Palette; dark: Palette } = {
     gold: "#FFCA28", // 10,79:1
     accentFill: "#7C3AED",
     onAccentFill: "#FFFFFF",
+    accentStroke: "#6B7280", // 3,31:1 contra o fundo: filete dispensável
     iconDefault: "#94A3B8",
     cardBorder: "#6B7280",
   },
@@ -141,6 +144,7 @@ const grimorio: { light: Palette; dark: Palette } = {
     gold: "#8A6414", // 4,70:1 como texto
     accentFill: "#E8B45C", // 1,66:1 como texto → usar sempre com onAccentFill
     onAccentFill: "#2A1F18", // 8,50:1
+    accentStroke: "#4E3116", // gold sobre papel é 1,73:1: a banda só existe com filete de couro (7,01:1)
     iconDefault: "#684E3F",
     cardBorder: "#8A7365",
   },
@@ -163,20 +167,94 @@ const grimorio: { light: Palette; dark: Palette } = {
     gold: "#E8B45C",
     accentFill: "#E8B45C",
     onAccentFill: "#1C1410", // 9,61:1
+    accentStroke: "#8C7B6B", // 9,61:1 contra o fundo: filete dispensável
     iconDefault: "#B9A79A",
     cardBorder: "#8C7B6B",
+  },
+};
+
+// E — "Vinho de Mesa": identidade gerada pelo Figma Make a partir das âncoras
+// declaradas nos decks e exportada como PNG (docs/IDENTIDADE_VISUAL.md §11 e §12).
+// Background, surface, primary, accentFill, borders e hp foram medidos pixel a
+// pixel dos 7 artboards exportados. success, info, gold e error escuro foram
+// derivados por nós na primeira rodada e confirmados, valor por valor, pela
+// segunda rodada do design (§12).
+const vinho: { light: Palette; dark: Palette } = {
+  light: {
+    background: "#FAF9F5", // papel (55,7 % da ficha clara)
+    surface: "#F5F1EB", // creme dos cards (20,4 %)
+    primary: "#5A2A6E", // ação; papel 10,01:1
+    onPrimary: "#FAF9F5",
+    secondary: "#532654", // plum; nunca ao lado do bordô (1,00:1)
+    text: "#231A1A", // 16,15:1 sobre papel
+    textSecondary: "#6E5D59", // 5,91 papel / 5,53 surface
+    border: "#6E5D59", // 5,53:1 — a borda é o que separa os cards
+    inputBg: "#EFE6DD", // caixa elevada declarada no design; tinta 13,80:1
+    error: "#A0344A", // 6,05:1
+    success: "#566766", // verdigris dos gráficos do deck; 5,29:1 sobre surface
+    warning: "#8B3F3D", // terracota; 6,49:1
+    info: "#3A5A86", // derivado; 6,25:1
+    hp: "#A0344A", // 6,05:1
+    focus: "#5A2A6E",
+    gold: "#7A5A24", // derivado (latão); 5,63:1
+    accentFill: "#5B2829", // banda estrutural, igual nos dois modos
+    onAccentFill: "#FAF9F5", // 11,20:1
+    accentStroke: "#6E5D59", // banda já se separa do papel (10,01:1)
+    iconDefault: "#6E5D59",
+    cardBorder: "#6E5D59",
+  },
+  dark: {
+    background: "#292522", // charcoal (55,6 % da ficha escura)
+    surface: "#342F2B",
+    primary: "#9A9AF5", // periwinkle; tinta #231A1A = 6,74:1
+    onPrimary: "#231A1A",
+    secondary: "#C98C84", // terracota clara; 4,77:1 (no design é "aviso e borda")
+    text: "#FAF9F5", // 12,56:1 sobre surface
+    textSecondary: "#C98C84", // texto secundário medido nas magias/badges
+    border: "#C98C84", // 4,77:1 — borda real dos cards no escuro
+    inputBg: "#3B342F", // surface elevada
+    error: "#F0786C", // derivado; #E4675B é 4,03:1 sobre surface e não passa AA
+    success: "#7FB6A8", // derivado; 5,77:1
+    warning: "#C98C84",
+    info: "#9A9AF5",
+    hp: "#E4675B", // 4,62 sobre background, 4,03 sobre surface → barra/ícone
+    focus: "#9A9AF5",
+    gold: "#E8B45C", // derivado (latão sobre charcoal); 7,00:1
+    accentFill: "#5B2829", // banda bordô; texto papel 11,20:1
+    onAccentFill: "#FAF9F5",
+    accentStroke: "#C98C84", // 1,29:1 contra o fundo: filete declarado pelo design (§12)
+    iconDefault: "#C98C84",
+    cardBorder: "#C98C84",
   },
 };
 
 export const PALETTES: Record<PaletteId, { light: Palette; dark: Palette }> = {
   mesa,
   grimorio,
+  vinho,
 };
 
 export const PALETTE_LABELS: Record<PaletteId, string> = {
   mesa: "A — Roxo de Mesa",
   grimorio: "D — Grimório de Mesa",
+  vinho: "E — Vinho de Mesa",
 };
+
+// Pares estruturalmente invisíveis (≤ 1,6:1), medidos nos artboards exportados.
+// Componente nenhum deve colocar essas cores lado a lado sem um neutro entre elas
+// — docs/IDENTIDADE_VISUAL.md §11. O teste abaixo falha se alguém "corrigir" uma
+// cor e o par deixar de ser invisível, forçando a regra a ser revisada.
+export const INVISIBLE_PAIRS: ReadonlyArray<[string, string, string]> = [
+  ["#5B2829", "#532654", "bordô ↔ plum"],
+  ["#5B2829", "#5A2A6E", "bordô ↔ roxo de ação"],
+  ["#5B2829", "#292522", "banda bordô ↔ fundo escuro"],
+  ["#4A443E", "#292522", "filete do deck escuro ↔ fundo"],
+  ["#D9CFC9", "#FAF9F5", "filete do deck ↔ papel"],
+  ["#FAF9F5", "#F5F1EB", "papel ↔ creme"],
+  ["#292522", "#342F2B", "fundo escuro ↔ surface"],
+  ["#342F2B", "#3B342F", "surface ↔ elevada"],
+  ["#EFE6DD", "#F5F1EB", "caixa elevada ↔ creme"],
+];
 
 // Ritmo de 4/8 dp (observado no Pocket Bard e nas guidelines do catálogo UX).
 export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -195,7 +273,8 @@ export const MOTION = { press: 120, modal: 240, exit: 180 } as const;
 
 // "mesa" é o padrão até o operador aprovar uma direção.
 const requested = process.env.EXPO_PUBLIC_PHAROS_PALETTE;
-export const ACTIVE_PALETTE: PaletteId = requested === "grimorio" ? "grimorio" : "mesa";
+export const ACTIVE_PALETTE: PaletteId =
+  requested === "grimorio" || requested === "vinho" ? requested : "mesa";
 
 export function paletteFor(id: PaletteId): { light: Palette; dark: Palette } {
   const pair = PALETTES[id];

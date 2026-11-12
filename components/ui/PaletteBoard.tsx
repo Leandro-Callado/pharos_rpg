@@ -55,10 +55,39 @@ function Readout({ palette }: { palette: Palette }) {
 }
 
 export function PaletteBoard({ title, note, palette }: Props) {
+  // Regra do design (docs/IDENTIDADE_VISUAL.md §12): o filete existe só quando o
+  // preenchimento da banda não se separa do fundo sozinho.
+  const bandVsBackground = contrastRatio(palette.accentFill, palette.background);
+  const needsStroke = bandVsBackground < 3;
+
   return (
     <View style={[styles.board, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <View
+        style={[
+          styles.band,
+          {
+            backgroundColor: palette.accentFill,
+            borderBottomWidth: needsStroke ? 1 : 0,
+            borderBottomColor: palette.accentStroke,
+          },
+        ]}
+      >
+        <Text style={{ color: palette.onAccentFill, fontSize: TYPE.label, letterSpacing: 1 }}>
+          PHAROS RPG
+        </Text>
+        <Text style={{ color: palette.onAccentFill, fontSize: TYPE.h2, fontWeight: "700" }}>
+          {title}
+        </Text>
+        <Text style={{ color: palette.onAccentFill, fontSize: TYPE.label }}>
+          texto/banda {contrastRatio(palette.onAccentFill, palette.accentFill).toFixed(2)}:1
+          {" · "}
+          banda/fundo {bandVsBackground.toFixed(2)}:1
+          {" · "}
+          {needsStroke ? "filete obrigatório" : "filete dispensável"}
+        </Text>
+      </View>
+
       <View style={styles.boardHead}>
-        <Text style={{ color: palette.text, fontSize: TYPE.h2, fontWeight: "700" }}>{title}</Text>
         <Text style={{ color: palette.textSecondary, fontSize: TYPE.body }}>{note}</Text>
       </View>
 
@@ -115,6 +144,12 @@ export function PaletteBoard({ title, note, palette }: Props) {
 
 const styles = StyleSheet.create({
   board: { borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACE.lg },
+  band: {
+    padding: SPACE.md,
+    borderRadius: RADIUS.md,
+    borderBottomWidth: 1,
+    marginBottom: SPACE.md,
+  },
   boardHead: { marginBottom: SPACE.md },
   panel: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm, marginTop: SPACE.md },

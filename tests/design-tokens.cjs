@@ -12,6 +12,7 @@ const TOKEN_FILE = 'constants/design-tokens.ts';
 // A fatia 1 elimina os hex de theme.ts; o teto serve para impedir que
 // componentes novos vuelvan a hardcoded cores.
 const HEX_BUDGET = 407;
+const WHITE_ON_PRIMARY_BASELINE = 28;
 
 function tokenModule() {
   const source = fs.readFileSync(TOKEN_FILE, 'utf8');
@@ -52,10 +53,10 @@ test('cor inválida é rejeitada com o valor problemático na mensagem', () => {
   assert.throws(() => contrastRatio('rgb(1,2,3)', '#FFF'), /cor inválida/i);
 });
 
-test('as duas paletas têm exatamente as mesmas chaves', () => {
+test('todas as paletas têm exatamente as mesmas chaves', () => {
   const { PALETTES } = tokenModule();
   const ids = Object.keys(PALETTES);
-  assert.deepEqual(ids, ['mesa', 'grimorio']);
+  assert.deepEqual(ids, ['mesa', 'grimorio', 'vinho']);
   const keys = Object.keys(PALETTES.mesa.light);
   for (const id of ids) {
     for (const variant of ['light', 'dark']) {
@@ -73,7 +74,7 @@ test('todo token de texto atinge AA sobre o fundo e a surface', () => {
   for (const [id, pair] of Object.entries(PALETTES)) {
     for (const variant of ['light', 'dark']) {
       const colors = pair[variant];
-      const readable = ['text', 'textSecondary', 'error', 'success', 'warning', 'info'];
+      const readable = ['text', 'textSecondary', 'error', 'success', 'warning', 'info', 'secondary'];
       for (const token of readable) {
         const surface = colors.surface;
         const ratio = contrastRatio(colors[token], surface);
@@ -94,7 +95,7 @@ test('todo token de texto atinge AA sobre o fundo e a surface', () => {
   }
 });
 
-test('bordas e fills de destaque atendem o mínimo de 3:1 para não-texto', () => {
+test('bordas, foco e campos atendem o mínimo para não-texto e texto', () => {
   const { PALETTES, contrastRatio } = tokenModule();
   for (const [id, pair] of Object.entries(PALETTES)) {
     for (const variant of ['light', 'dark']) {
@@ -110,6 +111,14 @@ test('bordas e fills de destaque atendem o mínimo de 3:1 para não-texto', () =
       assert.ok(
         contrastRatio(colors.hp, colors.surface) >= 3,
         `${id}/${variant} hp sobre surface`
+      );
+      assert.ok(
+        contrastRatio(colors.focus, colors.surface) >= 3,
+        `${id}/${variant} foco sobre surface (${contrastRatio(colors.focus, colors.surface).toFixed(2)})`
+      );
+      assert.ok(
+        contrastRatio(colors.text, colors.inputBg) >= 4.5,
+        `${id}/${variant} texto dentro do campo (${contrastRatio(colors.text, colors.inputBg).toFixed(2)})`
       );
     }
   }
@@ -131,9 +140,169 @@ test('nenhuma cor hardcoded nova entra na UI', () => {
   );
 });
 
+// Dívida medida em 2026-11-12: componentes que usam `colors.primary` como fundo
+// e texto branco literal. Funciona com o roxo atual (7,22:1), mas E usa periwinkle
+// #9A9AF5 no modo escuro, onde branco é 2,53:1. Cada fatia deve reduzir esse
+// número; ele nunca pode subir.
+function whiteOnPrimaryCount() {
+  let total = 0;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8');
+      for (const match of source.matchAll(/backgroundColor:\s*colors\.primary/g)) {
+        const window = source.slice(Math.max(0, match.index - 400), match.index + 400);
+        if (/color:\s*["']#[fF]{3,6}["']/.test(window)) total += 1;
+      }
+    }
+  }
+  return total;
+}
+
+test('o texto branco hardcoded sobre primary não aumenta', () => {
+  const count = whiteOnPrimaryCount();
+  assert.ok(
+    count <= WHITE_ON_PRIMARY_BASELINE,
+    `${count} blocos usam texto branco literal sobre primary (baseline ${WHITE_ON_PRIMARY_BASELINE}); trocar por colors.onPrimary`
+  );
+});
+
 test('o contexto expõe o seletor de paleta sem duplicar valores', () => {
   const context = fs.readFileSync('context/ThemeContext.tsx', 'utf8');
   assert.match(context, /paletteFor\(palette\)/, 'ThemeContext não deriva do seletor de paleta');
   assert.match(context, /setPalette/, 'ThemeContext não expõe setPalette');
   assert.doesNotMatch(context, /#[0-9A-Fa-f]{3,6}/, 'ThemeContext declara cores literais');
+});
+
+// Âncoras confirmadas pixel a pixel dos 7 artboards exportados do Figma Make
+// (docs/IDENTIDADE_VISUAL.md §11). Se um token divergir de um valor medido no
+// design, este teste falha — é a trava entre "o design" e "o código".
+const FIGMA_ANCHORS = [
+  ['light', 'background', '#FAF9F5'],
+  ['light', 'surface', '#F5F1EB'],
+  ['light', 'primary', '#5A2A6E'],
+  ['light', 'warning', '#8B3F3D'],
+  ['light', 'hp', '#A0344A'],
+  ['light', 'accentFill', '#5B2829'],
+  ['light', 'border', '#6E5D59'],
+  ['light', 'success', '#566766'],
+  ['light', 'info', '#3A5A86'],
+  ['light', 'gold', '#7A5A24'],
+  ['light', 'error', '#A0344A'],
+  ['dark', 'background', '#292522'],
+  ['dark', 'surface', '#342F2B'],
+  ['dark', 'primary', '#9A9AF5'],
+  ['dark', 'warning', '#C98C84'],
+  ['dark', 'accentFill', '#5B2829'],
+  ['dark', 'accentStroke', '#C98C84'],
+  ['dark', 'cardBorder', '#C98C84'],
+  ['dark', 'success', '#7FB6A8'],
+  ['dark', 'info', '#9A9AF5'],
+  ['dark', 'gold', '#E8B45C'],
+  ['dark', 'error', '#F0786C'],
+];
+
+test('E — Vinho de Mesa usa exatamente as âncoras medidas do design', () => {
+  const { PALETTES } = tokenModule();
+  for (const [variant, token, value] of FIGMA_ANCHORS) {
+    assert.equal(
+      PALETTES.vinho[variant][token],
+      value,
+      `${variant}.${token} deveria ser ${value} (medido no design), veio ${PALETTES.vinho[variant][token]}`
+    );
+  }
+});
+
+test('os contrastes rotulados nos palette boards são reais', () => {
+  const { contrastRatio } = tokenModule();
+  const close = (actual, expected) => Math.abs(actual - expected) < 0.02;
+  const labeled = [
+    ['#5B2829', '#FAF9F5', 11.20, 'banda bordô / papel'],
+    ['#532654', '#FAF9F5', 11.24, 'plum / papel'],
+    ['#5A2A6E', '#FAF9F5', 10.01, 'roxo de ação / papel'],
+    ['#9A9AF5', '#342F2B', 5.24, 'periwinkle / surface escura'],
+    ['#8B3F3D', '#FAF9F5', 6.93, 'terracota / papel'],
+    ['#C98C84', '#342F2B', 4.77, 'terracota clara / surface escura'],
+    ['#A0344A', '#F5F1EB', 6.05, 'HP / creme'],
+    ['#E4675B', '#292522', 4.62, 'HP escuro / charcoal'],
+    ['#231A1A', '#FAF9F5', 16.15, 'tinta / papel'],
+    ['#312624', '#F5F1EB', 13.02, 'corpo / creme'],
+    ['#6E5D59', '#EFE6DD', 5.05, 'muted / caixa elevada'],
+    ['#EFE6DD', '#231A1A', 13.80, 'caixa elevada / tinta'],
+    ['#292522', '#FAF9F5', 14.42, 'charcoal / papel'],
+    ['#342F2B', '#FAF9F5', 12.56, 'surface / papel'],
+    ['#3B342F', '#FAF9F5', 11.60, 'elevada / papel'],
+    ['#566766', '#F5F1EB', 5.29, 'success claro / surface'],
+    ['#3A5A86', '#F5F1EB', 6.25, 'info claro / surface'],
+    ['#7A5A24', '#F5F1EB', 5.63, 'gold claro / surface'],
+    ['#A0344A', '#F5F1EB', 6.05, 'error claro / surface'],
+    ['#7FB6A8', '#342F2B', 5.77, 'success escuro / surface'],
+    ['#9A9AF5', '#342F2B', 5.24, 'info escuro / surface'],
+    ['#E8B45C', '#342F2B', 7.00, 'gold escuro / surface'],
+    ['#F0786C', '#342F2B', 4.79, 'error escuro / surface'],
+    ['#5A2A6E', '#E2DAE1', 7.71, 'chip claro: texto / fill'],
+    ['#FAF9F5', '#433F49', 9.74, 'chip escuro: texto / fill'],
+    ['#C98C84', '#5B2829', 4.25, 'filete da banda / banda'],
+    ['#231A1A', '#9A9AF5', 6.74, 'onPrimary escuro / primary'],
+  ];
+  for (const [fg, bg, expected, label] of labeled) {
+    assert.ok(
+      close(contrastRatio(fg, bg), expected),
+      `${label}: design rotula ${expected}:1, fórmula dá ${contrastRatio(fg, bg).toFixed(2)}:1`
+    );
+  }
+});
+
+test('pares invisíveis continuam proibidos e documentados', () => {
+  const { INVISIBLE_PAIRS, contrastRatio } = tokenModule();
+  assert.ok(INVISIBLE_PAIRS.length >= 5, 'a lista de pares proibidos encolheu');
+  for (const [first, second, label] of INVISIBLE_PAIRS) {
+    const ratio = contrastRatio(first, second);
+    assert.ok(
+      ratio < 1.6,
+      `${label} (${first}/${second}) calcula ${ratio.toFixed(2)}:1 — se não é mais invisível, a regra deve ser revisada`
+    );
+  }
+});
+
+test('banda estrutural sem contraste contra o fundo sempre ganha filete', () => {
+  // #5B2829 sobre #292522 é 1,29:1: o preenchimento da banda é invisível contra
+  // o fundo. O design só funciona porque há uma borda entre eles — e essa
+  // exigência vale para qualquer paleta, não só para E.
+  const { PALETTES, contrastRatio } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      if (contrastRatio(colors.accentFill, colors.background) >= 3) continue;
+      assert.ok(
+        contrastRatio(colors.accentStroke, colors.accentFill) >= 3,
+        `${id}/${variant}: banda ${colors.accentFill} é ${contrastRatio(colors.accentFill, colors.background).toFixed(2)}:1 contra o fundo e o filete ${colors.accentStroke} dá ${contrastRatio(colors.accentStroke, colors.accentFill).toFixed(2)}:1`
+      );
+    }
+  }
+});
+
+// `colors.primary + "15"` aparece 13 vezes como fundo de chips e badges. Quando o
+// texto do chip também usa `primary`, o contraste cai — em E escuro dá 4,06:1.
+// Regra: tint de primary recebe `text`, nunca `primary`.
+function tintOf(hex, background, alpha) {
+  const channel = (value, index) => parseInt(value.slice(index, index + 2), 16);
+  const mix = (index) =>
+    Math.round(channel(hex, index) * alpha + channel(background, index) * (1 - alpha));
+  return '#' + [1, 3, 5].map((i) => mix(i).toString(16).padStart(2, '0')).join('');
+}
+
+test('tints de primary são legíveis quando usam text (e não primary)', () => {
+  const { PALETTES, contrastRatio } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const tint = tintOf(colors.primary, colors.surface, 0.2);
+      assert.ok(
+        contrastRatio(colors.text, tint) >= 4.5,
+        `${id}/${variant}: text sobre tint de primary (${tint}) = ${contrastRatio(colors.text, tint).toFixed(2)}:1`
+      );
+    }
+  }
 });

@@ -318,6 +318,13 @@ Regras de estado e estrutura (de 7.2 e do catálogo UX):
 4. Pendência: o arquivo Figma Make ainda não foi incorporado — precisa chegar como
    Design, screenshots ou PDF/PNG (§7.4).
 
+**Registro da mesma data — validação visual concluída.** O operador conferiu
+A × D × E em `/theme-preview`, claro e escuro. **E — "Vinho de Mesa" é a direção
+aprovada.** Ela ainda não vira o `default` do código: `mesa` segue ativa até a fatia
+dos chips, porque ligar E agora deixaria 28 blocos de texto branco literal sobre
+`colors.primary` a 2,53:1 no modo escuro. Aprovação da identidade ≠ aprovação de
+todas as telas.
+
 ---
 
 ## 10. Fatia 1 implementada: camada de tokens + seletor A × D
@@ -372,8 +379,225 @@ texto ≥ 4,5:1 sobre surface e background, `onPrimary` ≥ 4,5:1 sobre `primary
 - `hp` de D escuro (`#C0493A`) é 3,25:1: barra e ícone; texto usa `error`
   (`#E4675B`, 4,89:1).
 
-## 11. Próxima fatia (fichas do jogador)
+## 11. Direção E — "Vinho de Mesa" (Figma Make), validada por medida (2026-11-12)
 
-Proposta, ainda sem código: substituir os hex de `components/rpg/NpcCard.tsx`,
-`SkillCard.tsx`, `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx`
-por tokens, mantendo o teste de orçamento descendente (407 → ~330) a cada fatia.
+O operador pediu que a identidade viesse do Figma Make, com roxo e vinho dos decks
+como âncoras. O arquivo Make não é legível pelo MCP (`"This tool is not supported for
+Make files"`) e `create_new_file` falhou por seat **View** na conta. Então o design
+foi exportado como PNG e analisado pixel a pixel — nada foi inferido de rótulos.
+
+### 11.1 Como foi medido
+
+7 artboards exportados (`Palette board · Claro/Escuro`, `Kit de componentes`,
+`Ficha de personagem · Claro/Escuro`, `HUD de combate · Claro/Escuro`), lidos com PIL:
+contagem exata de cores por artboard, runs horizontais/verticais para descobrir
+bordas reais, e transições de pixel para identificar o colorido de cada texto.
+
+Distribuição da ficha clara: papel `#FAF9F5` 55,7 %, creme `#F5F1EB` 20,4 %,
+banda bordô `#5B2829` 13,1 %, roxo de ação `#5A2A6E` 3,2 %, muted `#6E5D59` 2,5 %,
+HP `#A0344A` 0,8 %, tinta `#231A1A` 0,6 %. A ficha escura é o espelho: charcoal
+`#292522` 55,6 %, surface `#342F2B` 20,4 %, mesma banda bordô 13,1 %, periwinkle
+`#9A9AF5` 3,2 %, terracota clara `#C98C84` 2,6 %, HP `#E4675B` 0,8 %.
+
+Ou seja: **a proporção é idêntica nos dois modos** — só o papel troca. Isso confirma
+que a hierarquia do design é estrutural, não decorativa.
+
+### 11.2 Contrastes do design, recalculados de zero
+
+Os 17 rótulos dos palette boards (15 pares distintos) conferem com a fórmula WCAG
+(delta < 0,02). Nenhum número do Figma estava inventado:
+
+| Par rotulado | Razão | Verdict |
+|---|---|---|
+| tinta `#231A1A` / papel `#FAF9F5` | 16,15 | AAA |
+| bordô `#5B2829` / papel | 11,20 | AAA |
+| plum `#532654` / papel | 11,24 | AAA |
+| charcoal `#292522` / papel | 14,42 | AAA |
+| surface `#342F2B` / papel | 12,56 | AAA |
+| elevada `#3B342F` / papel | 11,60 | AAA |
+| corpo `#312624` / creme | 13,02 | AAA |
+| caixa `#EFE6DD` / tinta | 13,80 | AAA |
+| roxo `#5A2A6E` / papel | 10,01 | AAA |
+| terracota `#8B3F3D` / papel | 6,93 | AA |
+| muted `#6E5D59` / caixa | 5,05 | AA |
+| periwinkle `#9A9AF5` / surface | 5,24 | AA |
+| terracota clara `#C98C84` / surface | 4,77 | AA |
+| HP `#A0344A` / creme | 6,05 | AA |
+| HP `#E4675B` / charcoal | 4,62 | AA |
+
+### 11.3 O que a medição acrescentou (e o design não dizia)
+
+1. **A separação de surfaces vem da borda, não do preenchimento.** Papel vs creme
+   = 1,07:1; charcoal vs surface = 1,15:1; surface vs elevada = 1,08:1. O run
+   de pixels mostra que os cards são delimitados por 1 px de `#6E5D59` (claro) e
+   `#C98C84` (escuro) — 5,53:1 e 4,77:1. Sem essa borda, o card desaparece.
+2. **A banda bordô no modo escuro é invisível contra o fundo** (1,29:1). O design
+   só funciona porque a banda carrega texto papel (11,20:1) e a borda terracota
+   separa. Regra embutida em `INVISIBLE_PAIRS`.
+3. **`#E4675B` não serve como texto de erro no escuro**: 4,03:1 sobre `#342F2B`.
+   Continua válido para barra de HP e ícone. O token `error` escuro foi definido
+   como `#F0786C` (4,79:1), derivado e marcado como tal.
+4. **`#4A443E` e `#D9CFC9`, filetes dos decks, não entraram**: 1,58:1 e 1,45:1.
+   O design substituiu corretamente por `#6E5D59` / `#C98C84`.
+5. **Sem `success`, `info` ou `gold` no design.** O kit de componentes usa
+   terracota para aviso e neutro para "pronto"; não existe verde, azul ou ouro.
+   Esses três tokens foram derivados (medidos, não chutados): `#566766` e `#A89B94`
+   vêm dos decks; `#3A5A86`, `#7A5A24`, `#7FB6A8`, `#E8B45C` são derivados para
+   cumprir AA sobre surface. **A segunda rodada do Figma (§12) passou a declarar
+   esses mesmos valores** — deixaram de ser hipótese nossa.
+
+### 11.4 Estado em código
+
+`constants/design-tokens.ts` ganhou a paleta `vinho` (E) ao lado de `mesa` (A) e
+`grimorio` (D). **A direção E está aprovada** (§9), mas o `default` do código
+continua sendo A até a fatia dos chips; E é selecionável em `/theme-preview` ou por
+`EXPO_PUBLIC_PHAROS_PALETTE=vinho`.
+
+Travas novas em `tests/design-tokens.cjs` (14 testes no arquivo, todos passando):
+- âncoras de E iguais aos valores medidos nos artboards;
+- os 15 contrastes rotulados nos boards conferem;
+- `INVISIBLE_PAIRS` continua abaixo de 1,6:1 (se alguém "corrigir" uma cor, a
+  regra precisa ser revisada);
+- a banda bordô escura só existe acompanhada de filete ≥ 3:1;
+- `focus` e `inputBg` entram no gate de contraste;
+- **tint de `primary`**: `colors.primary + "15"` aparece 13 vezes como fundo de
+  chip. Em E escuro, texto da mesma cor sobre esse tint dá 4,06:1. O teste exige
+  que `text` sobre o tint de 20 % seja ≥ 4,5:1 — a regra é usar `text`, não
+  `primary`, dentro de tints;
+- **baseline de dívida**: 28 blocos usam `colors.primary` como fundo com texto
+  branco literal. Funciona com o roxo atual (7,22:1), mas E usa periwinkle `#9A9AF5`
+  no escuro, onde branco é 2,53:1. Cada fatia tem que reduzir esse número.
+
+**Validado:** 132 testes, lint 0, `tsc --noEmit` 0, `expo export --platform web` OK.
+**Não validado:** renderização nativa — E ainda precisa ser vista em
+emulador/dispositivo antes de aprovação.
+
+---
+
+## 12. Revalidação — segunda rodada do Figma (2026-11-12)
+
+O operador exportou de novo o design em `C:\Users\Usuario\Downloads\Pharos Identidade\`
+(mesmos 7 artboards). Medimos tudo outra vez, pixel a pixel, e cruzamos cada número
+que o design rotula com a fórmula WCAG calculada por nós.
+
+### 12.1 Nenhuma âncora mudou
+
+A ficha clara é byte a byte a mesma distribuição da rodada anterior: papel 55,67 %,
+creme 20,36 %, banda bordô 13,11 %, roxo 3,17 %, muted 2,51 %, HP 0,81 %. Na ficha
+escura, a única diferença é contável e explica-se sozinha: `#5B2829` perde 390 px e
+`#C98C84` ganha exatamente 390 px — o filete de 1 px da banda (390 px = largura do
+artboard) substituiu pixels da banda. As âncoras de §11 continuam válidas, e o
+palette board agora declara as cores que antes eram derivadas por nós.
+
+### 12.2 Os 41 números do design conferem, sem exceção
+
+Todos os rótulos das duas boards e do kit foram recalculados; delta 0,00 em todos:
+
+| Rótulo do design | Par | Rotulado | Medido |
+|---|---|---|---|
+| Estrutura · cabeçalho | `#5B2829` / `#FAF9F5` | 11,20 | 11,20 |
+| Estrutura secundária | `#532654` / `#FAF9F5` | 11,24 | 11,24 |
+| Ação · modo claro | `#5A2A6E` / `#FAF9F5` | 10,01 | 10,01 |
+| Ação e foco · escuro | `#9A9AF5` / `#342F2B` | 5,24 | 5,24 |
+| Aviso · modo claro | `#8B3F3D` / `#FAF9F5` | 6,93 | 6,93 |
+| Aviso e borda · escuro | `#C98C84` / `#342F2B` | 4,77 | 4,77 |
+| HP · modo claro | `#A0344A` / `#F5F1EB` | 6,05 | 6,05 |
+| HP · modo escuro | `#E4675B` / `#292522` | 4,62 | 4,62 |
+| Papel · background | `#FAF9F5` / `#231A1A` | 16,15 | 16,15 |
+| Creme · surface | `#F5F1EB` / `#312624` | 13,02 | 13,02 |
+| Tinta de caixa · elevada | `#EFE6DD` / `#231A1A` | 13,80 | 13,80 |
+| Tinta · títulos | `#231A1A` / `#FAF9F5` | 16,15 | 16,15 |
+| Tinta · corpo | `#312624` / `#F5F1EB` | 13,02 | 13,02 |
+| Muted · modo claro | `#6E5D59` / `#EFE6DD` | 5,05 | 5,05 |
+| Background · escuro | `#292522` / `#FAF9F5` | 14,42 | 14,42 |
+| Surface · escuro | `#342F2B` / `#FAF9F5` | 12,56 | 12,56 |
+| Elevada · escuro | `#3B342F` / `#FAF9F5` | 11,60 | 11,60 |
+| success claro | `#566766` / `#F5F1EB` | 5,29 | 5,29 |
+| info claro | `#3A5A86` / `#F5F1EB` | 6,25 | 6,25 |
+| gold claro | `#7A5A24` / `#F5F1EB` | 5,63 | 5,63 |
+| error claro | `#A0344A` / `#F5F1EB` | 6,05 | 6,05 |
+| success escuro | `#7FB6A8` / `#342F2B` | 5,77 | 5,77 |
+| info escuro | `#9A9AF5` / `#342F2B` | 5,24 | 5,24 |
+| gold escuro | `#E8B45C` / `#342F2B` | 7,00 | 7,00 |
+| error escuro | `#F0786C` / `#342F2B` | 4,79 | 4,79 |
+| chip claro texto/fill | `#5A2A6E` / `#E2DAE1` | 7,71 | 7,71 |
+| chip claro borda/surface | `#5A2A6E` / `#F5F1EB` | 9,37 | 9,37 |
+| chip escuro texto/fill | `#FAF9F5` / `#433F49` | 9,74 | 9,74 |
+| chip escuro borda/fill | `#9A9AF5` / `#433F49` | 4,06 | 4,06 |
+| chip escuro borda/surface | `#9A9AF5` / `#342F2B` | 5,24 | 5,24 |
+| filete da banda / banda | `#C98C84` / `#5B2829` | 4,25 | 4,25 |
+| filete da banda / bg escuro | `#C98C84` / `#292522` | 5,48 | 5,48 |
+| filete da banda / surface | `#C98C84` / `#342F2B` | 4,77 | 4,77 |
+| onPrimary claro | `#FAF9F5` / `#5A2A6E` | 10,01 | 10,01 |
+| onPrimary escuro | `#231A1A` / `#9A9AF5` | 6,74 | 6,74 |
+| papel/creme | `#FAF9F5` / `#F5F1EB` | 1,07 | 1,07 |
+| charcoal/surface | `#292522` / `#342F2B` | 1,15 | 1,15 |
+| surface/elevada | `#342F2B` / `#3B342F` | 1,08 | 1,08 |
+
+Consequência: os tokens que havíamos derivado (`success`, `info`, `gold`, `error`
+escuro) deixam de ser hipótese nossa. São agora declarados pelo design, com os
+mesmos valores.
+
+### 12.3 As três regras novas que o design trouxe
+
+**a) Chip selecionado, sem alpha.** O kit especifica o preenchimento explícito:
+claro `fill #E2DAE1 · texto #5A2A6E · borda 1 px #5A2A6E`; escuro
+`fill #433F49 · texto #FAF9F5 · borda 1 px #9A9AF5`, e escreve "Não usar primary
+com 15 % em runtime". Medimos os dois chips no artboard: 5.593 px cada, opacos,
+com o texto exatamente nas cores declaradas. O `#433F49` escuro é, coincidência
+útil, o blend de `primary` a 15 % sobre `surface` calculado por nós — o design só
+pediu que fosse travado como hex fixo.
+
+**b) O filete da banda é obrigatório só no escuro.** Na ficha clara, a banda
+termina e começa o papel direto (sem borda). Na ficha escura, entre `#5B2829` e
+`#292522` existe 1 px de `#C98C84` (y=115). No HUD escuro, o header interno da
+tabela repete o padrão: banda até y=574, filete `#C98C84` em y=575, surface
+`#342F2B` em y=576. Sem esse filete a banda é 1,29:1 e desaparece.
+
+**c) Estrutura declarada coincide com os tokens que já existiam.** O kit escreve
+"Ritmo 4/8 px · raios 4/8/12 px · modal raio 12 px", "primário alvo Android 48 px",
+"secundário alvo iOS 44 px", "escala 28/22/18/15/12, números 14". `SPACE`,
+`RADIUS`, `TYPE` e `TOUCH` em `constants/design-tokens.ts` já são esses valores,
+exatos.
+
+### 12.4 O que ainda está em conflito
+
+1. **"Rótulo/valor de HP sobre surface: `#231A1A`"** só vale no modo claro. Sobre
+   `#342F2B` essa tinta é 1,15:1. Nas artboards escuras, o valor de HP é de fato
+   `#FAF9F5`. Falta ao design dizer "no claro".
+2. **Tipografia.** O kit pede serif para narrativa (`ui-serif, Georgia, serif`),
+   sans do sistema para labels e monoespaçado para números tabulares. React Native
+   0.81 não resolve `Georgia` em Android; `monospace` funciona no Android e exige
+   escolha explícita no iOS. Sem `expo-font` + fonte versionada, a parte serif
+   não é implementável — e isso depende da decisão do operador sobre fontes.
+3. **40 sites violam a regra "sem transparência".** Tints do tipo
+   `colors.primary + "15"` (13), `colors.error + "20"` (9),
+   `colors.border + "40/50"` (12) e afins ainda existem na UI. Nenhum deles vem do
+   design; são herança do tema antigo.
+4. **A generalização da regra do filete expôs um defeito em D.** Ao transformar o
+   teste em "toda banda cujo fill não se separa do fundo precisa de filete ≥ 3:1",
+   `grimorio/light` falhou: `#E8B45C` contra `#FFF3E6` é 1,73:1 e o filete
+   `#8A7365` dá só 2,35:1. Entrou `accentStroke` na interface (filete explícito por
+   paleta) e D passou a usar `#4E3116`, couro, 7,01:1. E escuro usa exatamente
+   `#C98C84`, como o design declara.
+
+**Validado nesta rodada:** 41/41 contrastes do design conferem; âncoras de E
+continuam iguais às medidas; as cores novas (chips) foram localizadas e medidas.
+**Pendente:** aprovação visual do operador e decisão sobre fontes.
+
+---
+
+## 13. Próxima fatia (fichas do jogador)
+
+Proposta, ainda sem código:
+
+1. **Tokens de chip** — `chipFill`, `chipText`, `chipBorder` como hex fixo (sem
+   alpha) por paleta. Para E, valores do design: claro `#E2DAE1` / `#5A2A6E` /
+   `#5A2A6E`; escuro `#433F49` / `#FAF9F5` / `#9A9AF5`. Para A e D, derivados pela
+   mesma fórmula e travados pelo teste de contraste.
+2. **Fim do alpha** — os 40 usos de `colors.x + "NN"` acima.
+3. **Substituir os hex** de `components/rpg/NpcCard.tsx`, `SkillCard.tsx`,
+   `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx` por tokens,
+   baixando o orçamento (407 → ~330) a cada fatia.
+4. **Os 28 blocos** de branco literal sobre `colors.primary` passam a
+   `colors.onPrimary` — sem isso E não fica legível no escuro.

@@ -1,7 +1,7 @@
 // app/theme-preview.tsx
 //
-// Tela de comparação A × D. Não é parte do fluxo de jogo: existe só para o
-// operador ver as duas paletas candidatas no dispositivo (ou na web) antes de
+// Tela de comparação A × D × E. Não é parte do fluxo de jogo: existe só para o
+// operador ver as paletas candidatas no dispositivo (ou na web) antes de
 // aprovar uma direção. Remove-se quando a decisão de docs/IDENTIDADE_VISUAL.md
 // §9 for tomada.
 import React from "react";
@@ -19,7 +19,7 @@ import {
 import { PaletteBoard } from "@/components/ui/PaletteBoard";
 import { useTheme } from "@/context/ThemeContext";
 
-const PALETTE_IDS: PaletteId[] = ["mesa", "grimorio"];
+const PALETTE_IDS: PaletteId[] = ["mesa", "grimorio", "vinho"];
 
 function PaletteSwitch({
   active,
@@ -84,7 +84,9 @@ export default function ThemePreviewScreen() {
           note={
             id === "grimorio"
               ? "Parchment e couro, derivada do Pocket Bard. Ouro é preenchimento, nunca texto."
-              : "Evolução do roxo atual, com divisores corrigidos para 3:1."
+              : id === "vinho"
+                ? "Âncoras medidas dos artboards do Figma Make. Bordô estrutural, roxo/periwinkle para ação."
+                : "Evolução do roxo atual, com divisores corrigidos para 3:1."
           }
           palette={PALETTES[id][isDark ? "dark" : "light"]}
         />
