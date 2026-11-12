@@ -140,7 +140,15 @@ export const SkillCard = ({
             onPress={handleUseSkill}
             disabled={!hasEnoughFocus}
           >
-            <Text style={styles.useButtonText}>{getButtonText()}</Text>
+            <Text
+              style={[
+                styles.useButtonText,
+                (!hasEnoughFocus || !isActionAvailable) &&
+                  styles.useButtonTextDisabled,
+              ]}
+            >
+              {getButtonText()}
+            </Text>
           </TouchableOpacity>
         </View>
       )}
@@ -204,13 +212,20 @@ const getStyles = (colors: any) =>
       alignItems: "center",
     },
     useButtonDisabled: {
-      backgroundColor: colors.border,
+      // Botão desabilitado: o fill neutro é o do campo, e o texto volta à tinta,
+      // porque onPrimary foi calculado para primary, não para border.
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
     },
     useButtonText: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
       fontSize: 14,
       textTransform: "uppercase",
+    },
+    useButtonTextDisabled: {
+      color: colors.text,
     },
     skillRow: {
       flexDirection: "row",

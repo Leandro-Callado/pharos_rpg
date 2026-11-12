@@ -1716,7 +1716,7 @@ const getStyles = (colors: any) =>
       fontSize: 12,
     },
     chipTextActive: {
-      color: "#fff",
+      color: colors.onPrimary,
       fontWeight: "bold",
     },
     imageContainer: {

@@ -363,15 +363,7 @@ const getStyles = (colors: any) =>
       paddingTop: 8,
     },
     description: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
-    useButton: {
-      marginTop: 12,
-      backgroundColor: colors.primary,
-      paddingVertical: 10,
-      borderRadius: 6,
-      alignItems: "center",
-    },
-    useButtonDisabled: { backgroundColor: colors.border },
-    useButtonText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+    // O botão da habilidade é renderizado por SkillCard; não há useButton aqui.
     // Info Row
     infoRow: {
       flexDirection: "row",

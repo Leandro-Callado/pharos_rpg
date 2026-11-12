@@ -705,7 +705,7 @@ const getStyles = (colors: any) =>
       backgroundColor: colors.primary,
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
-    saveText: { color: "#fff", fontWeight: "bold" },
+    saveText: { color: colors.onPrimary, fontWeight: "bold" },
     typeSelector: { flexDirection: "row", gap: 8, marginBottom: 20 },
     typeChip: {
       paddingHorizontal: 12,
@@ -720,7 +720,7 @@ const getStyles = (colors: any) =>
       borderColor: colors.primary,
     },
     typeText: { fontSize: 12, color: colors.textSecondary },
-    typeTextActive: { color: "#fff", fontWeight: "bold" },
+    typeTextActive: { color: colors.onPrimary, fontWeight: "bold" },
     itemDesc: {
       textAlign: "center",
       marginBottom: 20,

@@ -370,7 +370,7 @@ const getStyles = (colors: any) =>
       color: colors.textSecondary,
       fontWeight: "500",
     },
-    classChipTextActive: { color: "#fff", fontWeight: "bold" },
+    classChipTextActive: { color: colors.onPrimary, fontWeight: "bold" },
     classChipTextDisabled: {
       textDecorationLine: "line-through",
       color: colors.error,
@@ -391,7 +391,7 @@ const getStyles = (colors: any) =>
     },
     chipActive: { backgroundColor: colors.primary },
     chipText: { color: colors.textSecondary, fontWeight: "500" },
-    chipTextActive: { color: "#fff" },
+    chipTextActive: { color: colors.onPrimary },
     helperText: {
       fontSize: 12,
       color: colors.textSecondary,

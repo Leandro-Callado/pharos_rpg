@@ -222,7 +222,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
       gap: 4,
     },
-    addBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+    addBtnText: { color: colors.onPrimary, fontWeight: "bold", fontSize: 14 },
     // List
     listContent: { paddingBottom: 20, paddingHorizontal: 16 }, // Adicionado padding horizontal na lista
     sectionHeader: {

@@ -11,8 +11,14 @@ const TOKEN_FILE = 'constants/design-tokens.ts';
 // components/, constants/, context/, utils/, sendo 34 dentro de theme.ts.
 // A fatia 1 elimina os hex de theme.ts; o teto serve para impedir que
 // componentes novos vuelvan a hardcoded cores.
-const HEX_BUDGET = 407;
-const WHITE_ON_PRIMARY_BASELINE = 28;
+// Base medida antes da camada de tokens: 441 literais de cor em app/, components/,
+// constants/, context/, utils/. A fatia 1 eliminou os hex de theme.ts; cada fatia
+// seguinte baixa o teto. 371 medido em 2026-11-12, depois de trocar 28 blancos por
+// colors.onPrimary e de tokenizar o action tracker do mestre.
+const HEX_BUDGET = 371;
+// Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
+const WHITE_ON_PRIMARY_BASELINE = 0;
+const ALPHA_TINT_BASELINE = 41;
 
 function tokenModule() {
   const source = fs.readFileSync(TOKEN_FILE, 'utf8');
@@ -140,10 +146,10 @@ test('nenhuma cor hardcoded nova entra na UI', () => {
   );
 });
 
-// Dívida medida em 2026-11-12: componentes que usam `colors.primary` como fundo
-// e texto branco literal. Funciona com o roxo atual (7,22:1), mas E usa periwinkle
-// #9A9AF5 no modo escuro, onde branco é 2,53:1. Cada fatia deve reduzir esse
-// número; ele nunca pode subir.
+// Dívida liquidada em 2026-11-12: eram 28 componentes que usavam `colors.primary`
+// como fundo e texto branco literal. Funciona com o roxo atual (7,22:1), mas E usa
+// periwinkle #9A9AF5 no modo escuro, onde branco é 2,53:1. A regra agora é absoluta:
+// texto sobre primary usa `colors.onPrimary`, nunca um hex.
 function whiteOnPrimaryCount() {
   let total = 0;
   for (const dir of UI_SOURCES) {
@@ -160,11 +166,82 @@ function whiteOnPrimaryCount() {
   return total;
 }
 
-test('o texto branco hardcoded sobre primary não aumenta', () => {
+test('nenhum texto sobre primary usa branco literal', () => {
   const count = whiteOnPrimaryCount();
+  assert.equal(
+    count,
+    WHITE_ON_PRIMARY_BASELINE,
+    `${count} blocos usam texto branco literal sobre primary; use colors.onPrimary (${WHITE_ON_PRIMARY_BASELINE} permitidos)`
+  );
+});
+
+// O design declara "Opacidade de fill, texto, borda e camada: 100 %". Tints do tipo
+// `colors.primary + "15"` são herança do tema antigo: 40 sites em 2026-11-12. A
+// fatia dos chips (docs/IDENTIDADE_VISUAL.md §13) substitui cada um por um token
+// opaco, e este número só pode descer.
+function alphaTintCount() {
+  let total = 0;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      if (!/\.(ts|tsx)$/.test(`${dir}/${entry}`)) continue;
+      const source = fs.readFileSync(`${dir}/${entry}`, 'utf8');
+      total += (source.match(/colors\.[a-zA-Z]+ \+ "[0-9]{2}"/g) || []).length;
+    }
+  }
+  return total;
+}
+
+test('tints com alpha não aumentam', () => {
+  const count = alphaTintCount();
   assert.ok(
-    count <= WHITE_ON_PRIMARY_BASELINE,
-    `${count} blocos usam texto branco literal sobre primary (baseline ${WHITE_ON_PRIMARY_BASELINE}); trocar por colors.onPrimary`
+    count <= ALPHA_TINT_BASELINE,
+    `${count} sites usam tint com alpha (baseline ${ALPHA_TINT_BASELINE}); o design exige 100 % de opacidade`
+  );
+});
+
+// `border` é o filete do card, não um preenchimento. Um botão ou banner inativo
+// que usa a borda como fill recebe texto calculado para primary — em E escuro,
+// #231A1A sobre #C98C84 dá 1,75:1. Estado inativo: inputBg + texto em `text`.
+test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8');
+      for (const match of source.matchAll(/([A-Za-z]*(?:Btn|Button)[A-Za-z]*)\s*:\s*\{([^}]*)\}/g)) {
+        if (/backgroundColor:\s*colors\.border/.test(match[2])) {
+          offenders.push(`${path} → ${match[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `botões usam colors.border como preenchimento: ${offenders.join(', ')}`
+  );
+});
+
+// Literais de texto branco que ainda existem na UI: 57 em 2026-11-12, espalhados
+// em modals, fichas e telas de campanha. Cada um está sobre um fill que ainda não
+// é token (#c62828, #2e7d32, rgba, etc.). O design declara "opacidade 100 %" e ink
+// por fill, então cada fatia baixa este número — ele nunca pode subir.
+const WHITE_TEXT_BASELINE = 57;
+
+test('a dívida de texto branco literal não aumenta', () => {
+  let count = 0;
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8');
+      count += (source.match(/color:\s*["']#[fF]{3,6}["']/g) || []).length;
+    }
+  }
+  assert.ok(
+    count <= WHITE_TEXT_BASELINE,
+    `${count} textos usam branco literal (baseline ${WHITE_TEXT_BASELINE}); todo fill precisa do ink da paleta`
   );
 });
 
