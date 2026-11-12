@@ -1,9 +1,9 @@
 # Identidade visual do Pharos RPG — proposta
 
-> **Status:** proposta em análise. Nenhuma tela, paleta ou fonte do aplicativo foi alterada.
-> Este documento apresenta evidência medida e três direções para decisão do operador.
-> Aprovação do operador é requisito antes de qualquer mudança em `constants/theme.ts`,
-> `context/ThemeContext.tsx` ou componentes.
+> **Status:** proposta em análise. A **fatia 1** (camada de tokens + seletor A × D)
+> está implementada; nenhuma tela de jogo existente foi redesenhada.
+> Aprovação do operador continua sendo requisito antes de aplicar uma paleta às
+> telas de `app/(player)/` e `app/(gm)/`.
 
 Base de referência: commit `c6b122c` (`feat: add initial configuration files for Pharos RPG
 design tooling`), Expo 54 / React Native 0.81 / React 19.
@@ -29,7 +29,8 @@ Export web (tamanho por rota, para dimensionar custo de assets fontes/imagens):
 
 ### Debt visual
 
-- **405** ocorrências de cor literal (`#hex`) em `app/`, `components/` e `constants/`.
+- **441** ocorrências de cor literal (`#hex`) em `app/`, `components/`, `constants/`,
+  `context/` e `utils/` (407 fora de `constants/theme.ts`).
 - **34** delas dentro do próprio `constants/theme.ts`.
 - Concentração maior: `components/modals/SavingThrowPromptModal.tsx` (20),
   `components/campaign/CombatArea.tsx` (12), `components/session/ActiveTurnInterface.tsx` (9),
@@ -152,9 +153,9 @@ cor (guideline `color-only`, severidade alta).
 ## 5. Plano de migração (fatias aprováveis individualmente)
 
 1. **Tokens + paleta** — criar `constants/design-tokens.ts`, atualizar valores de
-   `theme.ts`. Gate: `tsc --noEmit`, lint, `node --test`.
+   `theme.ts`. Gate: `tsc --noEmit`, lint, `node --test`. ✔ feito (§10)
 2. **Regressão de hex** — teste que conta ocorrências de `#hex` fora de `theme.ts`/
-   `design-tokens.ts` e falha se o número aumentar. Base inicial: 405 → alvo ≤120.
+   `design-tokens.ts` e falha se o número aumentar. Base inicial: 405 → alvo ≤120. ✔ feito junto com a fatia 1 (orçamento 407)
 3. **Camada compartilhada** — `components/ui/ThemedModal.tsx`, `StatBar.tsx`,
    `AvatarPortrait.tsx`, `DateTimePickerField.tsx`.
 4. **Cartas RPG** — `NpcCard`, `SkillCard`, `SpellCard`, `ConditionBadges`,
@@ -279,8 +280,8 @@ Direção **D** nasce da interseção de 7.1 (paleta medida), 7.2 (metáfora de 
 | `accent` (pill/destaque) | `#FEB66B` | ink `#34241C` **8,56:1** |
 | `accent` decorativo (filete/ornamento) | `#C9A227` | 2,12:1 sobre surface / 2,21:1 sobre background → **não usar como texto** |
 | `hp` | `#B14A3A` | 4,71:1 (AA) |
-| `focus` | `#4A7BA7` | 3,93:1 (não-texto, ≥3:1) |
-| `gold` (loot) | `#E8B45C` | 1,66:1 como texto sobre surface → usar como fill, com ink em cima |
+| `focus` | `#3A6A93` | 5,02:1 (AA) — `#4A7BA7` era 3,93:1, insuficiente para texto |
+| `gold` (loot) | `#8A6414` como texto (4,70:1); `#E8B45C` como fill com `onAccentFill` `#2A1F18` (8,50:1) | `#E8B45C` como texto = 1,66:1 → só preenchimento |
 | `border` | `#8A7365` | 3,90:1 (≥3:1) |
 | `border` forte | `#6E5B4C` | 5,64:1 |
 
@@ -307,11 +308,72 @@ Regras de estado e estrutura (de 7.2 e do catálogo UX):
 
 ---
 
-## 9. Decisão pendente do operador
+## 9. Decisão do operador (2026-11-12)
 
-1. Direção: **D** (Grimório de Mesa), ou manter **A** / **B** / **C**?
-2. Tipografia: system fonts (opção 1) ou fontes versionadas (`Caudex` + `Mulish` + mono)?
-3. Prioridade de fatias: primeiro o HUD de combate (mestre) ou primeiro as fichas
-   do jogador (mobile)?
-4. Enviar o Figma Make como Design/screenshots para incorporar as decisões daquela
-   apresentação.
+1. Direção: **prototipar D e A lado a lado** antes de escolher. Nenhuma das duas
+   é ainda "a" identidade.
+2. Tipografia: **system fonts primeiro**. Fontes versionadas (`expo-font` +
+   `assets/fonts/`) ficam para uma fatia posterior, com medição de bundle.
+3. Prioridade de fatias: **fichas do jogador (mobile)** antes do HUD do mestre.
+4. Pendência: o arquivo Figma Make ainda não foi incorporado — precisa chegar como
+   Design, screenshots ou PDF/PNG (§7.4).
+
+---
+
+## 10. Fatia 1 implementada: camada de tokens + seletor A × D
+
+Criada na branch `feat/design-token-layer` (PR correspondente), sem tocar telas
+existentes.
+
+| Arquivo | Papel |
+|---|---|
+| `constants/design-tokens.ts` | Duas paletas completas (`mesa` = A, `grimorio` = D), função `contrastRatio` (fórmula WCAG), tokens de espaço/raio/tipo/toque/movimento |
+| `constants/theme.ts` | Vira adaptador: zero hex literal, deriva de `PALETTES[ACTIVE_PALETTE]` |
+| `context/ThemeContext.tsx` | Passa a expor `palette` e `setPalette` (seletor em memória, não persistido) |
+| `components/ui/PaletteBoard.tsx` | Amostra de uma paleta com elementos reais: barra de HP (`StatBar`), badges, campo, botões, divisor, ícones e tabela de contrastes calculada |
+| `app/theme-preview.tsx` | Tela `/theme-preview` que renderiza A e D lado a lado e alterna claro/escuro |
+| `tests/design-tokens.cjs` | 7 testes: exactidão da fórmula, rejeição de hex inválido, paridade de chaves entre paletas, AA para texto, 3:1 para bordas/fills, `theme.ts` sem hex e **orçamento de hex hardcoded = 407** |
+
+Estado do orçamento: `theme.ts` deixou de declarar cores (34 literais removidos).
+Total fora de `design-tokens.ts`: **407** — exatamente o teto do teste. Maiores
+devedores agora: `AreaAttackModal.tsx` (55), `SavingThrowPromptModal.tsx` (29),
+`CampaignNpcList.tsx` (21), `AddNpcModal.tsx` (17), `CampaignEncounters.tsx` (17),
+`AttackModal.tsx` (16).
+
+Como ver as duas paletas:
+
+```powershell
+pnpm start          # device/emulador → navegar até /theme-preview
+pnpm web            # browser → /theme-preview
+# ou app inteiro em D:
+$env:EXPO_PUBLIC_PHAROS_PALETTE = 'grimorio'; pnpm start
+```
+
+O seletor na tela muda a paleta do app inteiro durante a sessão; o padrão
+continua sendo **A** até a aprovação.
+
+**Validação executada:** `node --test "tests/*.cjs"` → 125 pass, 0 fail
+(118 anteriores + 7 novos); `pnpm lint` → exit 0; `pnpm exec tsc --noEmit` → exit 0;
+`expo export --platform web` → OK, `/theme-preview` prerenderizado.
+**Não executado:** inspeção da UI em emulador/dispositivo — a exportação web não
+valida a renderização nativa.
+
+Gates de contraste embutidos no teste (falham se alguém editar um token):
+texto ≥ 4,5:1 sobre surface e background, `onPrimary` ≥ 4,5:1 sobre `primary`,
+`border` ≥ 3:1 sobre surface, `hp` ≥ 3:1.
+
+### Ajustes que a medição obrigou
+
+- `error` do modo escuro de A passou de `#F43F5E` (4,49:1) a **`#F2475E`** (4,59:1)
+  para cumprir AA.
+- `gold` de A claro (`#B7861F`) é 3,26:1: serve para ícone e filete, **não** para
+  texto corrido. Em D, ouro como texto usa `#8A6414` (4,70:1) e `#E8B45C` só como
+  preenchimento com `onAccentFill` escuro.
+- `hp` de D escuro (`#C0493A`) é 3,25:1: barra e ícone; texto usa `error`
+  (`#E4675B`, 4,89:1).
+
+## 11. Próxima fatia (fichas do jogador)
+
+Proposta, ainda sem código: substituir os hex de `components/rpg/NpcCard.tsx`,
+`SkillCard.tsx`, `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx`
+por tokens, mantendo o teste de orçamento descendente (407 → ~330) a cada fatia.
