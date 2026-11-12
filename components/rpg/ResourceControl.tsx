@@ -1,6 +1,14 @@
+import { ScalePressable } from "@/components/ui/ScalePressable";
+import { StatBar } from "@/components/ui/StatBar";
+import { TOUCH, type Palette } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
+
+const minTouchTarget = Platform.select({
+  android: TOUCH.android,
+  default: TOUCH.ios,
+});
 
 interface ResourceControlProps {
   label: string;
@@ -22,8 +30,6 @@ export function ResourceControl({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  const percent = Math.min(100, Math.max(0, (current / max) * 100));
-
   return (
     <View style={styles.resourceContainer}>
       <View style={styles.resourceHeader}>
@@ -33,28 +39,41 @@ export function ResourceControl({
         </Text>
       </View>
 
-      <View style={styles.barBackground}>
-        <View
-          style={[
-            styles.barFill,
-            { width: `${percent}%`, backgroundColor: color },
-          ]}
+      <View style={styles.barWrapper}>
+        <StatBar
+          current={current}
+          max={max}
+          color={color}
+          backgroundColor={colors.border}
+          height={12}
         />
       </View>
 
       <View style={styles.buttonsRow}>
-        <TouchableOpacity onPress={onDecrement} style={styles.btn}>
-          <Text style={{ color: colors.text }}>-</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onIncrement} style={styles.btn}>
-          <Text style={{ color: colors.text }}>+</Text>
-        </TouchableOpacity>
+        <ScalePressable
+          haptic="light"
+          accessibilityRole="button"
+          accessibilityLabel={`Diminuir ${label}`}
+          onPress={onDecrement}
+          style={styles.btn}
+        >
+          <Text style={styles.btnText}>-</Text>
+        </ScalePressable>
+        <ScalePressable
+          haptic="light"
+          accessibilityRole="button"
+          accessibilityLabel={`Aumentar ${label}`}
+          onPress={onIncrement}
+          style={styles.btn}
+        >
+          <Text style={styles.btnText}>+</Text>
+        </ScalePressable>
       </View>
     </View>
   );
 }
 
-const getStyles = (colors: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     resourceContainer: { marginBottom: 16 },
     resourceHeader: {
@@ -64,23 +83,23 @@ const getStyles = (colors: any) =>
     },
     resourceLabel: { fontWeight: "600", color: colors.text },
     resourceValues: { color: colors.textSecondary },
-    barBackground: {
-      height: 12,
-      backgroundColor: colors.border,
-      borderRadius: 6,
-      overflow: "hidden",
+    barWrapper: {
       marginBottom: 8,
     },
-    barFill: { height: "100%" },
     buttonsRow: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
     btn: {
-      width: 40,
-      height: 30,
+      minWidth: minTouchTarget,
+      minHeight: minTouchTarget,
       backgroundColor: colors.surface,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 4,
+      borderRadius: 6,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    btnText: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: "700",
     },
   });

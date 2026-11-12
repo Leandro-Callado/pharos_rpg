@@ -1,6 +1,14 @@
+import { MOTION } from "@/constants/design-tokens";
+import { motionDuration, SPRING_PRESS, useIsReducedMotion } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 // Contexto e Componentes
 import { DiceRoller } from "@/components/rpg/DiceRoller";
@@ -9,9 +17,15 @@ import { useTheme } from "@/context/ThemeContext";
 export default function GMDashboard() {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  const isReducedMotion = useIsReducedMotion();
+  const resultScale = useSharedValue(1);
 
   const [history, setHistory] = useState<{ dice: string; val: number }[]>([]);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
+
+  const resultAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: resultScale.value }],
+  }));
 
   const handleRollResult = (sides: number, result: number) => {
     setLastRoll(result);
@@ -19,6 +33,13 @@ export default function GMDashboard() {
     setHistory((prev) =>
       [{ dice: `d${sides}`, val: result }, ...prev].slice(0, 10),
     );
+    const duration = motionDuration(MOTION.press, isReducedMotion);
+    if (duration > 0) {
+      resultScale.value = withSequence(
+        withTiming(1.16, { duration }),
+        withTiming(1, SPRING_PRESS),
+      );
+    }
   };
 
   return (
@@ -26,15 +47,19 @@ export default function GMDashboard() {
       {/* --- RESULTADO DESTAQUE --- */}
       <View style={styles.resultContainer}>
         <Text style={styles.resultLabel}>Último Resultado</Text>
-        <Text style={styles.resultValue}>
+        <Animated.Text style={[styles.resultValue, resultAnimStyle]}>
           {lastRoll !== null ? lastRoll : "-"}
-        </Text>
+        </Animated.Text>
       </View>
 
       <Text style={styles.sectionTitle}>Mesa de Dados</Text>
 
-      {/* Componente Reutilizável (Cor Vermelha para o Mestre) */}
-      <DiceRoller onRoll={handleRollResult} color={colors.gmAccent} />
+      {/* Componente Reutilizável (Vinho do Mestre) */}
+      <DiceRoller
+        onRoll={handleRollResult}
+        color={colors.gmFill}
+        inkColor={colors.onGmFill}
+      />
 
       {/* --- HISTÓRICO --- */}
       <View style={styles.historySection}>
