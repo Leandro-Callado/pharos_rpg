@@ -1,15 +1,15 @@
 // app/(tabs)/_layout.tsx
+import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { TouchableOpacity } from "react-native";
 
 // Contextos
 import { useTheme } from "@/context/ThemeContext"; // <--- Importe o Tema
 
 export default function TabLayout() {
-  // Pegamos as cores e a função de trocar tema aqui no Layout
-  const { colors, isDark, toggleTheme } = useTheme();
+  // Pegamos as cores aqui no Layout
+  const { colors } = useTheme();
 
   // Lógica para esconder Grimório (mantida)
   // const canUseMagic = MAGIC_CLASSES.includes(character.class);
@@ -40,20 +40,8 @@ export default function TabLayout() {
           fontWeight: "bold",
         },
 
-        // --- BOTÃO DE TEMA NO TOPO (Direita) ---
-        headerRight: () => (
-          <TouchableOpacity
-            onPress={toggleTheme}
-            style={{ marginRight: 15 }} // Espaçamento da margem direita
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name={isDark ? "sunny" : "moon"} // Muda o ícone
-              size={24}
-              color={colors.text}
-            />
-          </TouchableOpacity>
-        ),
+        // --- CONTROLES DE TEMA NO TOPO (Direita) ---
+        headerRight: () => <HeaderThemeControls role="player" />,
       }}
     >
       <Tabs.Screen
