@@ -721,14 +721,90 @@ nativa.
 
 ---
 
-## 16. Próxima fatia
+## 16. Fatia 5 executada — ink declarado para cada fill semântico (2026-11-12)
 
-1. **Ink por fill semântico** — `error`, `success` e `warning` como fundo de botão
-  ainda não têm ink declarado. Ou o design declara `onError`/`onSuccess`, ou esses
-  fills viram chip.
-2. **Os 51 `rgba()` de camada** e os 24 `opacity < 1` — estado desabilitado precisa
-  de fill/borda/tinta, não de opacity.
-3. **Scrims de modal** (21): declarar como exceção explícita no contrato, ou trocar
-  por `background` com camada opaca.
+Um fill saturado sem ink declarado volta ao `#fff`. Branco sobre `#F2475E` (error de
+A escuro) é **3,60:1**: abaixo de AA. O kit declara `accentFill`/`onAccentFill` e
+deixa `error`, `success`, `warning`, `info` e `secondary` sem par. Decisão do
+operador: **tokens `onX` por paleta**, não um resolver em runtime — o ink continua
+declarativo e auditável no Figma.
+
+**Regra de derivação** (aplicada valor por valor, ordem `onPrimary` → `text` →
+`textSecondary` → `chipText` → `background` → `inputBg` → `surface`, primeiro que
+atinge 4,5:1):
+
+| Paleta | modo | ink dos fills semânticos | por quê |
+|---|---|---|---|
+| A Roxo de Mesa | claro | `#FFFFFF` | `onPrimary` já é AA sobre todos |
+| A Roxo de Mesa | escuro | `#0F0F23` | branco dá 3,60:1 sobre `#F2475E`, 1,74:1 sobre `#4ADE80` |
+| D Grimório | claro | `#FFF3E6` | papel do deck |
+| D Grimório | escuro | `#1C1410` | terracota e verdigris claros não admitem branco |
+| E Vinho de Mesa | claro | `#FAF9F5` | papel do deck |
+| E Vinho de Mesa | escuro | `#231A1A` | tinta declarada para texto sobre fill saturado |
+
+**Ouro não é tinta.** `#B7861F` sobre a surface de A claro é 3,26:1; nenhum ink da
+paleta passa 4,5:1 sobre ele. O kit usa ouro como ícone e filete. Então todo lugar
+que usava `gold` como fundo de botão virou **chip**: `chipFill` opaco, filete `gold`,
+ink resolvido por `chipFor(palette, "gold")`.
+
+**Corrigido (12 arquivos):**
+- `constants/design-tokens.ts` — `onError`, `onSuccess`, `onWarning`, `onInfo`,
+  `onSecondary` declarados nas seis paletas, cada um com o contraste ao lado; `gold`
+  documentado como "ícone e filete, nunca fill que carregue texto".
+- `app/(player)/inventory.tsx` — `actionBtnText` e `actionBtnTextDestructive` usam
+  `onSuccess`/`onError`; o ícone do lixo era `#fff`.
+- `app/(player)/pet.tsx`, `app/(player)/session-combat.tsx` — `#fff` e `#2e7d32`
+  (verde Material) dos botões de confirmação viraram `success`/`onSuccess`; o
+  `#6B4EAA` hardcoded do botão de rolamento caiu, porque `rollBtn` já era `primary`.
+- `components/campaign/CampaignEncounters.tsx` e `CampaignNpcList.tsx` — status de
+  encontro e atitude de NPC não têm cor própria: `chipFor(palette, semantic)` resolve
+  fill, ink e filete. Os hex Material `#4caf50`, `#9c27b0`, `#2196f3`, `#f44336`,
+  `#ff9800`, `#e53935` morreram. As styles dos dois painéis eram `StyleSheet.create`
+  de módulo, cegas ao tema ativo; viraram `getStyles(colors)`.
+- `components/modals/AttackModal.tsx` — o crítico era `#FFbc00` com texto `#000` e
+  `shadowOpacity: 0.5`; agora é chip com filete `gold`.
+- `components/modals/SavingThrowPromptModal.tsx` — `#e65100`, `#9c27b0`, `#2e7d32`,
+  `#c62828`, `#fff3e0`, `#f5f5f5`, `#242424`, `#e0e0e0`, `#333` removidos; o `isDark`
+  da função de styles era desnecessário e saiu.
+- `components/modals/HealModal.tsx`, `GoldModal.tsx` — botão e ícone de cura/ouro
+  usam os tokens; `colors.gold || "#FFD700"` do GoldModal virou chip.
+- `components/rpg/SkillCard.tsx` — custo indisponível era `(colors.error || "red") + "15"`,
+  alpha. Agora chip opaco com filete `error`.
+- `components/session/ActiveTurnInterface.tsx` — `borderColor: "#ff7043" + "60"`.
+- `app/(player)/home.tsx` — botões de descanso eram `#fff3e0`/`#ede7f6` com `#333` e
+  `#666`; `btnLocked` usava `opacity: 0.6`, e estado desabilitado precisa de
+  fill/borda/tinta, não de alpha; `walletLabel` usava `gold` como tinta.
+
+**Travas novas (`tests/design-tokens.cjs`):**
+- todo fill semântico tem `onX` declarado e ≥ 4,5:1;
+- `text` é legível sobre `chipFill` — no modo escuro o ink do fill saturado é
+  escuro, então o chip neutro só funciona se a tinta do corpo também passa;
+- nenhuma style usa `textSecondary` como tinta de chip (3,70:1 em E escuro);
+- nenhum texto branco sobre fill semântico;
+- `gold` nunca aparece como `color:` de texto;
+- a regex de alpha foi ampliada: pegava só `colors.x + "NN"`, agora qualquer
+  suffix hex de dois dígitos concatenado, como `getStatusColor(st) + "22"` e
+  `"#ff7043" + "60"`.
+
+**Ratchets baixados:** `HEX_BUDGET` 336 → **225** (222 medidos), `WHITE_TEXT_BASELINE`
+50 → **35**, `RGBA_LAYER_BASELINE` 51 → **43**, `OPACITY_BASELINE` 24 → **23**, alpha
+**0**.
+
+**Validado:** 144 testes, lint 0, `tsc --noEmit` 0, `expo export --platform web` OK.
+**Não validado:** renderização nativa (Expo 54 / RN 0.81) — a única evidência visual
+ainda é a exportação web.
+
+---
+
+## 17. Próxima fatia
+
+1. **Os 43 `rgba()` de camada** — tints de fundo do tema antigo viram chip ou token
+   opaco, tela por tela.
+2. **Os 23 `opacity < 1`** — estado desabilitado precisa de fill/borda/tinta.
+3. **Scrims de modal** (21 `rgba(0,0,0,0.x)`): manter como exceção declarada no
+   contrato, porque o modal precisa deixar ver a mesa atrás, com o número travado.
 4. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
 5. Depois disso, escolha de paleta por jogador/mestre com persistência.
+6. **Fonte serif para narrativa** (`ui-serif, Georgia, serif`): RN 0.81 não resolve
+   `Georgia` em Android e exige `expo-font` + fonte versionada. Decisão do operador
+   ainda pendente.

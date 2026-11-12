@@ -112,7 +112,7 @@ export function HealModal({
                   {item.name} - PV: {Math.round((item.hp.current / item.hp.max) * 100)}% 
                 </Text>
                 {selectedTargetId === item.id && (
-                  <Ionicons name="medical" size={20} color="#fff" />
+                  <Ionicons name="medical" size={20} color={colors.onSuccess} />
                 )}
               </TouchableOpacity>
             )}
@@ -133,7 +133,7 @@ export function HealModal({
               onPress={handleRoll}
               disabled={!selectedTargetId}
             >
-              <Ionicons name="water" size={24} color="#fff" />
+              <Ionicons name="water" size={24} color={colors.onSuccess} />
               <Text style={styles.btnText}>
                 {manualRoll
                   ? "CONFIRMAR VALOR"
@@ -201,7 +201,7 @@ const getStyles = (colors: any) =>
       borderColor: colors.success,
     },
     targetName: { fontSize: 16, color: colors.text },
-    targetNameSelected: { color: "#fff", fontWeight: "bold" },
+    targetNameSelected: { color: colors.onSuccess, fontWeight: "bold" },
     rollSection: { gap: 10, marginTop: 10 },
     input: {
       backgroundColor: colors.inputBg,
@@ -221,7 +221,7 @@ const getStyles = (colors: any) =>
       justifyContent: "center",
       gap: 10,
     },
-    btnText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    btnText: { color: colors.onSuccess, fontWeight: "bold", fontSize: 16 },
     cancelBtn: { padding: 16, alignItems: "center", marginTop: 10 },
     cancelText: { color: colors.textSecondary },
   });

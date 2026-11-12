@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 // Seus imports
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Character, Combatant, Skill } from "@/types/rpg";
 import { getActionColor, getActionKey } from "@/utils/rpgUtils";
 
@@ -181,9 +182,12 @@ const getStyles = (colors: any) =>
       borderRadius: 4,
     },
     costBadgeDisabled: {
-      backgroundColor: (colors.error || "red") + "15",
+      // Custo não disponível: chip neutro com filete do error. O tint
+      // `(colors.error || "red") + "15"` era transparência sobre o fill.
+      backgroundColor: colors.chipFill,
       borderWidth: 1,
-      borderColor: colors.error || "red",
+      borderStyle: "solid",
+      borderColor: colors.error,
     },
     costText: {
       fontSize: 12,
@@ -191,7 +195,7 @@ const getStyles = (colors: any) =>
       color: colors.text,
     },
     costTextDisabled: {
-      color: colors.error || "red",
+      color: chipFor(colors, "error").color,
     },
     skillBody: {
       marginTop: 12,

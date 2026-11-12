@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignNpc, CampaignNpcInput, NpcAttitude, NpcVisibility } from "@/services/campaignApi";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -35,6 +36,7 @@ export function CampaignNpcList({
   onDeleteNpc,
   renderBestiaryLink,
 }: CampaignNpcListProps) {
+  const styles = getStyles(colors);
   const [attitudeFilter, setAttitudeFilter] = useState<"all" | NpcAttitude>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -110,12 +112,18 @@ export function CampaignNpcList({
     return true;
   });
 
-  function getAttitudeColor(att: NpcAttitude) {
-    if (att === "friendly") return colors.primary || "#4caf50";
-    if (att === "hostile") return colors.error || "#f44336";
-    if (att === "unknown") return colors.secondary || "#9c27b0";
-    return colors.info || "#ff9800";
-  }
+  // Atitude não tem cor própria: o chip resolve fill, ink e filete na paleta
+  // ativa. Ex-#4caf50, #f44336, #9c27b0, #ff9800 eram hex Material sem ink.
+  const ATTITUDE_SEMANTIC: Record<NpcAttitude, ChipSemantic> = {
+    friendly: "success",
+    neutral: "info",
+    hostile: "error",
+    unknown: "warning",
+  };
+  const attitudeChip = (att: NpcAttitude) => chipFor(colors, ATTITUDE_SEMANTIC[att]);
+  // Caixa de segredo do mestre: fill neutro do chip, filete e tinta do error.
+  // rgba(229,57,53,0.06) era transparência, e o design exige 100 % de opacidade.
+  const secretChip = chipWith(colors, colors.error);
 
   return (
     <View style={styles.container}>
@@ -126,14 +134,14 @@ export function CampaignNpcList({
             onPress={() => setAttitudeFilter("all")}
             style={[
               styles.filterChip,
-              attitudeFilter === "all" && { backgroundColor: colors.primary },
+              attitudeFilter === "all" && chipFor(colors),
               webPointer,
             ]}
           >
             <Text
               style={[
                 styles.filterText,
-                { color: attitudeFilter === "all" ? "#fff" : colors.text },
+                { color: attitudeFilter === "all" ? chipFor(colors).color : colors.text },
               ]}
             >
               Todos ({npcs.length})
@@ -148,14 +156,14 @@ export function CampaignNpcList({
                 onPress={() => setAttitudeFilter(att)}
                 style={[
                   styles.filterChip,
-                  active && { backgroundColor: getAttitudeColor(att) },
+                  active && attitudeChip(att),
                   webPointer,
                 ]}
               >
                 <Text
                   style={[
                     styles.filterText,
-                    { color: active ? "#fff" : colors.text },
+                    { color: active ? attitudeChip(att).color : colors.text },
                   ]}
                 >
                   {ATTITUDE_LABELS[att]} ({count})
@@ -174,7 +182,7 @@ export function CampaignNpcList({
             }}
             style={[styles.createButton, { backgroundColor: colors.primary }, webPointer]}
           >
-            <Ionicons name="person-add" size={16} color="#fff" />
+            <Ionicons name="person-add" size={16} color={colors.onPrimary} />
             <Text style={styles.createButtonText}>Novo NPC</Text>
           </TouchableOpacity>
         )}
@@ -212,11 +220,11 @@ export function CampaignNpcList({
                 onPress={() => setAttitude(att)}
                 style={[
                   styles.optionChip,
-                  attitude === att && { backgroundColor: getAttitudeColor(att) },
+                  attitude === att && attitudeChip(att),
                   webPointer,
                 ]}
               >
-                <Text style={{ color: attitude === att ? "#fff" : colors.text, fontSize: 12, fontWeight: "600" }}>
+                <Text style={{ color: attitude === att ? attitudeChip(att).color : colors.text, fontSize: 12, fontWeight: "600" }}>
                   {ATTITUDE_LABELS[att]}
                 </Text>
               </TouchableOpacity>
@@ -230,11 +238,11 @@ export function CampaignNpcList({
               onPress={() => setVisibility("party")}
               style={[
                 styles.optionChip,
-                visibility === "party" && { backgroundColor: colors.primary },
+                visibility === "party" && chipFor(colors, "info"),
                 webPointer,
               ]}
             >
-              <Text style={{ color: visibility === "party" ? "#fff" : colors.text, fontSize: 12, fontWeight: "600" }}>
+              <Text style={{ color: visibility === "party" ? chipFor(colors, "info").color : colors.text, fontSize: 12, fontWeight: "600" }}>
                 👁️ Conhecido pela Party
               </Text>
             </TouchableOpacity>
@@ -242,11 +250,11 @@ export function CampaignNpcList({
               onPress={() => setVisibility("gm")}
               style={[
                 styles.optionChip,
-                visibility === "gm" && { backgroundColor: colors.secondary || "#9c27b0" },
+                visibility === "gm" && chipFor(colors, "error"),
                 webPointer,
               ]}
             >
-              <Text style={{ color: visibility === "gm" ? "#fff" : colors.text, fontSize: 12, fontWeight: "600" }}>
+              <Text style={{ color: visibility === "gm" ? chipFor(colors, "error").color : colors.text, fontSize: 12, fontWeight: "600" }}>
                 🔒 Segredo do Mestre
               </Text>
             </TouchableOpacity>
@@ -318,13 +326,10 @@ export function CampaignNpcList({
                   <View
                     style={[
                       styles.attitudeBadge,
-                      {
-                        backgroundColor: getAttitudeColor(npc.attitude) + "22",
-                        borderColor: getAttitudeColor(npc.attitude),
-                      },
+                      attitudeChip(npc.attitude),
                     ]}
                   >
-                    <Text style={[styles.attitudeBadgeText, { color: getAttitudeColor(npc.attitude) }]}>
+                    <Text style={[styles.attitudeBadgeText, { color: attitudeChip(npc.attitude).color }]}>
                       {ATTITUDE_LABELS[npc.attitude]}
                     </Text>
                   </View>
@@ -332,16 +337,19 @@ export function CampaignNpcList({
                     <View
                       style={[
                         styles.visibilityBadge,
-                        {
-                          backgroundColor: npc.visibility === "party" ? "rgba(76,175,80,0.12)" : "rgba(156,39,176,0.12)",
-                          borderColor: npc.visibility === "party" ? "#4caf50" : "#9c27b0",
-                        },
+                        npc.visibility === "party"
+                          ? chipFor(colors, "success")
+                          : chipFor(colors, "secondary"),
                       ]}
                     >
                       <Text
                         style={[
                           styles.visibilityBadgeText,
-                          { color: npc.visibility === "party" ? "#4caf50" : "#9c27b0" },
+                          {
+                            color: npc.visibility === "party"
+                              ? chipFor(colors, "success").color
+                              : chipFor(colors, "secondary").color,
+                          },
                         ]}
                       >
                         {npc.visibility === "party" ? "👁️ Party" : "🔒 GM"}
@@ -359,10 +367,10 @@ export function CampaignNpcList({
 
               {/* Notas Confidenciais do GM */}
               {isGm && !!npc.gmNotes && (
-                <View style={[styles.secretBox, { backgroundColor: "rgba(229,57,53,0.06)", borderColor: colors.error || "#e53935" }]}>
+                <View style={[styles.secretBox, secretChip]}>
                   <View style={styles.secretHeader}>
-                    <Ionicons name="lock-closed" size={12} color={colors.error || "#e53935"} />
-                    <Text style={[styles.secretTitle, { color: colors.error || "#e53935" }]}>
+                    <Ionicons name="lock-closed" size={12} color={secretChip.color} />
+                    <Text style={[styles.secretTitle, { color: secretChip.color }]}>
                       Segredos do Mestre:
                     </Text>
                   </View>
@@ -405,7 +413,7 @@ export function CampaignNpcList({
                         onPress={() => onDeleteNpc(npc.id)}
                         style={[styles.iconBtn, { borderColor: colors.border }, webPointer]}
                       >
-                        <Ionicons name="trash-outline" size={16} color={colors.error || "#e53935"} />
+                        <Ionicons name="trash-outline" size={16} color={colors.error} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -419,7 +427,7 @@ export function CampaignNpcList({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     paddingVertical: 12,
   },
@@ -440,7 +448,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: "rgba(128,128,128,0.12)",
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colors.border,
   },
   filterText: {
     fontSize: 12,
@@ -455,7 +466,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   createButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontWeight: "bold",
     fontSize: 13,
   },
@@ -495,7 +506,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 14,
-    backgroundColor: "rgba(128,128,128,0.12)",
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colors.border,
   },
   formButtonRow: {
     flexDirection: "row",
@@ -603,7 +617,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(128,128,128,0.12)",
+    borderTopColor: colors.border,
     paddingTop: 10,
     marginTop: 4,
   },

@@ -452,7 +452,7 @@ export default function InventoryScreen() {
                     ]}
                     onPress={() => setEditImage("")}
                   >
-                    <Text style={[styles.actionBtnText, { fontSize: 12 }]}>
+                    <Text style={[styles.actionBtnTextDestructive, { fontSize: 12 }]}>
                       Remover Imagem
                     </Text>
                   </TouchableOpacity>
@@ -603,8 +603,8 @@ export default function InventoryScreen() {
             style={styles.actionBtnDestructive}
             onPress={handleDiscardItem}
           >
-            <Ionicons name="trash" size={20} color="#fff" />
-            <Text style={styles.actionBtnText}>Jogar Fora (Tudo)</Text>
+            <Ionicons name="trash" size={20} color={colors.onError} />
+            <Text style={styles.actionBtnTextDestructive}>Jogar Fora (Tudo)</Text>
           </TouchableOpacity>
         </View>
       </ThemedModal>
@@ -744,7 +744,10 @@ const getStyles = (colors: any) =>
       marginBottom: 10,
       gap: 8,
     },
-    actionBtnText: { color: "#fff", fontWeight: "bold" },
+    // Ink declarado por paleta: branco sobre success/error só funciona no modo
+    // claro; no escuro o fill saturado recebe a tinta escura da paleta.
+    actionBtnText: { color: colors.onSuccess, fontWeight: "bold" },
+    actionBtnTextDestructive: { color: colors.onError, fontWeight: "bold" },
     loadContainer: {
       paddingHorizontal: 16,
       paddingTop: 16,

@@ -242,7 +242,7 @@ export default function SessionCombatScreen() {
                 <MaterialCommunityIcons
                   name="dice-d20"
                   size={24}
-                  color="#fff"
+                  color={colors.onPrimary}
                 />
                 <Text style={styles.rollBtnText}>
                   {isRolling ? "Rolando..." : "Rolar Dado"}
@@ -280,14 +280,14 @@ export default function SessionCombatScreen() {
                   </Text>
 
                   <TouchableOpacity
-                    style={[styles.rollBtn, { backgroundColor: "#6B4EAA" }]}
+                    style={styles.rollBtn}
                     onPress={rollPetInitiative}
                     disabled={isPetRolling}
                   >
                     <MaterialCommunityIcons
                       name="dice-d20"
                       size={20}
-                      color="#fff"
+                      color={colors.onPrimary}
                     />
                     <Text style={styles.rollBtnText}>
                       {isPetRolling ? "Rolando..." : "Rolar para Pet"}
@@ -322,7 +322,7 @@ export default function SessionCombatScreen() {
                   ]}
                   onPress={confirmJoin}
                 >
-                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                  <Text style={{ color: colors.onSuccess, fontWeight: "bold" }}>
                     ENTRAR
                   </Text>
                 </TouchableOpacity>
@@ -355,7 +355,7 @@ export default function SessionCombatScreen() {
         ]}
       >
         <View style={{ flex: 1 }}>
-          <Text style={[styles.turnBannerText, isMyControl && { color: "#fff" }]}>
+          <Text style={[styles.turnBannerText, isMyControl && { color: colors.onSuccess }]}>
             {isMyTurn
               ? "SUA VEZ DE AGIR"
               : isPetTurn
@@ -367,7 +367,7 @@ export default function SessionCombatScreen() {
           <Ionicons
             name="close-circle"
             size={24}
-            color={isMyControl ? "#fff" : colors.error}
+            color={isMyControl ? colors.onSuccess : colors.error}
           />
         </TouchableOpacity>
       </View>
@@ -418,7 +418,7 @@ export default function SessionCombatScreen() {
           <View
             style={[styles.victoryCard, { backgroundColor: colors.surface }]}
           >
-            <MaterialCommunityIcons name="crown" size={60} color="#FFD700" />
+            <MaterialCommunityIcons name="crown" size={60} color={colors.gold} />
             <Text style={[styles.victoryTitle, { color: colors.text }]}>
               COMBATE ENCERRADO
             </Text>
@@ -538,7 +538,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
       elevation: 10,
       borderWidth: 2,
-      borderColor: "#FFD700", // Borda dourada
+      borderColor: colors.gold, // ouro do kit; border é não-texto (mínimo 3:1)
     },
     victoryTitle: {
       fontSize: 24,
@@ -555,7 +555,7 @@ const getStyles = (colors: any) =>
       lineHeight: 22,
     },
     victoryBtn: {
-      backgroundColor: "#2e7d32", // Verde Vitória
+      backgroundColor: colors.success, // ação de confirmação, ink declarado
       paddingVertical: 14,
       paddingHorizontal: 30,
       borderRadius: 30,
@@ -563,7 +563,7 @@ const getStyles = (colors: any) =>
       alignItems: "center",
     },
     victoryBtnText: {
-      color: "#fff",
+      color: colors.onSuccess,
       fontWeight: "bold",
       fontSize: 16,
     },
