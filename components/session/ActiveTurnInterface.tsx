@@ -813,7 +813,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               <MaterialCommunityIcons
                 name="sword"
                 size={20}
-                color={turnActions.standard ? colors.onPrimary : colors.text}
+                color={turnActions.standard ? colors.onError : colors.text}
               />
               <Text
                 style={[
@@ -1078,7 +1078,7 @@ const getStyles = (colors: Palette) =>
       marginVertical: 12,
     },
     // Estado desabilitado do kit: fill neutro, filete declarado. O ink do texto é
-    // aplicado inline com textSecondary — nunca opacity.
+    // aplicado inline com colors.text — nunca opacity.
     spentBtn: {
       backgroundColor: colors.inputBg,
       borderColor: colors.border,

@@ -767,7 +767,7 @@ export const AreaAttackModal = ({
                       <MaterialCommunityIcons
                         name={requestSent ? "account-clock" : "send"}
                         size={15}
-                        color={requestSent ? colors.textSecondary : colors.onSecondary}
+                        color={requestSent ? colors.text : colors.onSecondary}
                       />
                       <Text
                         style={[
@@ -917,7 +917,7 @@ export const AreaAttackModal = ({
                 <MaterialCommunityIcons
                   name="flash"
                   size={20}
-                  color={parseInt(baseDamage, 10) === 0 ? colors.textSecondary : colors.onPrimary}
+                  color={parseInt(baseDamage, 10) === 0 ? colors.text : colors.onPrimary}
                 />
                 <Text
                   style={[

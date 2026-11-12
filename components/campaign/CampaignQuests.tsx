@@ -144,7 +144,7 @@ export function CampaignQuests({
               <Text
                 style={[
                   styles.filterPillText,
-                  { color: isSelected ? colors.onPrimary : colors.textSecondary },
+                  { color: isSelected ? colors.onPrimary : colors.text },
                 ]}
               >
                 {opt === "all" ? "Todas" : STATUS_LABELS[opt]}

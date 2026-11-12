@@ -770,7 +770,7 @@ const getStyles = (colors: any) =>
     },
     confirmText: { color: colors.onSuccess, fontWeight: "bold", fontSize: 16 },
     // Estado desabilitado do kit (docs/IDENTIDADE_VISUAL.md §9): fill neutro, filete
-    // declarado e tinta textSecondary. Nenhum alpha.
+    // declarado e tinta do corpo (colors.text). Nenhum alpha.
     disabledBtn: {
       backgroundColor: colors.inputBg,
       borderColor: colors.border,
