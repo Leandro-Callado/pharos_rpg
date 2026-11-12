@@ -372,8 +372,104 @@ texto ≥ 4,5:1 sobre surface e background, `onPrimary` ≥ 4,5:1 sobre `primary
 - `hp` de D escuro (`#C0493A`) é 3,25:1: barra e ícone; texto usa `error`
   (`#E4675B`, 4,89:1).
 
-## 11. Próxima fatia (fichas do jogador)
+## 11. Direção E — "Vinho de Mesa" (Figma Make), validada por medida (2026-11-12)
+
+O operador pediu que a identidade viesse do Figma Make, com roxo e vinho dos decks
+como âncoras. O arquivo Make não é legível pelo MCP (`"This tool is not supported for
+Make files"`) e `create_new_file` falhou por seat **View** na conta. Então o design
+foi exportado como PNG e analisado pixel a pixel — nada foi inferido de rótulos.
+
+### 11.1 Como foi medido
+
+7 artboards exportados (`Palette board · Claro/Escuro`, `Kit de componentes`,
+`Ficha de personagem · Claro/Escuro`, `HUD de combate · Claro/Escuro`), lidos com PIL:
+contagem exata de cores por artboard, runs horizontais/verticais para descobrir
+bordas reais, e transições de pixel para identificar o colorido de cada texto.
+
+Distribuição da ficha clara: papel `#FAF9F5` 55,7 %, creme `#F5F1EB` 20,4 %,
+banda bordô `#5B2829` 13,1 %, roxo de ação `#5A2A6E` 3,2 %, muted `#6E5D59` 2,5 %,
+HP `#A0344A` 0,8 %, tinta `#231A1A` 0,6 %. A ficha escura é o espelho: charcoal
+`#292522` 55,6 %, surface `#342F2B` 20,4 %, mesma banda bordô 13,1 %, periwinkle
+`#9A9AF5` 3,2 %, terracota clara `#C98C84` 2,6 %, HP `#E4675B` 0,8 %.
+
+Ou seja: **a proporção é idêntica nos dois modos** — só o papel troca. Isso confirma
+que a hierarquia do design é estrutural, não decorativa.
+
+### 11.2 Contrastes do design, recalculados de zero
+
+Os 17 rótulos dos palette boards (15 pares distintos) conferem com a fórmula WCAG
+(delta < 0,02). Nenhum número do Figma estava inventado:
+
+| Par rotulado | Razão | Verdict |
+|---|---|---|
+| tinta `#231A1A` / papel `#FAF9F5` | 16,15 | AAA |
+| bordô `#5B2829` / papel | 11,20 | AAA |
+| plum `#532654` / papel | 11,24 | AAA |
+| charcoal `#292522` / papel | 14,42 | AAA |
+| surface `#342F2B` / papel | 12,56 | AAA |
+| elevada `#3B342F` / papel | 11,60 | AAA |
+| corpo `#312624` / creme | 13,02 | AAA |
+| caixa `#EFE6DD` / tinta | 13,80 | AAA |
+| roxo `#5A2A6E` / papel | 10,01 | AAA |
+| terracota `#8B3F3D` / papel | 6,93 | AA |
+| muted `#6E5D59` / caixa | 5,05 | AA |
+| periwinkle `#9A9AF5` / surface | 5,24 | AA |
+| terracota clara `#C98C84` / surface | 4,77 | AA |
+| HP `#A0344A` / creme | 6,05 | AA |
+| HP `#E4675B` / charcoal | 4,62 | AA |
+
+### 11.3 O que a medição acrescentou (e o design não dizia)
+
+1. **A separação de surfaces vem da borda, não do preenchimento.** Papel vs creme
+   = 1,07:1; charcoal vs surface = 1,15:1; surface vs elevada = 1,08:1. O run
+   de pixels mostra que os cards são delimitados por 1 px de `#6E5D59` (claro) e
+   `#C98C84` (escuro) — 5,53:1 e 4,77:1. Sem essa borda, o card desaparece.
+2. **A banda bordô no modo escuro é invisível contra o fundo** (1,29:1). O design
+   só funciona porque a banda carrega texto papel (11,20:1) e a borda terracota
+   separa. Regra embutida em `INVISIBLE_PAIRS`.
+3. **`#E4675B` não serve como texto de erro no escuro**: 4,03:1 sobre `#342F2B`.
+   Continua válido para barra de HP e ícone. O token `error` escuro foi definido
+   como `#F0786C` (4,79:1), derivado e marcado como tal.
+4. **`#4A443E` e `#D9CFC9`, filetes dos decks, não entraram**: 1,58:1 e 1,45:1.
+   O design substituiu corretamente por `#6E5D59` / `#C98C84`.
+5. **Sem `success`, `info` ou `gold` no design.** O kit de componentes usa
+   terracota para aviso e neutro para "pronto"; não existe verde, azul ou ouro.
+   Esses três tokens foram derivados (medidos, não chutados): `#566766` e `#A89B94`
+   vêm dos decks; `#3A5A86`, `#7A5A24`, `#7FB6A8`, `#E8B45C` são derivados para
+   cumprir AA sobre surface.
+
+### 11.4 Estado em código
+
+`constants/design-tokens.ts` ganhou a paleta `vinho` (E) ao lado de `mesa` (A) e
+`grimorio` (D). **O padrão continua sendo A** até aprovação; E é selecionável em
+`/theme-preview` ou por `EXPO_PUBLIC_PHAROS_PALETTE=vinho`.
+
+Travas novas em `tests/design-tokens.cjs` (14 testes no arquivo, todos passando):
+- âncoras de E iguais aos valores medidos nos artboards;
+- os 15 contrastes rotulados nos boards conferem;
+- `INVISIBLE_PAIRS` continua abaixo de 1,6:1 (se alguém "corrigir" uma cor, a
+  regra precisa ser revisada);
+- a banda bordô escura só existe acompanhada de filete ≥ 3:1;
+- `focus` e `inputBg` entram no gate de contraste;
+- **tint de `primary`**: `colors.primary + "15"` aparece 13 vezes como fundo de
+  chip. Em E escuro, texto da mesma cor sobre esse tint dá 4,06:1. O teste exige
+  que `text` sobre o tint de 20 % seja ≥ 4,5:1 — a regra é usar `text`, não
+  `primary`, dentro de tints;
+- **baseline de dívida**: 28 blocos usam `colors.primary` como fundo com texto
+  branco literal. Funciona com o roxo atual (7,22:1), mas E usa periwinkle `#9A9AF5`
+  no escuro, onde branco é 2,53:1. Cada fatia tem que reduzir esse número.
+
+**Validado:** 132 testes, lint 0, `tsc --noEmit` 0, `expo export --platform web` OK.
+**Não validado:** renderização nativa — E ainda precisa ser vista em
+emulador/dispositivo antes de aprovação.
+
+---
+
+## 12. Próxima fatia (fichas do jogador)
 
 Proposta, ainda sem código: substituir os hex de `components/rpg/NpcCard.tsx`,
 `SkillCard.tsx`, `SpellCard.tsx`, `ConditionBadges.tsx` e `StanceSelector.tsx`
 por tokens, mantendo o teste de orçamento descendente (407 → ~330) a cada fatia.
+Dentro dessa fatia entra também a troca dos 28 blocos de texto branco literal
+sobre `colors.primary` por `colors.onPrimary` — sem isso, E não fica legível
+no modo escuro.
