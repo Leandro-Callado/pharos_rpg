@@ -55,12 +55,21 @@ function Readout({ palette }: { palette: Palette }) {
 }
 
 export function PaletteBoard({ title, note, palette }: Props) {
+  // Regra do design (docs/IDENTIDADE_VISUAL.md §12): o filete existe só quando o
+  // preenchimento da banda não se separa do fundo sozinho.
+  const bandVsBackground = contrastRatio(palette.accentFill, palette.background);
+  const needsStroke = bandVsBackground < 3;
+
   return (
     <View style={[styles.board, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <View
         style={[
           styles.band,
-          { backgroundColor: palette.accentFill, borderBottomColor: palette.border },
+          {
+            backgroundColor: palette.accentFill,
+            borderBottomWidth: needsStroke ? 1 : 0,
+            borderBottomColor: palette.accentStroke,
+          },
         ]}
       >
         <Text style={{ color: palette.onAccentFill, fontSize: TYPE.label, letterSpacing: 1 }}>
@@ -70,10 +79,11 @@ export function PaletteBoard({ title, note, palette }: Props) {
           {title}
         </Text>
         <Text style={{ color: palette.onAccentFill, fontSize: TYPE.label }}>
-          banda {contrastRatio(palette.onAccentFill, palette.accentFill).toFixed(2)}:1
+          texto/banda {contrastRatio(palette.onAccentFill, palette.accentFill).toFixed(2)}:1
           {" · "}
-          fundo escuro {contrastRatio(palette.accentFill, palette.background).toFixed(2)}:1
-          {" — por isso a banda precisa de filete"}
+          banda/fundo {bandVsBackground.toFixed(2)}:1
+          {" · "}
+          {needsStroke ? "filete obrigatório" : "filete dispensável"}
         </Text>
       </View>
 

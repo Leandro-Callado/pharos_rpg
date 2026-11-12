@@ -184,14 +184,23 @@ const FIGMA_ANCHORS = [
   ['light', 'primary', '#5A2A6E'],
   ['light', 'warning', '#8B3F3D'],
   ['light', 'hp', '#A0344A'],
+  ['light', 'accentFill', '#5B2829'],
+  ['light', 'border', '#6E5D59'],
+  ['light', 'success', '#566766'],
+  ['light', 'info', '#3A5A86'],
+  ['light', 'gold', '#7A5A24'],
+  ['light', 'error', '#A0344A'],
   ['dark', 'background', '#292522'],
   ['dark', 'surface', '#342F2B'],
   ['dark', 'primary', '#9A9AF5'],
   ['dark', 'warning', '#C98C84'],
-  ['light', 'accentFill', '#5B2829'],
   ['dark', 'accentFill', '#5B2829'],
-  ['light', 'border', '#6E5D59'],
+  ['dark', 'accentStroke', '#C98C84'],
   ['dark', 'cardBorder', '#C98C84'],
+  ['dark', 'success', '#7FB6A8'],
+  ['dark', 'info', '#9A9AF5'],
+  ['dark', 'gold', '#E8B45C'],
+  ['dark', 'error', '#F0786C'],
 ];
 
 test('E — Vinho de Mesa usa exatamente as âncoras medidas do design', () => {
@@ -224,6 +233,18 @@ test('os contrastes rotulados nos palette boards são reais', () => {
     ['#292522', '#FAF9F5', 14.42, 'charcoal / papel'],
     ['#342F2B', '#FAF9F5', 12.56, 'surface / papel'],
     ['#3B342F', '#FAF9F5', 11.60, 'elevada / papel'],
+    ['#566766', '#F5F1EB', 5.29, 'success claro / surface'],
+    ['#3A5A86', '#F5F1EB', 6.25, 'info claro / surface'],
+    ['#7A5A24', '#F5F1EB', 5.63, 'gold claro / surface'],
+    ['#A0344A', '#F5F1EB', 6.05, 'error claro / surface'],
+    ['#7FB6A8', '#342F2B', 5.77, 'success escuro / surface'],
+    ['#9A9AF5', '#342F2B', 5.24, 'info escuro / surface'],
+    ['#E8B45C', '#342F2B', 7.00, 'gold escuro / surface'],
+    ['#F0786C', '#342F2B', 4.79, 'error escuro / surface'],
+    ['#5A2A6E', '#E2DAE1', 7.71, 'chip claro: texto / fill'],
+    ['#FAF9F5', '#433F49', 9.74, 'chip escuro: texto / fill'],
+    ['#C98C84', '#5B2829', 4.25, 'filete da banda / banda'],
+    ['#231A1A', '#9A9AF5', 6.74, 'onPrimary escuro / primary'],
   ];
   for (const [fg, bg, expected, label] of labeled) {
     assert.ok(
@@ -245,19 +266,21 @@ test('pares invisíveis continuam proibidos e documentados', () => {
   }
 });
 
-test('a banda bordô do modo escuro nunca fica sem filete separador', () => {
+test('banda estrutural sem contraste contra o fundo sempre ganha filete', () => {
   // #5B2829 sobre #292522 é 1,29:1: o preenchimento da banda é invisível contra
-  // o fundo. O design só funciona porque há uma borda entre eles.
+  // o fundo. O design só funciona porque há uma borda entre eles — e essa
+  // exigência vale para qualquer paleta, não só para E.
   const { PALETTES, contrastRatio } = tokenModule();
-  const dark = PALETTES.vinho.dark;
-  assert.ok(
-    contrastRatio(dark.accentFill, dark.background) < 3,
-    'a banda bordô sumiu do fundo escuro: precisa de filete'
-  );
-  assert.ok(
-    contrastRatio(dark.border, dark.accentFill) >= 3,
-    `filete ${dark.border} sobre a banda = ${contrastRatio(dark.border, dark.accentFill).toFixed(2)}:1 < 3:1`
-  );
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      if (contrastRatio(colors.accentFill, colors.background) >= 3) continue;
+      assert.ok(
+        contrastRatio(colors.accentStroke, colors.accentFill) >= 3,
+        `${id}/${variant}: banda ${colors.accentFill} é ${contrastRatio(colors.accentFill, colors.background).toFixed(2)}:1 contra o fundo e o filete ${colors.accentStroke} dá ${contrastRatio(colors.accentStroke, colors.accentFill).toFixed(2)}:1`
+      );
+    }
+  }
 });
 
 // `colors.primary + "15"` aparece 13 vezes como fundo de chips e badges. Quando o

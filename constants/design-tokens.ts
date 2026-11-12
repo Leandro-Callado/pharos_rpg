@@ -36,6 +36,7 @@ export interface Palette {
   gold: string; // loot/ouro
   accentFill: string; // preenchimento de destaque
   onAccentFill: string; // texto sobre accentFill
+  accentStroke: string; // filete da banda: obrigatório quando o fill não se separa do fundo
   iconDefault: string;
   cardBorder: string;
 }
@@ -92,6 +93,7 @@ const mesa: { light: Palette; dark: Palette } = {
     gold: "#B7861F", // 3,26:1 — ícones e filetes, não texto corrido
     accentFill: "#C22B45",
     onAccentFill: "#FFFFFF", // 5,64:1
+    accentStroke: "#7F8896", // banda já se separa do fundo (5,15:1): filete dispensável
     iconDefault: "#5A6172",
     cardBorder: "#7F8896",
   },
@@ -114,6 +116,7 @@ const mesa: { light: Palette; dark: Palette } = {
     gold: "#FFCA28", // 10,79:1
     accentFill: "#7C3AED",
     onAccentFill: "#FFFFFF",
+    accentStroke: "#6B7280", // 3,31:1 contra o fundo: filete dispensável
     iconDefault: "#94A3B8",
     cardBorder: "#6B7280",
   },
@@ -141,6 +144,7 @@ const grimorio: { light: Palette; dark: Palette } = {
     gold: "#8A6414", // 4,70:1 como texto
     accentFill: "#E8B45C", // 1,66:1 como texto → usar sempre com onAccentFill
     onAccentFill: "#2A1F18", // 8,50:1
+    accentStroke: "#4E3116", // gold sobre papel é 1,73:1: a banda só existe com filete de couro (7,01:1)
     iconDefault: "#684E3F",
     cardBorder: "#8A7365",
   },
@@ -163,17 +167,18 @@ const grimorio: { light: Palette; dark: Palette } = {
     gold: "#E8B45C",
     accentFill: "#E8B45C",
     onAccentFill: "#1C1410", // 9,61:1
+    accentStroke: "#8C7B6B", // 9,61:1 contra o fundo: filete dispensável
     iconDefault: "#B9A79A",
     cardBorder: "#8C7B6B",
   },
 };
 
 // E — "Vinho de Mesa": identidade gerada pelo Figma Make a partir das âncoras
-// declaradas nos decks e exportada como PNG (docs/IDENTIDADE_VISUAL.md §11).
+// declaradas nos decks e exportada como PNG (docs/IDENTIDADE_VISUAL.md §11 e §12).
 // Background, surface, primary, accentFill, borders e hp foram medidos pixel a
-// pixel dos 7 artboards exportados. O design não desenhou success, info nem gold:
-// #566766 e #A89B94 vêm das ops de cor dos PDFs/pptx dos decks; #3A5A86, #F0786C,
-// #7A5A24, #7FB6A8 e #E8B45C são derivados e marcados como tais.
+// pixel dos 7 artboards exportados. success, info, gold e error escuro foram
+// derivados por nós na primeira rodada e confirmados, valor por valor, pela
+// segunda rodada do design (§12).
 const vinho: { light: Palette; dark: Palette } = {
   light: {
     background: "#FAF9F5", // papel (55,7 % da ficha clara)
@@ -194,6 +199,7 @@ const vinho: { light: Palette; dark: Palette } = {
     gold: "#7A5A24", // derivado (latão); 5,63:1
     accentFill: "#5B2829", // banda estrutural, igual nos dois modos
     onAccentFill: "#FAF9F5", // 11,20:1
+    accentStroke: "#6E5D59", // banda já se separa do papel (10,01:1)
     iconDefault: "#6E5D59",
     cardBorder: "#6E5D59",
   },
@@ -216,6 +222,7 @@ const vinho: { light: Palette; dark: Palette } = {
     gold: "#E8B45C", // derivado (latão sobre charcoal); 7,00:1
     accentFill: "#5B2829", // banda bordô; texto papel 11,20:1
     onAccentFill: "#FAF9F5",
+    accentStroke: "#C98C84", // 1,29:1 contra o fundo: filete declarado pelo design (§12)
     iconDefault: "#C98C84",
     cardBorder: "#C98C84",
   },
@@ -243,6 +250,10 @@ export const INVISIBLE_PAIRS: ReadonlyArray<[string, string, string]> = [
   ["#5B2829", "#292522", "banda bordô ↔ fundo escuro"],
   ["#4A443E", "#292522", "filete do deck escuro ↔ fundo"],
   ["#D9CFC9", "#FAF9F5", "filete do deck ↔ papel"],
+  ["#FAF9F5", "#F5F1EB", "papel ↔ creme"],
+  ["#292522", "#342F2B", "fundo escuro ↔ surface"],
+  ["#342F2B", "#3B342F", "surface ↔ elevada"],
+  ["#EFE6DD", "#F5F1EB", "caixa elevada ↔ creme"],
 ];
 
 // Ritmo de 4/8 dp (observado no Pocket Bard e nas guidelines do catálogo UX).
