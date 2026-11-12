@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "dembrandt": {
+        "type": "local",
+        "command": ["npx", "--yes", "--ignore-scripts", "dembrandt@0.39.2", "mcp"],
+        "environment": {
+          "DEMBRANDT_KEY": ""
+        }
+      }
+    }
+  },
+  "permissions": [
+    { "action": "dembrandt_*", "resource": "*", "effect": "ask" }
+  ]
+}
