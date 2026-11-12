@@ -11,7 +11,7 @@ import {
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor, type Palette } from "@/constants/design-tokens";
+import { actionStyle, chipFor, type Palette } from "@/constants/design-tokens";
 import { Combatant, Skill } from "@/types/rpg";
 import { getActionKey } from "@/utils/rpgUtils";
 
@@ -27,6 +27,13 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
     standard: true,
     bonus: true,
     reaction: true,
+  };
+
+  // Tiles P/B/R: disponível = fill e ink declarados na paleta; gasto = neutro do kit.
+  const actionTiles = {
+    standard: actionStyle(colors, "standard", actions.standard),
+    bonus: actionStyle(colors, "bonus", actions.bonus),
+    reaction: actionStyle(colors, "reaction", actions.reaction),
   };
 
   const activeStance = item.stances?.find((s) => s.id === item.activeStanceId);
@@ -159,22 +166,22 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
         <View style={styles.detailsBody}>
           <View style={styles.actionTrackerRow}>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.standard && styles.miniActionUsed, actions.standard && { borderColor: colors.primary }] }
+              style={[styles.miniActionBtn, actionTiles.standard]}
               onPress={() => toggleAction("standard")}
             >
-              <Text style={[styles.miniActionText, actions.standard && { color: colors.primary }]}>P</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.standard.color }]}>P</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.bonus && styles.miniActionUsed, actions.bonus && { borderColor: colors.warning }] }
+              style={[styles.miniActionBtn, actionTiles.bonus]}
               onPress={() => toggleAction("bonus")}
             >
-              <Text style={[styles.miniActionText, actions.bonus && { color: colors.warning }]}>B</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.bonus.color }]}>B</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniActionBtn, actions.reaction && styles.miniActionUsed, actions.reaction && { borderColor: colors.info }] }
+              style={[styles.miniActionBtn, actionTiles.reaction]}
               onPress={() => toggleAction("reaction")}
             >
-              <Text style={[styles.miniActionText, actions.reaction && { color: colors.info }]}>R</Text>
+              <Text style={[styles.miniActionText, { color: actionTiles.reaction.color }]}>R</Text>
             </TouchableOpacity>
             
             <TouchableOpacity
@@ -294,9 +301,6 @@ const getStyles = (colors: Palette) =>
     detailsBody: { padding: 12, backgroundColor: colors.inputBg, borderTopWidth: 1, borderTopColor: colors.border },
     actionTrackerRow: { flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" },
     miniActionBtn: { width: 32, height: 28, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    // Chip "usado" segue a regra do design: fill neutro, borda e texto semanticos.
-    // Preencher com a cor da borda deixava o texto a 1,75:1 em E escuro.
-    miniActionUsed: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     miniActionText: { fontSize: 12, fontWeight: "bold", color: colors.text },
     resetTurnBtn: { marginLeft: "auto", padding: 6, backgroundColor: colors.inputBg, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
     detailSection: { marginBottom: 12 },

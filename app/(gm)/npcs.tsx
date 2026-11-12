@@ -309,7 +309,15 @@ const getStyles = (colors: any) =>
       // borderBottomColor: colors.border,
     },
     screenTitle: { fontSize: 20, fontWeight: "bold", color: colors.text },
-    iconBtn: { flexDirection: "row", alignItems: "center" },
+    // O chip do botão (ghost/disabled) só parece um chip se tiver raio e respiro:
+    // sem isto o filete de 1 px virava um retângulo colado no ícone.
+    iconBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+    },
 
     // Botão Flutuante (FAB)
     fab: {

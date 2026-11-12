@@ -47,6 +47,15 @@ export interface Palette {
   chipBorder: string; // filete do chip (mínimo 3:1 sobre surface)
   iconDefault: string;
   cardBorder: string;
+  // Tiles das três ações do turno. Cada paleta declara fill e ink próprios:
+  // "primary/secondary/warning" colidem entre si (em E escuro secondary e
+  // warning são o mesmo hex #C98C84) e deixariam Bônus e Reação indistinguíveis.
+  actionStandard: string;
+  onActionStandard: string;
+  actionBonus: string;
+  onActionBonus: string;
+  actionReaction: string;
+  onActionReaction: string;
 }
 
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
@@ -112,6 +121,12 @@ const mesa: { light: Palette; dark: Palette } = {
     chipBorder: "#6A3AB8", // 7,22:1 sobre surface
     iconDefault: "#5A6172",
     cardBorder: "#7F8896",
+    actionStandard: "#6A3AB8", // 7,22:1
+    onActionStandard: "#FFFFFF",
+    actionBonus: "#8A6414", // 5,37:1
+    onActionBonus: "#FFFFFF",
+    actionReaction: "#14655A", // 6,91:1
+    onActionReaction: "#FFFFFF",
   },
   dark: {
     background: "#0F0F23",
@@ -143,6 +158,12 @@ const mesa: { light: Palette; dark: Palette } = {
     chipBorder: "#6B7280", // primary só dá 2,90:1 sobre surface; a borda passa 3,41:1
     iconDefault: "#94A3B8",
     cardBorder: "#6B7280",
+    actionStandard: "#7C3AED", // branco 5,70:1
+    onActionStandard: "#FFFFFF",
+    actionBonus: "#FFCA28", // ink escuro 12,34:1; branco dá 1,74:1
+    onActionBonus: "#0F0F23",
+    actionReaction: "#4ADE80", // 10,83:1
+    onActionReaction: "#0F0F23",
   },
 };
 
@@ -179,6 +200,12 @@ const grimorio: { light: Palette; dark: Palette } = {
     chipBorder: "#4E3116", // 10,37:1 sobre surface
     iconDefault: "#684E3F",
     cardBorder: "#8A7365",
+    actionStandard: "#4E3116", // 10,83:1
+    onActionStandard: "#FFF3E6",
+    actionBonus: "#8A6414", // 4,91:1
+    onActionBonus: "#FFF3E6",
+    actionReaction: "#34695C", // 5,79:1
+    onActionReaction: "#FFF3E6",
   },
   dark: {
     background: "#1C1410",
@@ -210,6 +237,12 @@ const grimorio: { light: Palette; dark: Palette } = {
     chipBorder: "#E8B45C", // 8,50:1 sobre surface
     iconDefault: "#B9A79A",
     cardBorder: "#8C7B6B",
+    actionStandard: "#E8B45C", // 9,61:1
+    onActionStandard: "#1C1410",
+    actionBonus: "#7FB6A8", // 7,92:1
+    onActionBonus: "#1C1410",
+    actionReaction: "#8FB8D6", // 8,64:1
+    onActionReaction: "#1C1410",
   },
 };
 
@@ -250,6 +283,12 @@ const vinho: { light: Palette; dark: Palette } = {
     chipBorder: "#5A2A6E", // 9,37:1 sobre surface
     iconDefault: "#6E5D59",
     cardBorder: "#6E5D59",
+    actionStandard: "#5A2A6E", // roxo de ação do design; 10,01:1
+    onActionStandard: "#FAF9F5",
+    actionBonus: "#8B3F3D", // terracota; 6,93:1
+    onActionBonus: "#FAF9F5",
+    actionReaction: "#566766", // verdigris; 5,65:1
+    onActionReaction: "#FAF9F5",
   },
   dark: {
     background: "#292522", // charcoal (55,6 % da ficha escura)
@@ -281,6 +320,12 @@ const vinho: { light: Palette; dark: Palette } = {
     chipBorder: "#9A9AF5", // 5,24:1 sobre surface
     iconDefault: "#C98C84",
     cardBorder: "#C98C84",
+    actionStandard: "#9A9AF5", // periwinkle; 6,74:1
+    onActionStandard: "#231A1A",
+    actionBonus: "#C98C84", // terracota; 6,13:1
+    onActionBonus: "#231A1A",
+    actionReaction: "#7FB6A8", // verdigris; 7,42:1
+    onActionReaction: "#231A1A",
   },
 };
 
@@ -396,6 +441,41 @@ export function buttonStyle(
     backgroundColor: palette[semantic],
     color: ink,
     borderColor: palette[semantic],
+    borderWidth: 1,
+    borderStyle: "solid",
+  };
+}
+
+export type ActionKind = "standard" | "bonus" | "reaction";
+
+const ACTION_TOKENS: Record<ActionKind, { fill: keyof Palette; ink: keyof Palette }> = {
+  standard: { fill: "actionStandard", ink: "onActionStandard" },
+  bonus: { fill: "actionBonus", ink: "onActionBonus" },
+  reaction: { fill: "actionReaction", ink: "onActionReaction" },
+};
+
+/**
+ * Tile de ação do turno (Padrão / Bônus / Reação):
+ *   disponível → fill e ink declarados por paleta
+ *   gasto      → estado neutro do kit (inputBg + filete + tinta do corpo)
+ * Os tokens são próprios porque as semânticas genéricas colidem: em E escuro
+ * `secondary` e `warning` são o mesmo `#C98C84`, e Bônus e Reação ficariam
+ * indistinguíveis. O ink sempre senta sobre o próprio fill, nunca sobre a surface.
+ *
+ * actionStyle(PALETTES.vinho.dark, "reaction", true)
+ *   → { backgroundColor: "#7FB6A8", color: "#231A1A", ... }
+ */
+export function actionStyle(
+  palette: Palette,
+  kind: ActionKind,
+  available: boolean,
+): Chip {
+  if (!available) return buttonStyle(palette, "primary", "disabled");
+  const { fill, ink } = ACTION_TOKENS[kind];
+  return {
+    backgroundColor: palette[fill],
+    color: palette[ink],
+    borderColor: palette[fill],
     borderWidth: 1,
     borderStyle: "solid",
   };

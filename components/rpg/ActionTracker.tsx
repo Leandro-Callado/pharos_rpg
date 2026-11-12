@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { buttonStyle, type ChipSemantic, type Palette } from "@/constants/design-tokens";
+import { actionStyle, type ActionKind, type Palette } from "@/constants/design-tokens";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -23,63 +23,38 @@ export const ActionTracker = ({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  // Cada tipo de ação é uma semântica da paleta; "gasto" é o estado desabilitado
-  // do kit (fill e filete neutros), nunca opacity. Ex-#fb8c00 e #8e24aa eram hex
-  // Material sem ink declarado.
-  const actionsConfig: {
-    type: ActionType;
-    label: string;
-    icon: any;
-    semantic: ChipSemantic;
-  }[] = [
-    {
-      type: "standard",
-      label: "Padrão",
-      icon: "sword-cross",
-      semantic: "primary",
-    },
-    {
-      type: "bonus",
-      label: "Bônus",
-      icon: "star-four-points",
-      semantic: "warning",
-    },
-    {
-      type: "reaction",
-      label: "Reação",
-      icon: "shield-alert",
-      semantic: "secondary",
-    },
+  // Cada tipo de ação tem token próprio na paleta (actionStyle). "Gasto" é o
+  // estado neutro do kit, nunca opacity. Ex-#fb8c00 e #8e24aa eram hex Material
+  // sem ink declarado. O ink do ícone vem do tile: sentar sobre `surface` um ink
+  // declarado para o fill saturado dava 1,29:1 em E escuro.
+  const actionsConfig: { type: ActionKind; label: string; icon: any }[] = [
+    { type: "standard", label: "Padrão", icon: "sword-cross" },
+    { type: "bonus", label: "Bônus", icon: "star-four-points" },
+    { type: "reaction", label: "Reação", icon: "shield-alert" },
   ];
 
   return (
     <View style={styles.actionsRow}>
-      {actionsConfig.map(({ type, label, icon, semantic }) => {
+      {actionsConfig.map(({ type, label, icon }) => {
         const isActive = turnActions[type];
-        const button = buttonStyle(colors, semantic, isActive ? "solid" : "disabled");
+        const tile = actionStyle(colors, type, isActive);
 
         return (
           <TouchableOpacity
             key={type}
-            style={[styles.actionBtn, button]}
+            style={[styles.actionBtn, tile]}
             onPress={() => onToggle(type)}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconCircle, { backgroundColor: isActive ? colors.surface : colors.inputBg }]}>
-              <MaterialCommunityIcons
-                name={icon}
-                size={16}
-                color={button.color}
-              />
+            <View style={styles.iconCircle}>
+              <MaterialCommunityIcons name={icon} size={16} color={tile.color} />
             </View>
-            <Text
-              style={[styles.actionBtnText, { color: button.color }]}
-            >
+            <Text style={[styles.actionBtnText, { color: tile.color }]}>
               {label}
             </Text>
             {!isActive && (
               <View style={styles.spentOverlay}>
-                <MaterialCommunityIcons name="close" size={12} color={colors.textSecondary} />
+                <MaterialCommunityIcons name="close" size={12} color={colors.text} />
               </View>
             )}
           </TouchableOpacity>

@@ -417,6 +417,65 @@ test('todo estado desabilitado declara fill e filete', () => {
   assert.deepEqual(offenders, [], `estado neutro sem filete declarado: ${offenders.join(', ')}`);
 });
 
+// Os três tiles de ação do turno precisam ser distinguíveis por matiz, não por
+// luminância: em E escuro `secondary` e `warning` são o mesmo #C98C84, e Bônus e
+// Reação saíram indistinguíveis. Por isso cada paleta declara actionStandard,
+// actionBonus e actionReaction — e o ink só pode sentar sobre o próprio fill.
+function hueOf(hex) {
+  const value = hex.slice(1);
+  const channel = (i) => parseInt(value.slice(i * 2, i * 2 + 2), 16) / 255;
+  const [r, g, b] = [channel(0), channel(1), channel(2)];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === min) return 0;
+  const delta = max - min;
+  const segment =
+    max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return (segment * 60 + 360) % 360;
+}
+
+function hueDistance(first, second) {
+  const diff = Math.abs(hueOf(first) - hueOf(second));
+  return Math.min(diff, 360 - diff);
+}
+
+test('os três tiles de ação têm matizes distintos e ink AA sobre o próprio fill', () => {
+  const { PALETTES, contrastRatio, actionStyle } = tokenModule();
+  const kinds = ['standard', 'bonus', 'reaction'];
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const fills = kinds.map((kind) => actionStyle(colors, kind, true).backgroundColor);
+      for (let i = 0; i < kinds.length; i++) {
+        const tile = actionStyle(colors, kinds[i], true);
+        const ratio = contrastRatio(tile.color, tile.backgroundColor);
+        assert.ok(
+          ratio >= 4.5,
+          `${id}/${variant} ${kinds[i]}: ink ${tile.color} sobre ${tile.backgroundColor} = ${ratio.toFixed(2)}:1`
+        );
+        for (let j = i + 1; j < kinds.length; j++) {
+          // "Distinguível" = matiz afastado OU diferença clara de luminância.
+          // Dois browns da mesma familia (D claro) são legíveis mesmo com matiz
+          // próximo; dois hex idênticos nunca são.
+          const distinctHue = hueDistance(fills[i], fills[j]) >= 30;
+          const distinctLightness = contrastRatio(fills[i], fills[j]) >= 1.3;
+          assert.ok(
+            distinctHue || distinctLightness,
+            `${id}/${variant}: ${kinds[i]} (${fills[i]}) e ${kinds[j]} (${fills[j]}) são indistinguíveis`
+          );
+        }
+      }
+      // Gasto: volta ao neutro do kit, nunca ao fill saturado.
+      const spent = actionStyle(colors, 'standard', false);
+      assert.equal(spent.backgroundColor, colors.inputBg, `${id}/${variant} tile gasto não usa o fill neutro`);
+      assert.ok(
+        contrastRatio(spent.color, spent.backgroundColor) >= 4.5,
+        `${id}/${variant} tile gasto: tinta ilegível`
+      );
+    }
+  }
+});
+
 // Chip do kit de componentes: fill neutro opaco, ink e filete semânticos. A
 // função resolve o ink por contraste, então nenhum componente precisa de "#fff".
 const CHIP_SEMANTICS = [

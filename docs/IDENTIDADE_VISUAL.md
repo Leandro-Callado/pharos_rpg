@@ -896,8 +896,50 @@ estado. Fora da regra.
 7. Toda style de estado desabilitado (`*Disabled`, `*Locked`, `*Spent`, `*Used`)
    declara fill **e** filete.
 
-**Validado:** 149 testes (144 → 149), lint exit 0, `tsc --noEmit` exit 0,
-`expo export --platform web` OK.
+### 18.5 Segunda rodada: tiles de ação, chip sem raio e tinta do avatar
+
+O operador olhou o app e apontou três defeitos. Todos são consequência da mesma
+regra: **tinta e fill têm ser declarados juntos, e a tinta só vale sobre o fill
+para o qual foi medida.**
+
+**Ícones invisíveis (Padrão / Bônus / Reação).** Em `components/rpg/ActionTracker.tsx`
+o ícone sentava em `iconCircle` com `backgroundColor: colors.surface`, enquanto o
+ink (`onPrimary`) foi declarado para o fill saturado. Em E escuro isso dá
+`#231A1A` sobre `#342F2B` = **1,29:1** — o ícone desaparece. O `iconCircle` deixou
+de overridear o fundo: o ícone usa o ink do próprio tile.
+
+**Bônus e Reação indistinguíveis.** As semânticas genéricas colidem: em E escuro
+`secondary`, `warning`, `border` e `iconDefault` são todos `#C98C84`. Por isso cada
+paleta declara três tokens próprios:
+
+| paleta / modo | Padrão | Bônus | Reação |
+|---|---|---|---|
+| A claro | `#6A3AB8` (7,22:1) | `#8A6414` (5,37:1) | `#14655A` (6,91:1) |
+| A escuro | `#7C3AED` (5,70:1) | `#FFCA28` (12,34:1) | `#4ADE80` (10,83:1) |
+| D claro | `#4E3116` (10,83:1) | `#8A6414` (4,91:1) | `#34695C` (5,79:1) |
+| D escuro | `#E8B45C` (9,61:1) | `#7FB6A8` (7,92:1) | `#8FB8D6` (8,64:1) |
+| E claro | `#5A2A6E` (10,01:1) | `#8B3F3D` (6,93:1) | `#566766` (5,65:1) |
+| E escuro | `#9A9AF5` (6,74:1) | `#C98C84` (6,13:1) | `#7FB6A8` (7,42:1) |
+
+`actionStyle(palette, kind, available)` devolve o tile; `available === false` é o
+estado neutro do kit (`inputBg` + filete + `text`), nunca opacity. A trava exige,
+para cada paleta e modo, ink ≥ 4,5:1 sobre o próprio fill **e** que nenhum par de
+tiles seja indistinguível: matiz afastado (≥ 30°) ou luminância ≥ 1,3:1. Em D claro
+Padrão (`#4E3116`) e Bônus (`#8A6414`) são da mesma família brown — matiz próximo,
+luminância 2,21:1, legíveis.
+
+**"Sincronizar na nuvem" com borda quadrada.** O filete de 1 px do chip estava
+aplicado a um container sem raio nem respiro (`iconBtn: { flexDirection, alignItems }`)
+em `app/(gm)/npcs.tsx`: o resultado era um retângulo colado no ícone. O botão agora
+tem `paddingVertical: 8`, `paddingHorizontal: 12` e `borderRadius: 10`.
+
+**Avatar do espectador.** `components/session/SpectatorCard.tsx` ainda usava
+`fallbackTextColor: "#fff"` sobre `colors.primary` — um dos 17 textos brancos
+restantes. Passou a `colors.onPrimary` (activo) e `colors.text` (inactivo).
+
+**Validado:** 150 testes (149 → 150), lint exit 0, `tsc --noEmit` exit 0,
+`expo export --platform web` OK. Literais hex fora de `design-tokens.ts`: 157
+(orcamento: 160).
 **Não validado:** renderização nativa (Expo 54 / RN 0.81). A única evidência
 visual continua sendo a exportação web; nada foi visto em emulador ou dispositivo.
 
@@ -905,7 +947,7 @@ visual continua sendo a exportação web; nada foi visto em emulador ou disposit
 
 ## 19. Próxima fatia
 
-1. **160 literais hex** e **17 textos brancos** restantes: botões sobre fills que
+1. **157 literais hex** e **17 textos brancos** restantes: botões sobre fills que
    ainda não são token (`#c62828`, `#2e7d32`, `#e65100`), ícones de avatar.
 2. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
 3. Escolha de paleta por jogador/mestre com persistência.

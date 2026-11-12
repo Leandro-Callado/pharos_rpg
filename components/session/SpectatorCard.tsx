@@ -47,7 +47,7 @@ const SpectatorCardComponent = ({
             size={48}
             name={item.name}
             fallbackBgColor={isActive ? colors.primary : colors.inputBg}
-            fallbackTextColor={isActive ? "#fff" : colors.textSecondary}
+            fallbackTextColor={isActive ? colors.onPrimary : colors.text}
           />
         </View>
 
