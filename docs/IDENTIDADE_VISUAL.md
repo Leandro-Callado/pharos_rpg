@@ -318,6 +318,13 @@ Regras de estado e estrutura (de 7.2 e do catálogo UX):
 4. Pendência: o arquivo Figma Make ainda não foi incorporado — precisa chegar como
    Design, screenshots ou PDF/PNG (§7.4).
 
+**Registro da mesma data — validação visual concluída.** O operador conferiu
+A × D × E em `/theme-preview`, claro e escuro. **E — "Vinho de Mesa" é a direção
+aprovada.** Ela ainda não vira o `default` do código: `mesa` segue ativa até a fatia
+dos chips, porque ligar E agora deixaria 28 blocos de texto branco literal sobre
+`colors.primary` a 2,53:1 no modo escuro. Aprovação da identidade ≠ aprovação de
+todas as telas.
+
 ---
 
 ## 10. Fatia 1 implementada: camada de tokens + seletor A × D
@@ -442,8 +449,9 @@ Os 17 rótulos dos palette boards (15 pares distintos) conferem com a fórmula W
 ### 11.4 Estado em código
 
 `constants/design-tokens.ts` ganhou a paleta `vinho` (E) ao lado de `mesa` (A) e
-`grimorio` (D). **O padrão continua sendo A** até aprovação; E é selecionável em
-`/theme-preview` ou por `EXPO_PUBLIC_PHAROS_PALETTE=vinho`.
+`grimorio` (D). **A direção E está aprovada** (§9), mas o `default` do código
+continua sendo A até a fatia dos chips; E é selecionável em `/theme-preview` ou por
+`EXPO_PUBLIC_PHAROS_PALETTE=vinho`.
 
 Travas novas em `tests/design-tokens.cjs` (14 testes no arquivo, todos passando):
 - âncoras de E iguais aos valores medidos nos artboards;
