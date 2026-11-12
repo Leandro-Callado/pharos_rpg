@@ -23,17 +23,22 @@ export interface Palette {
   primary: string; // ação principal
   onPrimary: string; // texto sobre primary
   secondary: string;
+  onSecondary: string; // ink sobre secondary
   text: string;
   textSecondary: string;
   border: string; // divisores e contornos (mínimo 3:1)
   inputBg: string; // fundo de campos
   error: string;
+  onError: string; // ink sobre error (>= 4,5:1)
   success: string;
+  onSuccess: string; // ink sobre success
   warning: string;
+  onWarning: string; // ink sobre warning
   info: string;
+  onInfo: string; // ink sobre info
   hp: string; // barra e ícone de vida; o valor/rótulo do HP usa `text`, não esta cor
   focus: string; // contorno de foco (2px)
-  gold: string; // loot/ouro
+  gold: string; // loot/ouro: ícone e filete, nunca fill que carregue texto
   accentFill: string; // preenchimento de destaque
   onAccentFill: string; // texto sobre accentFill
   accentStroke: string; // filete da banda: obrigatório quando o fill não se separa do fundo
@@ -83,14 +88,19 @@ const mesa: { light: Palette; dark: Palette } = {
     primary: "#6A3AB8", // branco 7,22:1
     onPrimary: "#FFFFFF",
     secondary: "#0B7A6E", // 5,22:1
+    onSecondary: "#FFFFFF", // 5,22:1 sobre o fill
     text: "#333333",
     textSecondary: "#5A6172", // 6,20:1
     border: "#7F8896", // 3,58:1 (mínimo 3:1 para não-texto)
     inputBg: "#F7F7FB",
     error: "#C22B45", // 5,64:1
+    onError: "#FFFFFF", // 5,64:1 sobre o fill
     success: "#14655A", // 6,91:1
+    onSuccess: "#FFFFFF", // 6,91:1
     warning: "#8A6414", // 5,37:1
+    onWarning: "#FFFFFF", // 5,37:1
     info: "#1565C0", // 5,75:1
+    onInfo: "#FFFFFF", // 5,75:1
     hp: "#C62828", // 5,62:1
     focus: "#1565C0",
     gold: "#B7861F", // 3,26:1 — ícones e filetes, não texto corrido
@@ -109,14 +119,19 @@ const mesa: { light: Palette; dark: Palette } = {
     primary: "#7C3AED", // branco 5,70:1
     onPrimary: "#FFFFFF",
     secondary: "#03DAC6", // 9,31:1
+    onSecondary: "#0F0F23", // 10,65:1 — no escuro o ink do fill saturado é a tinta escura
     text: "#E2E8F0",
     textSecondary: "#94A3B8", // 6,44:1
     border: "#6B7280", // 3,41:1
     inputBg: "#171528",
     error: "#F2475E", // 4,59:1 sobre surface (AA)
+    onError: "#0F0F23", // 5,25:1; branco sobre este fill é 3,60:1
     success: "#4ADE80", // 10,83:1
+    onSuccess: "#0F0F23", // 10,83:1; branco dá 1,74:1
     warning: "#FFCA28", // 12,34:1
+    onWarning: "#0F0F23", // 12,34:1
     info: "#42A5F5", // 6,23:1
+    onInfo: "#0F0F23", // 7,13:1
     hp: "#EF5350", // 4,73:1
     focus: "#42A5F5",
     gold: "#FFCA28", // 10,79:1
@@ -140,14 +155,19 @@ const grimorio: { light: Palette; dark: Palette } = {
     primary: "#4E3116", // branco 11,83:1
     onPrimary: "#FFF3E6", // 10,83:1
     secondary: "#A05A2B", // terracota 4,61:1
+    onSecondary: "#FFF3E6", // 4,81:1 sobre o fill
     text: "#2A1F18", // 14,07:1
     textSecondary: "#684E3F", // 6,69:1
     border: "#8A7365", // 3,90:1
     inputBg: "#F7EBDD",
     error: "#B14A3A", // 4,71:1
+    onError: "#FFF3E6", // 4,91:1
     success: "#34695C", // verdigris 5,54:1
+    onSuccess: "#FFF3E6", // 5,79:1
     warning: "#8A6414", // 4,70:1
+    onWarning: "#FFF3E6", // 4,91:1
     info: "#3A6A93", // 5,02:1
+    onInfo: "#FFF3E6", // 5,25:1
     hp: "#B14A3A", // 4,71:1
     focus: "#3A6A93",
     gold: "#8A6414", // 4,70:1 como texto
@@ -166,14 +186,19 @@ const grimorio: { light: Palette; dark: Palette } = {
     primary: "#E8B45C", // gold; ink #1C1410 = 9,61:1 — nunca branco (1,89:1)
     onPrimary: "#1C1410",
     secondary: "#7FB6A8", // 7,00:1
+    onSecondary: "#1C1410", // 7,92:1 sobre o fill
     text: "#F5E7DC", // 13,27:1
     textSecondary: "#B9A79A", // 6,93:1
     border: "#8C7B6B", // 3,95:1
     inputBg: "#342619", // texto 12,07:1
     error: "#E4675B", // 4,89:1
+    onError: "#1C1410", // 5,52:1
     success: "#7FB6A8",
+    onSuccess: "#1C1410", // 7,92:1
     warning: "#E8B45C", // 8,50:1
+    onWarning: "#1C1410", // 9,61:1
     info: "#8FB8D6", // 7,64:1
+    onInfo: "#1C1410", // 8,64:1
     hp: "#C0493A", // 3,25:1 — barra e ícone; texto usa error
     focus: "#8FB8D6",
     gold: "#E8B45C",
@@ -201,14 +226,19 @@ const vinho: { light: Palette; dark: Palette } = {
     primary: "#5A2A6E", // ação; papel 10,01:1
     onPrimary: "#FAF9F5",
     secondary: "#532654", // plum; nunca ao lado do bordô (1,00:1)
+    onSecondary: "#FAF9F5", // 11,24:1 sobre o fill
     text: "#231A1A", // 16,15:1 sobre papel
     textSecondary: "#6E5D59", // 5,91 papel / 5,53 surface
     border: "#6E5D59", // 5,53:1 — a borda é o que separa os cards
     inputBg: "#EFE6DD", // caixa elevada declarada no design; tinta 13,80:1
     error: "#A0344A", // 6,05:1
+    onError: "#FAF9F5", // 6,46:1
     success: "#566766", // verdigris dos gráficos do deck; 5,29:1 sobre surface
+    onSuccess: "#FAF9F5", // 5,65:1
     warning: "#8B3F3D", // terracota; 6,49:1
+    onWarning: "#FAF9F5", // 6,93:1
     info: "#3A5A86", // derivado; 6,25:1
+    onInfo: "#FAF9F5", // 6,67:1
     hp: "#A0344A", // 6,05:1
     focus: "#5A2A6E",
     gold: "#7A5A24", // derivado (latão); 5,63:1
@@ -227,14 +257,19 @@ const vinho: { light: Palette; dark: Palette } = {
     primary: "#9A9AF5", // periwinkle; tinta #231A1A = 6,74:1
     onPrimary: "#231A1A",
     secondary: "#C98C84", // terracota clara; 4,77:1 (no design é "aviso e borda")
+    onSecondary: "#231A1A", // 6,13:1 sobre o fill
     text: "#FAF9F5", // 12,56:1 sobre surface
     textSecondary: "#C98C84", // texto secundário medido nas magias/badges
     border: "#C98C84", // 4,77:1 — borda real dos cards no escuro
     inputBg: "#3B342F", // surface elevada
     error: "#F0786C", // derivado; #E4675B é 4,03:1 sobre surface e não passa AA
+    onError: "#231A1A", // 6,16:1
     success: "#7FB6A8", // derivado; 5,77:1
+    onSuccess: "#231A1A", // 7,42:1
     warning: "#C98C84",
+    onWarning: "#231A1A", // 6,13:1
     info: "#9A9AF5",
+    onInfo: "#231A1A", // 6,74:1
     hp: "#E4675B", // 4,62 sobre background, 4,03 sobre surface → barra/ícone
     focus: "#9A9AF5",
     gold: "#E8B45C", // derivado (latão sobre charcoal); 7,00:1

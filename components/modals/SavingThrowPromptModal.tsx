@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Character, SavingThrowRequest, SavingThrowSubmission } from "@/types/rpg";
 import { calculateAreaDamage, getTargetSaveModifier, resolveSavingThrow } from "@/utils/combatRules";
 import { generateSafeId } from "@/utils/stringUtils";
@@ -45,8 +46,11 @@ export const SavingThrowPromptModal = ({
   onClose,
   onSubmitSave,
 }: SavingThrowPromptModalProps) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  // Chips de resultado: fill neutro opaco, ink e filete semânticos.
+  const passChip = chipFor(colors, "success");
+  const failChip = chipFor(colors, "error");
 
   const [targetStates, setTargetStates] = useState<Record<string, TargetRollState>>({});
   const [manualInputs, setManualInputs] = useState<Record<string, string>>({});
@@ -188,7 +192,7 @@ export const SavingThrowPromptModal = ({
           {/* HEADER COM ALERTA */}
           <View style={styles.header}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <MaterialCommunityIcons name="shield-alert" size={24} color="#e65100" />
+              <MaterialCommunityIcons name="shield-alert" size={24} color={colors.warning} />
               <Text style={styles.title}>Salvaguarda Exigida!</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -234,7 +238,7 @@ export const SavingThrowPromptModal = ({
                   <View style={styles.targetCardHeader}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       {target.isPet && (
-                        <MaterialCommunityIcons name="paw" size={18} color="#9c27b0" />
+                        <MaterialCommunityIcons name="paw" size={18} color={colors.secondary} />
                       )}
                       <Text style={styles.targetName}>
                         {target.name} {target.isPet ? "(Companheiro)" : ""}
@@ -254,7 +258,7 @@ export const SavingThrowPromptModal = ({
                         onPress={() => handleRollTarget(target)}
                         disabled={isRolling}
                       >
-                        <MaterialCommunityIcons name="dice-d20" size={22} color="#fff" />
+                        <MaterialCommunityIcons name="dice-d20" size={22} color={colors.onPrimary} />
                         <Text style={styles.rollBtnText}>
                           {isRolling ? "Rolando d20..." : "ROLAR SALVAGUARDA"}
                         </Text>
@@ -285,18 +289,18 @@ export const SavingThrowPromptModal = ({
                         <View
                           style={[
                             styles.outcomeBadge,
-                            state.passed ? styles.outcomePassed : styles.outcomeFailed,
+                            state.passed ? passChip : failChip,
                           ]}
                         >
                           <Ionicons
                             name={state.passed ? "checkmark-circle" : "close-circle"}
                             size={16}
-                            color={state.passed ? "#2e7d32" : "#c62828"}
+                            color={state.passed ? passChip.color : failChip.color}
                           />
                           <Text
                             style={[
                               styles.outcomeText,
-                              state.passed ? { color: "#2e7d32" } : { color: "#c62828" },
+                              { color: state.passed ? passChip.color : failChip.color },
                             ]}
                           >
                             {state.passed ? "SUCESSO (Passou)" : "FALHA"}
@@ -325,14 +329,14 @@ export const SavingThrowPromptModal = ({
                             style={styles.submitBtn}
                             onPress={() => handleSubmit(target)}
                           >
-                            <Ionicons name="send" size={16} color="#fff" />
+                            <Ionicons name="send" size={16} color={colors.onSuccess} />
                             <Text style={styles.submitBtnText}>ENVIAR SALVAGUARDA</Text>
                           </TouchableOpacity>
                         </View>
                       ) : (
                         <View style={styles.submittedBanner}>
-                          <Ionicons name="checkmark-done-circle" size={18} color="#2e7d32" />
-                          <Text style={styles.submittedText}>
+                          <Ionicons name="checkmark-done-circle" size={18} color={passChip.color} />
+                          <Text style={[styles.submittedText, { color: passChip.color }]}>
                             Salvaguarda enviada! Aguardando o mestre aplicar o dano...
                           </Text>
                         </View>
@@ -349,7 +353,7 @@ export const SavingThrowPromptModal = ({
   );
 };
 
-const getStyles = (colors: any, isDark: boolean) =>
+const getStyles = (colors: any) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -362,7 +366,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderRadius: 16,
       maxHeight: "90%",
       borderWidth: 1.5,
-      borderColor: "#e65100",
+      borderColor: colors.warning,
       overflow: "hidden",
     },
     header: {
@@ -371,20 +375,20 @@ const getStyles = (colors: any, isDark: boolean) =>
       alignItems: "center",
       paddingHorizontal: 16,
       paddingVertical: 14,
-      backgroundColor: isDark ? "#2a1b0a" : "#fff3e0",
+      backgroundColor: colors.inputBg,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
     title: {
       fontSize: 17,
       fontWeight: "bold",
-      color: isDark ? "#ffb74d" : "#e65100",
+      color: colors.text,
     },
     content: {
       padding: 16,
     },
     infoBox: {
-      backgroundColor: isDark ? "#1f1f1f" : "#f5f5f5",
+      backgroundColor: colors.inputBg,
       borderRadius: 10,
       padding: 12,
       marginBottom: 16,
@@ -419,7 +423,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.textSecondary,
     },
     targetCard: {
-      backgroundColor: isDark ? "#242424" : "#ffffff",
+      backgroundColor: colors.surface,
       borderRadius: 12,
       padding: 14,
       marginBottom: 14,
@@ -441,7 +445,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.text,
     },
     modBadge: {
-      backgroundColor: isDark ? "#333" : "#e0e0e0",
+      backgroundColor: colors.chipFill,
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 6,
@@ -511,12 +515,8 @@ const getStyles = (colors: any, isDark: boolean) =>
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 6,
-    },
-    outcomePassed: {
-      backgroundColor: "#e8f5e9",
-    },
-    outcomeFailed: {
-      backgroundColor: "#ffebee",
+      borderWidth: 1,
+      borderStyle: "solid",
     },
     outcomeText: {
       fontSize: 12,
@@ -553,7 +553,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderRadius: 8,
     },
     submitBtnText: {
-      color: "#fff",
+      color: colors.onSuccess,
       fontWeight: "bold",
       fontSize: 13,
     },
@@ -561,14 +561,16 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      backgroundColor: isDark ? "#1b3320" : "#e8f5e9",
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.success,
       padding: 10,
       borderRadius: 8,
       marginTop: 6,
     },
     submittedText: {
       fontSize: 12,
-      color: isDark ? "#81c784" : "#2e7d32",
       flex: 1,
     },
   });

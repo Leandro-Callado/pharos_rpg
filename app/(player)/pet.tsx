@@ -194,7 +194,7 @@ export default function PetScreen() {
             Crie um para lutar ao seu lado no combate online!
           </Text>
           <TouchableOpacity style={styles.createBtn} onPress={openCreateModal}>
-            <Ionicons name="add-circle" size={20} color="#fff" />
+            <Ionicons name="add-circle" size={20} color={colors.onPrimary} />
             <Text style={styles.createBtnText}>CRIAR COMPANHEIRO</Text>
           </TouchableOpacity>
         </View>
@@ -289,7 +289,7 @@ export default function PetScreen() {
         <Text style={styles.sectionTitle}>Armas</Text>
         {pet.weapons?.melee && (
           <View style={styles.weaponItem}>
-            <Ionicons name="flash" size={16} color={colors.warning || "#FFA500"} />
+            <Ionicons name="flash" size={16} color={colors.warning} />
             <Text style={styles.weaponText}>
               {pet.weapons.melee.name} — {pet.weapons.melee.damage} ({pet.weapons.melee.range})
             </Text>
@@ -297,7 +297,7 @@ export default function PetScreen() {
         )}
         {pet.weapons?.ranged && (
           <View style={styles.weaponItem}>
-            <Ionicons name="locate" size={16} color={colors.info || "#2196F3"} />
+            <Ionicons name="locate" size={16} color={colors.info} />
             <Text style={styles.weaponText}>
               {pet.weapons.ranged.name} — {pet.weapons.ranged.damage} ({pet.weapons.ranged.range})
             </Text>
@@ -307,7 +307,7 @@ export default function PetScreen() {
 
       {/* Botão Remover */}
       <TouchableOpacity style={styles.removeBtn} onPress={handleRemovePet}>
-        <Ionicons name="trash" size={18} color="#fff" />
+        <Ionicons name="trash" size={18} color={colors.onError} />
         <Text style={styles.removeBtnText}>REMOVER COMPANHEIRO</Text>
       </TouchableOpacity>
 
@@ -381,7 +381,7 @@ export default function PetScreen() {
                     <Text style={{ color: colors.text }}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.modalBtn, { backgroundColor: colors.success, flex: 1 }]} onPress={handleSavePet}>
-                    <Text style={{ color: "#fff", fontWeight: "bold" }}>SALVAR</Text>
+                    <Text style={{ color: colors.onSuccess, fontWeight: "bold" }}>SALVAR</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -416,7 +416,7 @@ export default function PetScreen() {
                 <Text style={{ color: colors.text }}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalBtn, { backgroundColor: colors.success, flex: 1 }]} onPress={handleAddSkill}>
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>ADICIONAR</Text>
+                <Text style={{ color: colors.onSuccess, fontWeight: "bold" }}>ADICIONAR</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -472,8 +472,8 @@ const getStyles = (colors: any) =>
     weaponText: { fontSize: 14, color: colors.text },
 
     // Remove
-    removeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.error || "#D32F2F", padding: 14, borderRadius: 10, marginTop: 10 },
-    removeBtnText: { color: "#fff", fontWeight: "bold" },
+    removeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.error, padding: 14, borderRadius: 10, marginTop: 10 },
+    removeBtnText: { color: colors.onError, fontWeight: "bold" },
 
     // Modal
     modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 },

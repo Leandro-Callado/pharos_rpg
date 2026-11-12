@@ -1102,7 +1102,7 @@ const getStyles = (colors: any, isDark: any) =>
       padding: 10,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: "#ff7043" + "60",
+      borderColor: colors.warning,
       gap: 8,
       marginBottom: 12,
     },

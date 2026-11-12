@@ -9,10 +9,10 @@ const TOKEN_FILE = 'constants/design-tokens.ts';
 
 // Base medida antes da camada de tokens: 441 literais de cor em app/, components/,
 // constants/, context/, utils/. A fatia 1 eliminou os hex de theme.ts; cada fatia
-// seguinte baixa o teto. 336 medido em 2026-11-12 (comentários não
-// contam), depois de tokenizar os chips, tirar os 13 hex Material de
-// utils/conditionConfig.ts e matar os 4 fallbacks mortos `colors.hp || "#ef5350"`.
-const HEX_BUDGET = 336;
+// seguinte baixa o teto. 225 medido em 2026-11-12 (comentários não
+// contam): os chips mataram os tints, e a fatia do ink semântico derrubou os hex
+// Material dos modais, das fichas e das telas de campanha.
+const HEX_BUDGET = 225;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
 const ALPHA_TINT_BASELINE = 0;
@@ -20,8 +20,8 @@ const ALPHA_TINT_BASELINE = 0;
 // design não proíbe: sem elas o modal não deixa ver a mesa atrás. As demais são
 // tints de camada do tema antigo e devem virar chip/token fatia a fatia.
 const SCRIM_BASELINE = 21;
-const RGBA_LAYER_BASELINE = 51;
-const OPACITY_BASELINE = 24;
+const RGBA_LAYER_BASELINE = 43;
+const OPACITY_BASELINE = 23;
 
 function tokenModule() {
   const source = fs.readFileSync(TOKEN_FILE, 'utf8');
@@ -186,13 +186,15 @@ test('nenhum texto sobre primary usa branco literal', () => {
 // `colors.primary + "15"` eram 41 sites em 2026-11-12; a fatia dos chips (docs/
 // IDENTIDADE_VISUAL.md §14) substituiu todos por chipFill/chipText/chipBorder. O
 // número está travado em zero: voltar a usar alpha é uma falha, não um ratchet.
+// A regex é ampla porque a dívida também aparecia como `getStatusColor(st) + "22"`
+// e `"#ff7043" + "60"` — formas que `colors.x + "NN"` não pegava.
 function alphaTintCount() {
   let total = 0;
   for (const dir of UI_SOURCES) {
     for (const entry of fs.readdirSync(dir, { recursive: true })) {
       if (!/\.(ts|tsx)$/.test(`${dir}/${entry}`)) continue;
-      const source = fs.readFileSync(`${dir}/${entry}`, 'utf8');
-      total += (source.match(/colors\.[a-zA-Z]+ \+ "[0-9]{2}"/g) || []).length;
+      const source = stripComments(fs.readFileSync(`${dir}/${entry}`, 'utf8'));
+      total += (source.match(/[\w)]\s*\+\s"[\da-fA-F]{2}"(?![\da-fA-F])/g) || []).length;
     }
   }
   return total;
@@ -203,7 +205,7 @@ test('nenhum tint de cor usa alpha', () => {
   assert.equal(
     count,
     ALPHA_TINT_BASELINE,
-    `${count} sites usam colors.x + "NN"; o chip do design é opaco`
+    `${count} sites concatenam um suffix alpha; o chip do design é opaco`
   );
 });
 
@@ -330,6 +332,111 @@ test('chipFor cai para a tinta do corpo quando o acento não é legível', () =>
   );
 });
 
+// O kit não declara "onError/onSuccess", mas declares "opacidade de fill, texto,
+// borda e camada: 100 %". Sem ink por fill, o componente volta ao "#fff" — branco
+// sobre #F2475E é 3,60:1. Cada paleta declara o ink de cada fill saturado.
+const SEMANTIC_FILLS = ['error', 'success', 'warning', 'info', 'secondary'];
+
+function inkToken(fill) {
+  return 'on' + fill[0].toUpperCase() + fill.slice(1);
+}
+
+test('todo fill semântico tem ink declarado e AA', () => {
+  const { PALETTES, contrastRatio } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      for (const fill of SEMANTIC_FILLS) {
+        const ink = colors[inkToken(fill)];
+        assert.ok(ink, `${id}/${variant} não declara ${inkToken(fill)}`);
+        const ratio = contrastRatio(ink, colors[fill]);
+        assert.ok(
+          ratio >= 4.5,
+          `${id}/${variant} ${inkToken(fill)} ${ink} sobre ${colors[fill]} = ${ratio.toFixed(2)}:1`
+        );
+      }
+    }
+  }
+});
+
+// El ink do fill é escuro no modo escuro (mesa #0F0F23, grimório #1C1410, vinho
+// #231A1A). Um chip neutro só é legível se a tinta do corpo também passa sobre ele;
+// `textSecondary` não passa em E escuro (3,70:1), então o ink do chip vem sempre
+// de chipWith, nunca de textSecondary.
+test('text é legível sobre o fill do chip', () => {
+  const { PALETTES, contrastRatio } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const ratio = contrastRatio(colors.text, colors.chipFill);
+      assert.ok(
+        ratio >= 4.5,
+        `${id}/${variant} text ${colors.text} sobre chipFill ${colors.chipFill} = ${ratio.toFixed(2)}:1`
+      );
+    }
+  }
+});
+
+test('nenhuma style usa textSecondary como tinta de um chip', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const source = fs.readFileSync(path, 'utf8');
+      for (const match of source.matchAll(/([A-Za-z][A-Za-z0-9]*)\s*:\s*\{([^}]*)\}/g)) {
+        if (/backgroundColor:\s*colors\.chipFill/.test(match[2]) && /color:\s*colors\.textSecondary/.test(match[2])) {
+          offenders.push(`${path} → ${match[1]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `chip com tinta textSecondary (3,70:1 em E escuro): ${offenders.join(', ')}`
+  );
+});
+
+test('nenhum texto branco fica sobre um fill semântico', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const lines = fs.readFileSync(path, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (!/backgroundColor:\s*colors\.(error|success|warning|info|secondary)\b/.test(lines[i])) continue;
+        const window = lines.slice(Math.max(0, i - 8), i + 12).join('\n');
+        if (/color:\s*["']#[fF]{3,6}["']|color="#[fF]{3,6}"/.test(window)) {
+          offenders.push(`${path}:${i + 1}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `texto branco sobre fill semântico (o ink é onX): ${offenders.join(', ')}`
+  );
+});
+
+// Ouro é ícone e filete. Como texto, #B7861F sobre a surface de A claro dá 3,26:1.
+test('ouro nunca é tinta de texto', () => {
+  const offenders = [];
+  for (const dir of UI_SOURCES) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const lines = fs.readFileSync(path, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (/^\s*color:\s*colors\.gold\b/.test(lines[i])) offenders.push(`${path}:${i + 1}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `ouro usado como tinta: ${offenders.join(', ')}`);
+});
+
 // `border` é o filete do card, não um preenchimento. Um botão ou banner inativo
 // que usa a borda como fill recebe texto calculado para primary — em E escuro,
 // #231A1A sobre #C98C84 dá 1,75:1. Estado inativo: inputBg + texto em `text`.
@@ -354,11 +461,11 @@ test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => 
   );
 });
 
-// Literais de texto branco que ainda existem na UI: 50 em 2026-11-12, espalhados
+// Literais de texto branco que ainda existem na UI: 35 em 2026-11-12, espalhados
 // em modals, fichas e telas de campanha. Cada um está sobre um fill que ainda não
 // é token (#c62828, #2e7d32, rgba, etc.). O design declara "opacidade 100 %" e ink
 // por fill, então cada fatia baixa este número — ele nunca pode subir.
-const WHITE_TEXT_BASELINE = 50;
+const WHITE_TEXT_BASELINE = 35;
 
 test('a dívida de texto branco literal não aumenta', () => {
   let count = 0;

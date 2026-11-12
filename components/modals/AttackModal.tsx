@@ -59,6 +59,9 @@ export const AttackModal = ({
   // Fill neutro + ink semântico: o design não tem tint translúcido.
   const hitChip = chipFor(colors, "success");
   const missChip = chipFor(colors, "error");
+  // Crítico: ouro é fill do kit só como chip — gold não tem ink declarado porque
+  // branco sobre #B7861F é 3,26:1.
+  const critChip = chipFor(colors, "gold");
 
   const [step, setStep] = useState(1);
   const [selectedTargets, setSelectedTargets] = useState<Combatant[]>([]);
@@ -224,7 +227,7 @@ export const AttackModal = ({
                         ]}
                       >
                         {isSelected && (
-                          <Ionicons name="checkmark" size={16} color="#fff" />
+                          <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
                         )}
                       </View>
 
@@ -378,17 +381,17 @@ export const AttackModal = ({
               <TouchableOpacity
                 style={[
                   styles.autoRollBtn,
-                  isCrit && { backgroundColor: "#FFbc00" },
+                  isCrit && critChip,
                 ]}
                 onPress={handleAutoRoll}
               >
                 <MaterialCommunityIcons
                   name="dice-d20"
                   size={24}
-                  color={isCrit ? "#000" : "#fff"}
+                  color={isCrit ? critChip.color : colors.onPrimary}
                 />
                 <Text
-                  style={[styles.autoRollText, isCrit && { color: "#000" }]}
+                  style={[styles.autoRollText, isCrit && { color: critChip.color }]}
                 >
                   {isCrit ? "RE-ROLAR (DADOS)" : "ROLAR DADOS (APP)"}
                 </Text>
@@ -400,13 +403,13 @@ export const AttackModal = ({
                   <MaterialCommunityIcons
                     name="star-four-points"
                     size={20}
-                    color="#FFbc00"
+                    color={critChip.color}
                   />
-                  <Text style={styles.critText}>ACERTO CRÍTICO!</Text>
+                  <Text style={[styles.critText, { color: critChip.color }]}>ACERTO CRÍTICO!</Text>
                   <MaterialCommunityIcons
                     name="star-four-points"
                     size={20}
-                    color="#FFbc00"
+                    color={critChip.color}
                   />
                 </View>
               )}
@@ -534,7 +537,7 @@ export const AttackModal = ({
                 onPress={handleSubmit}
                 disabled={!hitValue}
               >
-                <Text style={[styles.confirmText, isCrit && { color: "#000" }]}>
+                <Text style={[styles.confirmText, isCrit && { color: critChip.color }]}>
                   {isCrit ? "DESFERIR CRÍTICO!" : "CONFIRMAR ATAQUE"}
                 </Text>
               </TouchableOpacity>
@@ -750,34 +753,31 @@ const getStyles = (colors: any) =>
       borderRadius: 8,
       alignItems: "center",
     },
-    confirmText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    confirmText: { color: colors.onSuccess, fontWeight: "bold", fontSize: 16 },
     critBanner: {
       flexDirection: "row",
-      backgroundColor: "rgba(255, 188, 0, 0.1)",
+      backgroundColor: colors.chipFill,
       padding: 12,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       marginTop: 16,
       borderWidth: 1,
-      borderColor: "#FFbc00",
+      borderStyle: "solid",
+      borderColor: colors.gold,
       gap: 10,
     },
     critText: {
-      color: "#FFbc00",
       fontWeight: "900",
       fontSize: 18,
       letterSpacing: 2,
     },
     confirmBtnCrit: {
-      backgroundColor: "#FFbc00",
+      backgroundColor: colors.chipFill,
       borderWidth: 2,
-      borderColor: "#B8860B",
-      elevation: 5,
-      shadowColor: "#FFbc00",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.5,
-      shadowRadius: 4,
+      borderStyle: "solid",
+      borderColor: colors.gold,
+      elevation: 2,
     },
 
     // Back button

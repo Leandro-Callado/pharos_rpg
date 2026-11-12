@@ -9,6 +9,7 @@ import { DeathSaveMonitor } from "@/components/rpg/DeathSaveMonitor";
 import { ResourceControl } from "@/components/rpg/ResourceControl";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { ThemeColors } from "@/constants/theme";
+import { chipFor } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -277,7 +278,7 @@ export default function HomeScreen() {
               </View>
             )}
             <View style={styles.editBadge}>
-              <Ionicons name="link" size={12} color="#fff" />
+              <Ionicons name="link" size={12} color={colors.onPrimary} />
             </View>
           </TouchableOpacity>
 
@@ -535,7 +536,7 @@ export default function HomeScreen() {
             onPress={handleShortRest}
           >
             <View style={styles.iconCircleShort}>
-              <Ionicons name="cafe" size={20} color="#f57c00" />
+              <Ionicons name="cafe" size={20} color={colors.warning} />
             </View>
             <View>
               <Text style={styles.restTitle}>Descanso Curto</Text>
@@ -548,7 +549,7 @@ export default function HomeScreen() {
             onPress={handleLongRest}
           >
             <View style={styles.iconCircleLong}>
-              <Ionicons name="moon" size={20} color="#5e35b1" />
+              <Ionicons name="moon" size={20} color={colors.secondary} />
             </View>
             <View>
               <Text style={styles.restTitle}>Descanso Longo</Text>
@@ -758,7 +759,9 @@ const getStyles = (colors: ThemeColors) =>
     walletLabel: {
       fontSize: 16,
       fontWeight: "bold",
-      color: colors.gold,
+      // gold é 3,26:1 sobre a surface em A claro: como texto só funciona
+      // quando o chip resolve o ink. Aqui o filete continua sendo o ouro.
+      color: chipFor(colors, "gold").color,
       textTransform: "uppercase",
     },
     walletValue: { fontSize: 28, fontWeight: "bold", color: colors.text },
@@ -781,7 +784,6 @@ const getStyles = (colors: ThemeColors) =>
     },
     btnLocked: {
       backgroundColor: colors.inputBg,
-      opacity: 0.6,
       borderColor: colors.border,
     },
     btnTitle: { fontSize: 16, fontWeight: "bold", color: colors.text },
@@ -826,27 +828,32 @@ const getStyles = (colors: ThemeColors) =>
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: "#fff3e0",
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.warning,
       padding: 12,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: "#ffe0b2",
     },
     restButtonLong: {
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: "#ede7f6",
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.primary,
       padding: 12,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: "#d1c4e9",
     },
     iconCircleShort: {
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.warning,
       justifyContent: "center",
       alignItems: "center",
       marginRight: 10,
@@ -855,13 +862,16 @@ const getStyles = (colors: ThemeColors) =>
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.primary,
       justifyContent: "center",
       alignItems: "center",
       marginRight: 10,
     },
-    restTitle: { fontSize: 14, fontWeight: "bold", color: "#333" },
-    restDesc: { fontSize: 10, color: "#666", marginTop: 2 },
+    restTitle: { fontSize: 14, fontWeight: "bold", color: colors.text },
+    restDesc: { fontSize: 10, color: colors.textSecondary, marginTop: 2 },
 
     // Modais (Inputs URL, etc)
     modalOverlay: {

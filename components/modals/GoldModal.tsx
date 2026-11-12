@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipFor } from "@/constants/design-tokens";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
@@ -159,8 +160,13 @@ const getStyles = (colors: any) =>
       padding: 12,
       alignItems: "center",
       borderRadius: 8,
-      backgroundColor: colors.gold || "#FFD700", // Fallback se não tiver gold no theme
+      // Gold nunca tem ink AA (branco sobre #B7861F é 3,26:1), então o botão é
+      // um chip: fill neutro opaco, filete e tinta do ouro resolvidos por paleta.
+      backgroundColor: colors.chipFill,
+      borderStyle: "solid",
+      borderWidth: 1,
+      borderColor: colors.gold,
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
-    saveText: { color: "#fff", fontWeight: "bold" },
+    saveText: { color: chipFor(colors, "gold").color, fontWeight: "bold" },
   });

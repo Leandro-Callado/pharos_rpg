@@ -1,4 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
+import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { EncounterBestiaryPicker } from "./EncounterBestiaryPicker";
 import {
@@ -38,6 +39,7 @@ export function CampaignEncounters({
   onDeleteEncounter,
   onLaunchEncounter,
 }: CampaignEncountersProps) {
+  const styles = getStyles(colors);
   const [filter, setFilter] = useState<"all" | EncounterStatus>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -131,11 +133,16 @@ export function CampaignEncounters({
     return true;
   });
 
-  function getStatusColor(st: EncounterStatus) {
-    if (st === "ready") return colors.primary || "#4caf50";
-    if (st === "completed") return colors.secondary || "#9c27b0";
-    return colors.info || "#2196f3";
-  }
+  // O status não tem cor própria: o chip resolve fill, ink e filete na paleta
+  // ativa. Ex-#4caf50, #9c27b0, #2196f3 eram hex Material sem ink declarado.
+  const STATUS_SEMANTIC: Record<EncounterStatus, ChipSemantic> = {
+    planned: "info",
+    ready: "primary",
+    completed: "secondary",
+  };
+  const statusChip = (st: EncounterStatus) => chipFor(colors, STATUS_SEMANTIC[st]);
+  // "Lançar no Combate" é ação, não erro: fill neutro, ink e filete do error.
+  const launchChip = chipFor(colors, "error");
 
   return (
     <View style={styles.container}>
@@ -146,14 +153,14 @@ export function CampaignEncounters({
             onPress={() => setFilter("all")}
             style={[
               styles.filterChip,
-              filter === "all" && { backgroundColor: colors.primary },
+              filter === "all" && chipFor(colors),
               webPointer,
             ]}
           >
             <Text
               style={[
                 styles.filterText,
-                { color: filter === "all" ? "#fff" : colors.text },
+                { color: filter === "all" ? chipFor(colors).color : colors.text },
               ]}
             >
               Todos ({encounters.length})
@@ -168,14 +175,14 @@ export function CampaignEncounters({
                 onPress={() => setFilter(st)}
                 style={[
                   styles.filterChip,
-                  active && { backgroundColor: getStatusColor(st) },
+                  active && statusChip(st),
                   webPointer,
                 ]}
               >
                 <Text
                   style={[
                     styles.filterText,
-                    { color: active ? "#fff" : colors.text },
+                    { color: active ? statusChip(st).color : colors.text },
                   ]}
                 >
                   {STATUS_LABELS[st]} ({count})
@@ -198,7 +205,7 @@ export function CampaignEncounters({
               webPointer,
             ]}
           >
-            <Ionicons name="add" size={18} color="#fff" />
+            <Ionicons name="add" size={18} color={colors.onPrimary} />
             <Text style={styles.createButtonText}>Novo Encontro</Text>
           </TouchableOpacity>
         )}
@@ -227,11 +234,11 @@ export function CampaignEncounters({
                 onPress={() => setStatus(st)}
                 style={[
                   styles.statusOption,
-                  status === st && { backgroundColor: getStatusColor(st) },
+                  status === st && statusChip(st),
                   webPointer,
                 ]}
               >
-                <Text style={{ color: status === st ? "#fff" : colors.text, fontSize: 12, fontWeight: "600" }}>
+                <Text style={{ color: status === st ? statusChip(st).color : colors.text, fontSize: 12, fontWeight: "600" }}>
                   {STATUS_LABELS[st]}
                 </Text>
               </TouchableOpacity>
@@ -276,7 +283,7 @@ export function CampaignEncounters({
                       {m.count}x <Text style={{ fontWeight: "bold" }}>{m.name}</Text> (HP: {m.hp}, CA: {m.ac}, Init: +{m.initiativeBonus})
                     </Text>
                     <TouchableOpacity onPress={() => handleRemoveMonster(idx)} style={webPointer}>
-                      <Ionicons name="close-circle" size={18} color={colors.error || "#e53935"} />
+                      <Ionicons name="close-circle" size={18} color={colors.error} />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -329,7 +336,7 @@ export function CampaignEncounters({
                 onPress={handleAddMonster}
                 style={[styles.addMonsterBtn, { backgroundColor: colors.primary }, webPointer]}
               >
-                <Ionicons name="add" size={16} color="#fff" />
+                <Ionicons name="add" size={16} color={colors.onPrimary} />
                 <Text style={{ color: colors.onPrimary, fontWeight: "600", fontSize: 12 }}>Add</Text>
               </TouchableOpacity>
             </View>
@@ -383,10 +390,10 @@ export function CampaignEncounters({
                       <View
                         style={[
                           styles.statusBadge,
-                          { backgroundColor: getStatusColor(encounter.status) + "22", borderColor: getStatusColor(encounter.status) },
+                          statusChip(encounter.status),
                         ]}
                       >
-                        <Text style={[styles.badgeText, { color: getStatusColor(encounter.status) }]}>
+                        <Text style={[styles.badgeText, { color: statusChip(encounter.status).color }]}>
                           {STATUS_LABELS[encounter.status]}
                         </Text>
                       </View>
@@ -441,7 +448,7 @@ export function CampaignEncounters({
 
                 {!!encounter.rewards && (
                   <View style={styles.rewardRow}>
-                    <Ionicons name="trophy-outline" size={14} color="#ffd700" />
+                    <Ionicons name="trophy-outline" size={14} color={colors.gold} />
                     <Text style={[styles.rewardText, { color: colors.text }]}>
                       {encounter.rewards}
                     </Text>
@@ -456,12 +463,12 @@ export function CampaignEncounters({
                       onPress={() => onLaunchEncounter(encounter.id)}
                       style={[
                         styles.launchButton,
-                        { backgroundColor: colors.error || "#d32f2f" },
+                        launchChip,
                         webPointer,
                       ]}
                     >
-                      <MaterialCommunityIcons name="sword-cross" size={16} color="#fff" />
-                      <Text style={styles.launchButtonText}>Lançar no Combate</Text>
+                      <MaterialCommunityIcons name="sword-cross" size={16} color={launchChip.color} />
+                      <Text style={[styles.launchButtonText, { color: launchChip.color }]}>Lançar no Combate</Text>
                     </TouchableOpacity>
                   )}
 
@@ -481,7 +488,7 @@ export function CampaignEncounters({
                         onPress={() => onDeleteEncounter(encounter.id)}
                         style={[styles.iconBtn, { borderColor: colors.border }, webPointer]}
                       >
-                        <Ionicons name="trash-outline" size={16} color={colors.error || "#e53935"} />
+                        <Ionicons name="trash-outline" size={16} color={colors.error} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -495,7 +502,9 @@ export function CampaignEncounters({
   );
 }
 
-const styles = StyleSheet.create({
+// As styles destes painéis precisam da paleta ativa: o fill e o filete nunca são
+// literais, vêm de colors.
+const getStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     paddingVertical: 12,
   },
@@ -516,7 +525,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: "rgba(128,128,128,0.12)",
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colors.border,
   },
   filterText: {
     fontSize: 12,
@@ -531,7 +543,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   createButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontWeight: "bold",
     fontSize: 13,
   },
@@ -571,7 +583,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 14,
-    backgroundColor: "rgba(128,128,128,0.12)",
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: colors.border,
   },
   monsterSection: {
     borderTopWidth: 1,
@@ -757,7 +772,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   launchButtonText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 13,
   },
