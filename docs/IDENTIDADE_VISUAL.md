@@ -943,11 +943,72 @@ restantes. Passou a `colors.onPrimary` (activo) e `colors.text` (inactivo).
 **Não validado:** renderização nativa (Expo 54 / RN 0.81). A única evidência
 visual continua sendo a exportação web; nada foi visto em emulador ou dispositivo.
 
+### 18.6 Terceira rodada: o mestre tem tinta própria (`gmFill`)
+
+O operador pediu o vinho **na parte do mestre**. O problema não era estética: nas
+telas do GM o botão preenchido usava `colors.primary`, que é a cor de ação do
+jogador — em E escuro, periwinkle `#9A9AF5`. O resultado é um botão do mestre que
+lê como roxo. Pior: seis arquivos do GM ignoravam a paleta e escreviam
+`#c62828` ("Vermelho Sangue (Tema GM)") fixo, que não muda entre claro e escuro.
+
+Decisão: **token por paleta**, não uma cor global. Cada paleta declara três tokens:
+
+| paleta / modo | `gmFill` | `onGmFill` (sobre o fill) | `gmAccent` (sobre surface) |
+|---|---|---|---|
+| A claro | `#8E2A44` | `#FFFFFF` (8,19:1) | `#8E2A44` (8,19:1) |
+| A escuro | `#A0344A` | `#FFFFFF` (6,81:1) | `#EF7B8D` (6,20:1) |
+| D claro | `#7A3B2E` | `#FFF3E6` (7,71:1) | `#7A3B2E` (7,38:1) |
+| D escuro | `#7A3B2E` | `#F5E7DC` (6,96:1) | `#C9A08B` (6,79:1) |
+| E claro | `#5B2829` | `#FAF9F5` (11,20:1) | `#5B2829` (10,48:1) |
+| E escuro | `#5B2829` | `#FAF9F5` (11,20:1) | `#C98C84` (4,77:1) |
+
+`gmButton(palette, variant)` devolve fill, ink e filete juntos, como `buttonStyle`.
+A escolha do filete não é decorativa: o fill bordô **não** se separa da surface
+escura (A escuro 2,42:1, D escuro 1,91:1, E escuro 1,12:1). Sem filete, o botão do
+mestre é um bloco da mesma cor do fundo. Por isso `gmAccent` é obrigatório no
+botão, e é a tinta de ícones e textos soltos sobre a surface — nunca o fill.
+
+**Regra derivada (a mesma dos tiles de ação):** a tinta só vale sobre o fill para
+o qual foi medida. `onPrimary` sobre `gmFill` não existe; `onGmFill` sobre
+`inputBg` também não.
+
+Onde foi aplicado: `app/(gm)/_layout.tsx` (aba), `dashboard.tsx` (dado do dado e
+título), `combat.tsx` e `npcs.tsx` (FAB, confirmar, sincronizar),
+`gm-combat-screen.tsx` (conectar, próximo turno, encerrar),
+`components/gm/GMCombatantCard.tsx`, `CombatantCard.tsx` e `CombatLog.tsx`,
+`components/modals/AddNpcModal.tsx`, `components/rpg/NpcCard.tsx` e
+`app/index.tsx` — esta última era a única tela cega ao tema (`#121212`, `#fff`
+fora de qualquer paleta) e virou `getStyles(colors)`.
+
+**Travas novas em `tests/design-tokens.cjs`:**
+
+1. `onGmFill` ≥ 4,5:1 sobre `gmFill` e `gmAccent` ≥ 4,5:1 sobre `surface`, nas
+   seis paletas e ambos modos.
+2. `gmFill` distinto de `primary`, `error`, `success` e `warning` — matiz afastado
+   (≥ 30°) ou luminância ≥ 1,3:1. Sem isso, botão do mestre e botão de danger
+   seriam indistinguíveis (em A escuro, `#A0344A` e `#F2475E` estão a 2 matiz de
+   distância: a trava força luminância).
+3. `gmButton` `ghost` e `disabled` têm ink AA sobre o próprio fill.
+4. Ratchet: nenhum arquivo em `app/(gm)` ou `components/gm` pode usar
+   `backgroundColor: colors.primary` ou `buttonStyle(..., "primary")` como
+   preenchimento.
+
+**Ratchets baixados:** hex fora de `design-tokens.ts` 160 → **107**; texto branco
+literal 17 → **10**.
+
+**Validado:** 152 testes (150 → 152), lint exit 0, `tsc --noEmit` exit 0,
+`expo export --platform web` OK, `/theme-preview` mostra "Ação do mestre" no
+painel de cada paleta.
+**Não validado:** renderização nativa. Continua sendo a única limitação declarada
+desta fatia.
+
 ---
 
 ## 19. Próxima fatia
 
-1. **157 literais hex** e **17 textos brancos** restantes: botões sobre fills que
-   ainda não são token (`#c62828`, `#2e7d32`, `#e65100`), ícones de avatar.
+1. **107 literais hex** e **10 textos brancos** restantes: `AreaAttackModal`
+   (ramificações `isDark` e fills `#2e7d32`/`#c62828`), `utils/spellUtils.ts` (21
+   hex de escola de magia), `DiceRoller`, `LearnSpellItem`, `ConnectionForm` e
+   `DateTimePickerField`.
 2. Só então: `ACTIVE_PALETTE` passa a ser `vinho`, e se discute manter A e D.
 3. Escolha de paleta por jogador/mestre com persistência.

@@ -1,5 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
+import { chipFor, chipWith, gmButton } from "@/constants/design-tokens";
 import { NpcTemplate } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
@@ -26,6 +26,11 @@ export const NpcCard = ({
   // Chips do cabeçalho: fill neutro, ink e filete resolvidos pela paleta.
   const hpChip = chipFor(colors, "hp");
   const acChip = chipFor(colors);
+  // Botões do bestiário: "Combate" é ação do mestre (vinho); editar/duplicar são
+  // chips neutros com acento resolvido pela paleta.
+  const combatChip = gmButton(colors);
+  const editChip = gmButton(colors, "ghost");
+  const duplicateChip = chipWith(colors, colors.gold);
 
   // Helper para formatar modificador
   const formatMod = (val: number) => {
@@ -151,28 +156,28 @@ export const NpcCard = ({
           <View style={styles.cardActions}>
             <TouchableOpacity
               onPress={() => onCombat(item)}
-              style={styles.combatBtn}
+              style={[styles.combatBtn, combatChip]}
             >
               <MaterialCommunityIcons
                 name="sword-cross"
                 size={20}
-                color="#fff"
+                color={combatChip.color}
               />
-              <Text style={styles.btnText}>Combate</Text>
+              <Text style={[styles.btnText, { color: combatChip.color }]}>Combate</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => onEdit(item)}
-              style={[styles.iconBtn, { backgroundColor: colors.primary }]}
+              style={[styles.iconBtn, editChip]}
             >
-              <Ionicons name="pencil" size={18} color="#fff" />
+              <Ionicons name="pencil" size={18} color={editChip.color} />
             </TouchableOpacity>
 
             {onDuplicate && (
               <TouchableOpacity
                 onPress={() => onDuplicate(item)}
-                style={[styles.iconBtn, { backgroundColor: "#fb8c00" }]} // Laranja para diferenciar
+                style={[styles.iconBtn, duplicateChip]}
               >
-                <Ionicons name="copy-outline" size={20} color="#fff" />
+                <Ionicons name="copy-outline" size={20} color={duplicateChip.color} />
               </TouchableOpacity>
             )}
 
@@ -243,7 +248,7 @@ const getStyles = (colors: any) =>
     sectionText: { color: colors.text, fontSize: 14, marginBottom: 8 },
     textSection: { marginBottom: 12 },
     sectionHeader: {
-      color: "#c62828",
+      color: colors.gmAccent,
       fontWeight: "bold",
       fontSize: 14,
       marginBottom: 4,
@@ -257,7 +262,9 @@ const getStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       padding: 10,
       borderRadius: 8,
       gap: 8,
@@ -268,7 +275,7 @@ const getStyles = (colors: any) =>
       justifyContent: "center",
       borderRadius: 8,
     },
-    btnText: { color: "#fff", fontWeight: "bold" },
+    btnText: { fontWeight: "bold" },
     avatar: {
       width: 48,
       height: 48,

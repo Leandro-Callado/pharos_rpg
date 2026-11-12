@@ -6,7 +6,9 @@ import { TouchableOpacity } from "react-native";
 export default function GMLayout() {
   const { colors, isDark, toggleTheme } = useTheme();
 
-  const gmColor = "#c62828";
+  // O mestre tem tinta própria (docs/IDENTIDADE_VISUAL.md §19): vinho, não o
+  // `primary` do jogador, que em E escuro é periwinkle.
+  const gmColor = colors.gmAccent;
 
   return (
     <Tabs

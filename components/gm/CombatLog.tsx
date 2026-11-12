@@ -20,7 +20,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
     <View
       style={[
         styles.logContainer,
-        { backgroundColor: colors.background, borderColor: colors.primary },
+        { backgroundColor: colors.background, borderColor: colors.gmAccent },
       ]}
     >
       <View style={styles.logHeader}>
@@ -34,7 +34,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
         contentContainerStyle={{ padding: 8 }}
         renderItem={({ item }) => (
           <Text style={[styles.logText, { color: colors.text }]}>
-            <Text style={{ color: colors.primary }}>{"> "}</Text>
+            <Text style={{ color: colors.gmAccent }}>{"> "}</Text>
             {item}
           </Text>
         )}

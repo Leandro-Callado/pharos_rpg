@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import {
   contrastRatio,
+  gmButton,
   RADIUS,
   SPACE,
   TYPE,
@@ -38,6 +39,8 @@ function Readout({ palette }: { palette: Palette }) {
     ["erro / surface", palette.error, palette.surface],
     ["hp / surface", palette.hp, palette.surface],
     ["onAccentFill / accentFill", palette.onAccentFill, palette.accentFill],
+    ["onGmFill / gmFill (mestre)", palette.onGmFill, palette.gmFill],
+    ["gmAccent / surface", palette.gmAccent, palette.surface],
   ];
 
   return (
@@ -122,6 +125,11 @@ export function PaletteBoard({ title, note, palette }: Props) {
         </View>
         <View style={[styles.button, { backgroundColor: palette.background, borderColor: palette.border }]}>
           <Text style={{ color: palette.secondary, fontSize: TYPE.body }}>Ação secundária</Text>
+        </View>
+        <View style={[styles.button, gmButton(palette)]}>
+          <Text style={{ color: palette.onGmFill, fontSize: TYPE.body, fontWeight: "600" }}>
+            Ação do mestre
+          </Text>
         </View>
       </View>
 

@@ -308,11 +308,11 @@ const getStyles = (colors: Palette) =>
     sectionHeader: { fontSize: 10, fontWeight: "bold", color: colors.text, textTransform: "uppercase", marginBottom: 6, letterSpacing: 0.5 },
     chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     chip: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 6, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border },
-    activeChip: { borderColor: colors.primary },
+    activeChip: { borderColor: colors.gmAccent },
     // Desabilitado no kit: fill e filete neutros, tinta do corpo (text). Sem alpha.
     disabledChip: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     chipText: { fontSize: 11, fontWeight: "bold", color: colors.text },
-    activeChipText: { color: colors.primary },
+    activeChipText: { color: colors.gmAccent },
     skillRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, padding: 8, borderRadius: 8, marginBottom: 4, borderWidth: 1, borderColor: colors.border },
     skillRowDisabled: { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
     skillName: { fontSize: 13, fontWeight: "bold", color: colors.text },

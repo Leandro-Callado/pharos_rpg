@@ -138,10 +138,10 @@ export default function GMCombatScreen() {
               setAreaAttackModalOpen(true);
             }}
           >
-            <MaterialCommunityIcons name="image-filter-vintage" size={24} color={colors.primary} />
+            <MaterialCommunityIcons name="image-filter-vintage" size={24} color={colors.gmAccent} />
           </TouchableOpacity>
           <TouchableOpacity onPress={sortCombat}>
-            <Ionicons name="filter" size={24} color={colors.primary} />
+            <Ionicons name="filter" size={24} color={colors.gmAccent} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() =>
@@ -175,7 +175,7 @@ export default function GMCombatScreen() {
         style={styles.fab}
         onPress={() => setModalVisible(true)}
       >
-        <Ionicons name="person-add" size={24} color="#fff" />
+        <Ionicons name="person-add" size={24} color={colors.onGmFill} />
       </TouchableOpacity>
 
       {/* Modal Manual */}
@@ -226,7 +226,7 @@ export default function GMCombatScreen() {
             </View>
 
             <TouchableOpacity onPress={handleAddManual} style={styles.addBtn}>
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>
+              <Text style={{ color: colors.onGmFill, fontWeight: "bold" }}>
                 Adicionar
               </Text>
             </TouchableOpacity>
@@ -299,7 +299,11 @@ const getStyles = (colors: any) =>
       width: 56,
       height: 56,
       borderRadius: 28,
-      backgroundColor: "#c62828", // Vermelho GM
+      backgroundColor: colors.gmFill, // vinho do mestre
+      // Em paletas escuras o bordô não se separa do fundo (1,12:1 em E): o
+      // filete de vinho claro é o que desenha o FAB.
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       justifyContent: "center",
       elevation: 5,
@@ -340,7 +344,7 @@ const getStyles = (colors: any) =>
       borderColor: colors.border,
     },
     addBtn: {
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
       padding: 14,
       borderRadius: 8,
       alignItems: "center",

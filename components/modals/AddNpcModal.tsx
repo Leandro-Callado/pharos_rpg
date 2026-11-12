@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { chipWith } from "@/constants/design-tokens";
 import { SPECIALIZATIONS } from "@/data/specializationsData";
 import { CLASS_DATA } from "@/data/classData";
 import { ANCESTRIES } from "@/data/origins";
@@ -524,7 +525,7 @@ export const AddNpcModal = ({
                     </View>
                   )}
                   <View style={styles.editBadge}>
-                    <Ionicons name="pencil" size={12} color="#fff" />
+                    <Ionicons name="pencil" size={12} color={colors.onGmFill} />
                   </View>
                 </TouchableOpacity>
               </View>
@@ -565,7 +566,10 @@ export const AddNpcModal = ({
                       style={[
                         styles.chip,
                         isSelected && styles.chipActive,
-                        isCustom && !isSelected && { borderColor: "#fb8c00" }, // Laranja sutil para monstros
+                        // monstro custom: o acento de aviso resolve ink e filete;
+                        // `warning` como tinta direta sobre fill neutro não é AA
+                        // em todas as paletas (E escuro: 4,40:1).
+                        isCustom && !isSelected && chipWith(colors, colors.warning),
                       ]}
                       onPress={() => handleClassChange(cls)}
                     >
@@ -573,7 +577,7 @@ export const AddNpcModal = ({
                         style={[
                           styles.chipText,
                           isSelected && styles.chipTextActive,
-                          isCustom && !isSelected && { color: "#fb8c00" },
+                          isCustom && !isSelected && { color: chipWith(colors, colors.warning).color },
                         ]}
                       >
                         {cls}
@@ -740,7 +744,7 @@ export const AddNpcModal = ({
             <>
               {/* --- NOVA SEÇÃO DE ARMAS --- */}
               <Text
-                style={[styles.label, { color: colors.primary, marginTop: 16 }]}
+                style={[styles.label, { color: colors.gmAccent, marginTop: 16 }]}
               >
                 Armas Padrão (Usadas nas Habilidades)
               </Text>
@@ -837,14 +841,14 @@ export const AddNpcModal = ({
                           borderRadius: 8,
                           marginRight: 5,
                           backgroundColor:
-                            meleeAttr === attr ? colors.primary : "transparent",
+                            meleeAttr === attr ? colors.gmFill : "transparent",
                         }}
                       >
                         <Text
                           style={{
                             color:
                               meleeAttr === attr
-                                ? "#fff"
+                                ? colors.onGmFill
                                 : colors.textSecondary,
                             fontWeight: meleeAttr === attr ? "bold" : "normal",
                             fontSize: 12,
@@ -951,7 +955,7 @@ export const AddNpcModal = ({
                           marginRight: 5,
                           backgroundColor:
                             rangedAttr === attr
-                              ? colors.primary
+                              ? colors.gmFill
                               : "transparent",
                         }}
                       >
@@ -959,7 +963,7 @@ export const AddNpcModal = ({
                           style={{
                             color:
                               rangedAttr === attr
-                                ? "#fff"
+                                ? colors.onGmFill
                                 : colors.textSecondary,
                             fontWeight: rangedAttr === attr ? "bold" : "normal",
                             fontSize: 12,
@@ -1208,7 +1212,7 @@ export const AddNpcModal = ({
                               marginRight: 5,
                               backgroundColor:
                                 tempSkillAction === act
-                                  ? colors.primary
+                                  ? colors.gmFill
                                   : "transparent",
                             }}
                           >
@@ -1216,7 +1220,7 @@ export const AddNpcModal = ({
                               style={{
                                 color:
                                   tempSkillAction === act
-                                    ? "#fff"
+                                    ? colors.onGmFill
                                     : colors.textSecondary,
                                 fontWeight:
                                   tempSkillAction === act ? "bold" : "normal",
@@ -1326,10 +1330,10 @@ export const AddNpcModal = ({
                           borderRadius: 4,
                           borderWidth: 2,
                           borderColor: tempUsesWeapon
-                            ? colors.primary
+                            ? colors.gmFill
                             : colors.textSecondary,
                           backgroundColor: tempUsesWeapon
-                            ? colors.primary
+                            ? colors.gmFill
                             : "transparent",
                           alignItems: "center",
                           justifyContent: "center",
@@ -1337,7 +1341,7 @@ export const AddNpcModal = ({
                         }}
                       >
                         {tempUsesWeapon && (
-                          <Ionicons name="checkmark" size={14} color="#fff" />
+                          <Ionicons name="checkmark" size={14} color={colors.onGmFill} />
                         )}
                       </TouchableOpacity>
                       <Text style={{ color: colors.text, fontSize: 14 }}>
@@ -1496,7 +1500,7 @@ const getStyles = (colors: any) =>
     sectionText: { color: colors.text, fontSize: 14, marginBottom: 8 },
     textSection: { marginBottom: 12 },
     sectionHeader: {
-      color: "#c62828",
+      color: colors.gmAccent,
       fontWeight: "bold",
       fontSize: 14,
       marginBottom: 4,
@@ -1511,7 +1515,9 @@ const getStyles = (colors: any) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       padding: 10,
       borderRadius: 8,
       gap: 8,
@@ -1524,7 +1530,7 @@ const getStyles = (colors: any) =>
       justifyContent: "center",
       borderRadius: 8,
     },
-    btnText: { color: "#fff", fontWeight: "bold" },
+    btnText: { color: colors.onGmFill, fontWeight: "bold" },
 
     fab: {
       position: "absolute",
@@ -1533,7 +1539,9 @@ const getStyles = (colors: any) =>
       width: 56,
       height: 56,
       borderRadius: 28,
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       justifyContent: "center",
       elevation: 5,
@@ -1550,7 +1558,7 @@ const getStyles = (colors: any) =>
       borderColor: colors.border,
     },
     modalTitle: { fontSize: 18, fontWeight: "bold", color: colors.text },
-    closeText: { color: colors.primary, fontSize: 16 },
+    closeText: { color: colors.gmAccent, fontSize: 16 },
 
     tabBar: {
       flexDirection: "row",
@@ -1558,9 +1566,9 @@ const getStyles = (colors: any) =>
       borderColor: colors.border,
     },
     tabItem: { flex: 1, paddingVertical: 14, alignItems: "center" },
-    tabActive: { borderBottomWidth: 2, borderColor: "#c62828" },
+    tabActive: { borderBottomWidth: 2, borderColor: colors.gmAccent },
     tabText: { color: colors.textSecondary, fontWeight: "600" },
-    tabTextActive: { color: "#c62828" },
+    tabTextActive: { color: colors.gmAccent },
 
     formContent: { padding: 20 },
     label: {
@@ -1603,12 +1611,14 @@ const getStyles = (colors: any) =>
       backgroundColor: colors.surface,
     },
     saveBtnFull: {
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       padding: 16,
       borderRadius: 12,
       alignItems: "center",
     },
-    saveText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+    saveText: { color: colors.onGmFill, fontWeight: "bold", fontSize: 16 },
 
     // MODAL QTY
     overlay: {
@@ -1652,7 +1662,9 @@ const getStyles = (colors: any) =>
     confirmBtn: {
       flex: 1,
       padding: 12,
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       borderRadius: 8,
     },
@@ -1707,8 +1719,8 @@ const getStyles = (colors: any) =>
       borderColor: colors.border,
     },
     chipActive: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      backgroundColor: colors.gmFill,
+      borderColor: colors.gmAccent,
     },
     chipText: {
       color: colors.textSecondary,
@@ -1716,7 +1728,7 @@ const getStyles = (colors: any) =>
       fontSize: 12,
     },
     chipTextActive: {
-      color: colors.onPrimary,
+      color: colors.onGmFill,
       fontWeight: "bold",
     },
     imageContainer: {
@@ -1752,7 +1764,7 @@ const getStyles = (colors: any) =>
       position: "absolute",
       bottom: 4,
       right: 4,
-      backgroundColor: colors.primary,
+      backgroundColor: colors.gmFill,
       width: 24,
       height: 24,
       borderRadius: 12,
@@ -1778,7 +1790,7 @@ const getStyles = (colors: any) =>
       position: "absolute",
       bottom: 0,
       right: 0,
-      backgroundColor: colors.primary,
+      backgroundColor: colors.gmFill,
       width: 24,
       height: 24,
       borderRadius: 12,
@@ -1807,7 +1819,9 @@ const getStyles = (colors: any) =>
       flex: 1,
       paddingVertical: 14,
       borderRadius: 8,
-      backgroundColor: colors.primary,
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
     },
   });

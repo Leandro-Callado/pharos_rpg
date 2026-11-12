@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 import { AddNpcModal } from "@/components/modals/AddNpcModal";
-import { buttonStyle } from "@/constants/design-tokens";
+import { gmButton } from "@/constants/design-tokens";
 import { NpcCard } from "@/components/rpg/NpcCard";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
@@ -40,7 +40,7 @@ export default function NpcScreen() {
   const { sendMessage, isConnected } = useWebSocket();
   const styles = useMemo(() => getStyles(colors), [colors]);
   // Sincronizando = botão desabilitado declarado, não alpha.
-  const syncBtn = buttonStyle(colors, "primary", isSyncingNpcs ? "disabled" : "ghost");
+  const syncBtn = gmButton(colors, isSyncingNpcs ? "disabled" : "ghost");
 
   const [modalVisible, setModalVisible] = useState(false);
   const [qtyModalVisible, setQtyModalVisible] = useState(false);
@@ -216,8 +216,8 @@ export default function NpcScreen() {
           onPress={handleImportPlayerAsNpc}
           style={styles.iconBtn}
         >
-          <Ionicons name="download-outline" size={22} color={colors.primary} />
-          <Text style={{ color: colors.primary, marginLeft: 4, fontWeight: "600", fontSize: 13 }}>
+          <Ionicons name="download-outline" size={22} color={colors.gmAccent} />
+          <Text style={{ color: colors.gmAccent, marginLeft: 4, fontWeight: "600", fontSize: 13 }}>
             Importar Player
           </Text>
         </TouchableOpacity>
@@ -241,7 +241,7 @@ export default function NpcScreen() {
       />
 
       <TouchableOpacity style={styles.fab} onPress={handleCreate}>
-        <Ionicons name="add" size={30} color="#fff" />
+        <Ionicons name="add" size={30} color={colors.onGmFill} />
       </TouchableOpacity>
 
       {/* MODAL COMPLEXO DE EDIÇÃO */}
@@ -327,7 +327,11 @@ const getStyles = (colors: any) =>
       width: 56,
       height: 56,
       borderRadius: 28,
-      backgroundColor: "#c62828", // Vermelho do Mestre
+      backgroundColor: colors.gmFill, // vinho do mestre
+      // o filete define o limite do FAB: em paletas escuras o bordô não se
+      // separa do fundo (1,12:1 em E escuro)
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       justifyContent: "center",
       elevation: 5,
@@ -384,10 +388,12 @@ const getStyles = (colors: any) =>
     confirmBtn: {
       flex: 1,
       padding: 12,
-      backgroundColor: "#c62828",
+      backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       alignItems: "center",
       borderRadius: 8,
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
-    saveText: { color: "#fff", fontWeight: "bold" },
+    saveText: { color: colors.onGmFill, fontWeight: "bold" },
   });

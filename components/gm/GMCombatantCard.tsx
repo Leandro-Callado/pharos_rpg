@@ -49,7 +49,7 @@ const GMCombatantCardComponent = ({
       style={[
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.border },
-        isActive && { borderColor: colors.primary, borderWidth: 2 },
+        isActive && { borderColor: colors.gmAccent, borderWidth: 2 },
       ]}
     >
       <View style={styles.cardHeader}>
@@ -60,8 +60,8 @@ const GMCombatantCardComponent = ({
             imageUrl={item.image}
             size={48}
             name={item.name}
-            fallbackBgColor={isActive ? colors.primary : colors.inputBg}
-            fallbackTextColor={isActive ? "#fff" : colors.textSecondary}
+            fallbackBgColor={isActive ? colors.gmFill : colors.inputBg}
+            fallbackTextColor={isActive ? colors.onGmFill : colors.text}
           />
 
           {/* Badge de Iniciativa (Sobreposta) */}
@@ -69,7 +69,7 @@ const GMCombatantCardComponent = ({
             style={[
               styles.initBadge,
               { backgroundColor: colors.surface, borderColor: colors.border },
-              isActive && { borderColor: colors.primary }, // Se for o turno dele, a borda do badge também acende
+              isActive && { borderColor: colors.gmAccent }, // Se for o turno dele, a borda do badge também acende
             ]}
           >
             <Text style={[styles.initValue, { color: colors.text }]}>
@@ -84,7 +84,7 @@ const GMCombatantCardComponent = ({
             style={[
               styles.name,
               { color: colors.text },
-              isActive && { color: colors.primary },
+              isActive && { color: colors.gmAccent },
             ]}
             numberOfLines={1}
           >
@@ -97,7 +97,7 @@ const GMCombatantCardComponent = ({
             <Text
               style={{
                 fontSize: 10,
-                color: colors.primary, // Destaque na cor principal do tema
+                color: colors.gmAccent, // destaque do mestre, não o primary do jogador
                 marginTop: 2,
                 fontWeight: "bold",
               }}
@@ -119,7 +119,7 @@ const GMCombatantCardComponent = ({
               onPress={() => onAdvancePhase(item.id)}
               style={styles.actionBtn}
             >
-              <MaterialCommunityIcons name="chevron-double-up" size={24} color={"#9c27b0"} />
+              <MaterialCommunityIcons name="chevron-double-up" size={24} color={colors.gmAccent} />
             </TouchableOpacity>
           )}
 
@@ -128,7 +128,7 @@ const GMCombatantCardComponent = ({
               onPress={() => onManageConditions(item)}
               style={styles.actionBtn}
             >
-              <MaterialCommunityIcons name="shield-alert" size={20} color={"#ff7043"} />
+              <MaterialCommunityIcons name="shield-alert" size={20} color={colors.warning} />
             </TouchableOpacity>
           )}
 

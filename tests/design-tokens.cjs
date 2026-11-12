@@ -8,10 +8,12 @@ const UI_SOURCES = ['app', 'components', 'constants', 'context', 'utils'];
 const TOKEN_FILE = 'constants/design-tokens.ts';
 
 // Dívida medida antes da camada de tokens: 441 literais de cor em app/, components/,
-// constants/, context/, utils. Cada fatia baixa o teto. 160 medidos em 2026-11-12
+// constants/, context/, utils. Cada fatia baixa o teto. 107 medidos em 2026-11-12
 // (comentários não contam): os chips mataram os tints, o ink semântico derrubou os
-// hex Material dos modais e a fatia das camadas opacas levou os últimos rgba().
-const HEX_BUDGET = 160;
+// hex Material dos modais, a fatia das camadas opacas levou os últimos rgba() e o
+// vinho do mestre (gmFill) substituiu o "Vermelho do Mestre" (#c62828) e os chips
+// do bestiário.
+const HEX_BUDGET = 107;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
 const ALPHA_TINT_BASELINE = 0;
@@ -417,6 +419,66 @@ test('todo estado desabilitado declara fill e filete', () => {
   assert.deepEqual(offenders, [], `estado neutro sem filete declarado: ${offenders.join(', ')}`);
 });
 
+// O mestre tem tinta própria: o operador pediu vinho na área do GM. `gmFill` é
+// o fill, `onGmFill` a tinta sobre ele e `gmAccent` o acento legível (ícones,
+// filetes) sobre a surface. Travas: ink AA, acento AA sobre surface, e o vinho
+// distinto de `primary`, `error`, `success` e `warning` — senão o botão do mestre
+// se confunde com a ação do jogador ou com um botão de danger.
+// Dois fills são "distinguíveis" quando o matiz está afastado ou quando a
+// luminância difere o suficiente — mesma regra dos tiles de ação.
+function distinct(first, second, contrast) {
+  return hueDistance(first, second) >= 30 || contrast(first, second) >= 1.3;
+}
+
+test('a tinta do mestre é legível e distinta do jogador e do danger', () => {
+  const { PALETTES, contrastRatio, gmButton } = tokenModule();
+  for (const [id, pair] of Object.entries(PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const colors = pair[variant];
+      const solid = gmButton(colors, 'solid');
+      assert.ok(
+        contrastRatio(colors.onGmFill, colors.gmFill) >= 4.5,
+        `${id}/${variant}: ink ${colors.onGmFill} sobre gmFill ${colors.gmFill} = ${contrastRatio(colors.onGmFill, colors.gmFill).toFixed(2)}:1`
+      );
+      assert.ok(
+        contrastRatio(colors.gmAccent, colors.surface) >= 4.5,
+        `${id}/${variant}: acento ${colors.gmAccent} sobre surface ${colors.surface} = ${contrastRatio(colors.gmAccent, colors.surface).toFixed(2)}:1`
+      );
+      assert.ok(solid.borderColor === colors.gmAccent, `${id}/${variant} botão do mestre sem filete declarado`);
+      for (const other of ['primary', 'error', 'success', 'warning']) {
+        assert.ok(
+          distinct(colors.gmFill, colors[other], contrastRatio),
+          `${id}/${variant}: gmFill ${colors.gmFill} confundível com ${other} ${colors[other]}`
+        );
+      }
+      const ghost = gmButton(colors, 'ghost');
+      assert.ok(
+        contrastRatio(ghost.color, ghost.backgroundColor) >= 4.5,
+        `${id}/${variant} botão ghost do mestre ilegível`
+      );
+    }
+  }
+});
+
+// O mestre tem fill próprio. `primary` é a ação do jogador; nas telas do GM um
+// botão preenchido em primary (periwinkle em E escuro) lê como roxo, e o operador
+// pediu vinho na parte do mestre. Ratchet: nenhum arquivo em app/(gm) ou
+// components/gm pode pintar um botão com `colors.primary`.
+test("a parte do mestre não usa o primary do jogador como preenchimento", () => {
+  const offenders = [];
+  for (const dir of ['app/(gm)', 'components/gm']) {
+    for (const entry of fs.readdirSync(dir, { recursive: true })) {
+      const path = `${dir}/${entry}`;
+      if (!/\.(ts|tsx)$/.test(path)) continue;
+      const src = stripComments(fs.readFileSync(path, 'utf8'));
+      if (/backgroundColor:\s*colors\.primary/.test(src) || /buttonStyle\([^)]*"primary"/.test(src)) {
+        offenders.push(path);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `GM usa primary como fill: ${offenders.join(', ')}`);
+});
+
 // Os três tiles de ação do turno precisam ser distinguíveis por matiz, não por
 // luminância: em E escuro `secondary` e `warning` são o mesmo #C98C84, e Bônus e
 // Reação saíram indistinguíveis. Por isso cada paleta declara actionStandard,
@@ -664,10 +726,10 @@ test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => 
   );
 });
 
-// Literais de texto branco que ainda existem na UI: 17 em 2026-11-12, em botões
-// sobre fills que ainda não são token (#c62828, #2e7d32, sombras de avatar). Cada
-// fatia baixa este número — nunca pode subir.
-const WHITE_TEXT_BASELINE = 17;
+// Literais de texto branco que ainda existem na UI: 10 em 2026-11-12, em botões
+// sobre fills que ainda não são token (AreaAttackModal, DiceRoller) e sombras de
+// avatar. Cada fatia baixa este número — nunca pode subir.
+const WHITE_TEXT_BASELINE = 10;
 
 test('a dívida de texto branco literal não aumenta', () => {
   let count = 0;
