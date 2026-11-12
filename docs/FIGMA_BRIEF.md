@@ -139,3 +139,37 @@ aparecem juntos nos decks. Eles precisam de um neutro entre si.
 - Expo 54 / React Native 0.81; os componentes existentes continuam sendo a base.
 - Tipografia: system fonts primeiro, conforme a decisão do operador.
 - Nenhuma paleta entra em `theme.ts` sem aprovação.
+
+## Resultado (2026-11-12)
+
+O brief foi aplicado. Segunda exportação em `C:\Users\Usuario\Downloads\Pharos Identidade\`
+(7 artboards), validada pixel a pixel:
+
+- **41/41 contrastes rotulados conferem** com a fórmula WCAG, delta 0,00. Nenhum
+  número do design era inventado.
+- As âncoras pedidas aparecem literais: banda `#5B2829`, plum `#532654`, ação
+  `#5A2A6E` (claro) / `#9A9AF5` (escuro), terracota `#8B3F3D` / `#C98C84`, HP
+  `#A0344A` / `#E4675B`, papel `#FAF9F5`, creme `#F5F1EB`, charcoal `#292522`,
+  surface `#342F2B`, elevada `#3B342F`.
+- O design **assumiu a extensão semântica** que havia sido derivada por nós:
+  `success #566766` / `#7FB6A8`, `info #3A5A86` / `#9A9AF5`, `gold #7A5A24` /
+  `#E8B45C`, `error #A0344A` / `#F0786C`.
+- Regras normativas que viraram contrato de código:
+  1. card se separa por borda sólida (1 px `#6E5D59` claro, `#C98C84` escuro),
+     não por preenchimento — os fills diferem só 1,07–1,15:1;
+  2. banda bordô no escuro precisa de filete interno de 1 px `#C98C84`;
+  3. `#E4675B` é barra/ícone, nunca texto de erro; erro escuro textual é `#F0786C`;
+  4. `onPrimary` fixo: `#FAF9F5` sobre `#5A2A6E`, `#231A1A` sobre `#9A9AF5`;
+  5. chip selecionado sem alpha: claro `fill #E2DAE1 · texto #5A2A6E · borda #5A2A6E`,
+     escuro `fill #433F49 · texto #FAF9F5 · borda #9A9AF5`.
+
+Duas coisas o design ainda não resolve:
+
+- **"Rótulo/valor de HP sobre surface: `#231A1A`"** só vale no modo claro; sobre
+  `#342F2B` essa tinta é 1,29:1. Nas artboards escuras o valor de HP é `#FAF9F5`.
+- **Serif para narrativa** (`ui-serif, Georgia, serif`) não é implementável em
+  React Native 0.81 no Android sem `expo-font` e fonte versionada.
+
+Aprovação: o operador validou A × D × E em `/theme-preview`, claro e escuro.
+Direção **E — "Vinho de Mesa"** aprovada. Análise completa em
+`docs/IDENTIDADE_VISUAL.md` §11 e §12.
