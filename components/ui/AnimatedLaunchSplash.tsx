@@ -30,11 +30,14 @@ const SPLASH_RING_SIZE = 224;
 const SPLASH_RING_RADIUS = 104;
 const SPLASH_RING_CIRCUMFERENCE = computeRingCircumference(SPLASH_RING_RADIUS);
 
-const PULSE_UP_MS = 420;
-const PULSE_SETTLE_MS = 240;
-const HOLD_MS = 420;
+const RING_START_DELAY_MS = 180;
+const RING_DRAW_MS = 1150;
+const PULSE_UP_MS = 520;
+const PULSE_SETTLE_MS = 320;
+const HOLD_MS = 220;
 const EXIT_SLIDE_MS = 420;
-const TOTAL_SPLASH_MS = PULSE_UP_MS + PULSE_SETTLE_MS + HOLD_MS + EXIT_SLIDE_MS;
+const TOTAL_SPLASH_MS =
+  RING_START_DELAY_MS + RING_DRAW_MS + HOLD_MS + EXIT_SLIDE_MS;
 
 export interface AnimatedLaunchSplashProps {
   onFinish: () => void;
@@ -77,35 +80,44 @@ export function AnimatedLaunchSplash({ onFinish }: AnimatedLaunchSplashProps) {
 
     const slideDistance = Math.max(height || 900, 900);
 
-    logoScale.value = withSequence(
-      withTiming(1.06, {
-        duration: PULSE_UP_MS,
-        easing: Easing.out(Easing.cubic),
-      }),
-      withTiming(1, {
-        duration: PULSE_SETTLE_MS,
-        easing: Easing.inOut(Easing.quad),
-      }),
+    logoScale.value = withDelay(
+      RING_START_DELAY_MS,
+      withSequence(
+        withTiming(1.06, {
+          duration: PULSE_UP_MS,
+          easing: Easing.out(Easing.cubic),
+        }),
+        withTiming(1, {
+          duration: PULSE_SETTLE_MS,
+          easing: Easing.inOut(Easing.quad),
+        }),
+      ),
     );
 
-    ringScale.value = withSequence(
-      withTiming(1.12, {
-        duration: PULSE_UP_MS,
-        easing: Easing.out(Easing.cubic),
-      }),
-      withTiming(1, {
-        duration: PULSE_SETTLE_MS,
-        easing: Easing.inOut(Easing.quad),
-      }),
+    ringScale.value = withDelay(
+      RING_START_DELAY_MS,
+      withSequence(
+        withTiming(1.12, {
+          duration: PULSE_UP_MS,
+          easing: Easing.out(Easing.cubic),
+        }),
+        withTiming(1, {
+          duration: PULSE_SETTLE_MS,
+          easing: Easing.inOut(Easing.quad),
+        }),
+      ),
     );
 
-    ringDashOffset.value = withTiming(0, {
-      duration: PULSE_UP_MS + PULSE_SETTLE_MS,
-      easing: Easing.out(Easing.cubic),
-    });
+    ringDashOffset.value = withDelay(
+      RING_START_DELAY_MS,
+      withTiming(0, {
+        duration: RING_DRAW_MS,
+        easing: Easing.inOut(Easing.cubic),
+      }),
+    );
 
     curtainY.value = withDelay(
-      PULSE_UP_MS + PULSE_SETTLE_MS + HOLD_MS,
+      RING_START_DELAY_MS + RING_DRAW_MS + HOLD_MS,
       withTiming(-slideDistance, {
         duration: EXIT_SLIDE_MS,
         easing: Easing.in(Easing.cubic),
