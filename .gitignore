@@ -46,4 +46,7 @@ app-example
 /ios
 /android
 
+# local Android APKs copied to root
+*.apk
+
 /.opencode

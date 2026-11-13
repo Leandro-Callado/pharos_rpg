@@ -12,7 +12,7 @@
     "lint": "expo lint",
     "prebuild": "expo prebuild -p android",
     "build:debug": "npm run prebuild && cd android && gradlew assembleDebug",
-    "build:release": "npm run prebuild && cd android && gradlew assembleRelease"
+    "build:release": "node scripts/release-apk.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
