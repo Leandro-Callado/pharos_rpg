@@ -19,7 +19,9 @@ if (Platform.OS !== "web") {
 
 export default function RootLayout() {
   const isReducedMotion = useIsReducedMotion();
-  const [splashDone, setSplashDone] = useState(false);
+  // Splash animada faz handoff da splash nativa (iOS/Android); na web causava
+  // mismatch de IDs do Reanimated durante a hidratação do HTML estático.
+  const [splashDone, setSplashDone] = useState(Platform.OS === "web");
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
   return (

@@ -31,6 +31,8 @@ export function parseStoredDarkMode(
 export function resolveEffectiveDarkMode(
   explicitDark: boolean | null,
   systemScheme: string | null | undefined,
+  hydrated = true,
 ): boolean {
+  if (!hydrated) return false;
   return explicitDark !== null ? explicitDark : systemScheme === "dark";
 }

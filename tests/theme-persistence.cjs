@@ -44,3 +44,9 @@ test("resolveEffectiveDarkMode prioritizes explicit preference over OS scheme", 
   assert.equal(resolveEffectiveDarkMode(null, "light"), false);
   assert.equal(resolveEffectiveDarkMode(null, null), false);
 });
+
+test("resolveEffectiveDarkMode stays light before web hydration finishes to match SSR", () => {
+  assert.equal(resolveEffectiveDarkMode(null, "dark", false), false);
+  assert.equal(resolveEffectiveDarkMode(true, "dark", false), false);
+  assert.equal(resolveEffectiveDarkMode(null, "dark", true), true);
+});
