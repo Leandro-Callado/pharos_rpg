@@ -1,15 +1,35 @@
+import { chipWith, MOTION } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
-import { chipWith } from "@/constants/design-tokens";
+import {
+  clampDismissTranslateY,
+  motionDuration,
+  shouldDismissSwipe,
+  SPRING_MODAL,
+  triggerHaptic,
+  useIsReducedMotion,
+} from "@/utils/motion";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+
+const HIDDEN_Y = -140;
+const REST_Y = 16;
+const AUTO_HIDE_MS = 4000;
 
 interface CombatNotificationProps {
   visible: boolean;
-  type: "damage" | "heal" | "info"; // <--- Novo: Tipo do evento
-  source: string; // Quem causou (atacante ou curador)
+  type: "damage" | "heal" | "info";
+  source: string;
   skill: string;
-  value: number; // Valor genérico (dano ou cura)
+  value: number;
   onHide: () => void;
 }
 
@@ -22,24 +42,27 @@ export const CombatNotification = ({
   onHide,
 }: CombatNotificationProps) => {
   const { colors } = useTheme();
-  const slideAnim = useRef(new Animated.Value(-100)).current;
+  const isReducedMotion = useIsReducedMotion();
+  const translateY = useSharedValue(HIDDEN_Y);
+  const dragStartY = useSharedValue(REST_Y);
   const onHideRef = useRef(onHide);
   onHideRef.current = onHide;
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isClosingRef = useRef(false);
   const [shouldRender, setShouldRender] = useState(false);
 
-  // --- CONFIGURAÇÃO VISUAL DINÂMICA ---
   const config = useMemo(() => {
     switch (type) {
       case "heal":
         return {
-          color: colors.success, // Verde
+          color: colors.success,
           icon: "heart" as const,
           title: "VOCÊ FOI CURADO!",
           prefix: "+",
         };
       case "info":
         return {
-          color: colors.primary, // Azul/Cor do tema
+          color: colors.primary,
           icon: "information-circle" as const,
           title: "INFORMAÇÃO",
           prefix: "",
@@ -47,7 +70,7 @@ export const CombatNotification = ({
       case "damage":
       default:
         return {
-          color: colors.error, // Vermelho
+          color: colors.error,
           icon: "flash" as const,
           title: "VOCÊ SOFREU DANO!",
           prefix: "-",
@@ -59,88 +82,205 @@ export const CombatNotification = ({
   // fill saturado + #fff era o caso que falha (branco sobre gold = 1,89:1).
   const iconChip = chipWith(colors, config.color);
 
-  const handleClose = useCallback(() => {
-    Animated.timing(slideAnim, {
-      toValue: -150,
-      duration: 300,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) {
-        setShouldRender(false);
-        onHideRef.current();
+  const clearHideTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const completeHide = useCallback(() => {
+    isClosingRef.current = false;
+    setShouldRender(false);
+    onHideRef.current();
+  }, []);
+
+  const handleClose = useCallback(
+    (fromUserGesture = false) => {
+      if (isClosingRef.current) return;
+      isClosingRef.current = true;
+      clearHideTimer();
+
+      if (fromUserGesture) {
+        triggerHaptic("light");
       }
-    });
-  }, [slideAnim]);
+
+      const duration = motionDuration(MOTION.exit, isReducedMotion);
+      if (duration === 0) {
+        translateY.value = HIDDEN_Y;
+        completeHide();
+        return;
+      }
+
+      translateY.value = withTiming(
+        HIDDEN_Y,
+        {
+          duration,
+          easing: Easing.in(Easing.cubic),
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(completeHide)();
+          }
+        },
+      );
+    },
+    [clearHideTimer, completeHide, isReducedMotion, translateY],
+  );
+
+  const scheduleHideTimer = useCallback(() => {
+    clearHideTimer();
+    timerRef.current = setTimeout(() => {
+      handleClose(false);
+    }, AUTO_HIDE_MS);
+  }, [clearHideTimer, handleClose]);
 
   useEffect(() => {
     if (visible) {
+      isClosingRef.current = false;
       setShouldRender(true);
-      // Reinicia posição para garantir animação fluida se reabrir rápido
-      slideAnim.setValue(-100);
+      triggerHaptic(type === "damage" ? "warning" : "medium");
 
-      Animated.spring(slideAnim, {
-        toValue: 20,
-        useNativeDriver: true,
-        speed: 12,
-        bounciness: 8,
-      }).start();
+      const enterDuration = motionDuration(MOTION.modal, isReducedMotion);
+      if (enterDuration === 0) {
+        translateY.value = REST_Y;
+      } else {
+        translateY.value = HIDDEN_Y;
+        translateY.value = withTiming(REST_Y, {
+          ...SPRING_MODAL,
+          duration: enterDuration,
+        });
+      }
 
-      const timer = setTimeout(() => {
-        handleClose();
-      }, 4000);
-
-      return () => clearTimeout(timer);
-    } else {
-      handleClose();
+      scheduleHideTimer();
+      return () => clearHideTimer();
     }
-  }, [visible, slideAnim, handleClose]);
+
+    if (shouldRender) {
+      handleClose(false);
+    }
+    return undefined;
+  }, [
+    visible,
+    type,
+    isReducedMotion,
+    shouldRender,
+    translateY,
+    scheduleHideTimer,
+    clearHideTimer,
+    handleClose,
+  ]);
+
+  const dismissByGesture = useCallback(() => {
+    handleClose(true);
+  }, [handleClose]);
+
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY([-6, 6])
+        .onBegin(() => {
+          dragStartY.value = REST_Y;
+          runOnJS(clearHideTimer)();
+        })
+        .onUpdate((event) => {
+          translateY.value =
+            dragStartY.value + clampDismissTranslateY(event.translationY);
+        })
+        .onEnd((event) => {
+          if (shouldDismissSwipe(event.translationY, event.velocityY)) {
+            runOnJS(dismissByGesture)();
+            return;
+          }
+          const duration = motionDuration(MOTION.press, isReducedMotion);
+          if (duration === 0) {
+            translateY.value = REST_Y;
+          } else {
+            translateY.value = withTiming(REST_Y, { duration });
+          }
+          runOnJS(scheduleHideTimer)();
+        }),
+    [
+      clearHideTimer,
+      dismissByGesture,
+      dragStartY,
+      isReducedMotion,
+      scheduleHideTimer,
+      translateY,
+    ],
+  );
+
+  const tapGesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .maxDuration(250)
+        .onEnd((_event, success) => {
+          if (success) {
+            runOnJS(dismissByGesture)();
+          }
+        }),
+    [dismissByGesture],
+  );
+
+  const combinedGesture = useMemo(
+    () => Gesture.Exclusive(panGesture, tapGesture),
+    [panGesture, tapGesture],
+  );
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
 
   if (!shouldRender) return null;
 
   return (
-    <Animated.View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.surface,
-          borderColor: config.color, // Borda dinâmica
-          transform: [{ translateY: slideAnim }],
-        },
-      ]}
-    >
-      <View
+    <GestureDetector gesture={combinedGesture}>
+      <Animated.View
+        accessibilityRole="alert"
+        accessibilityHint="Deslize para cima ou toque para dispensar"
         style={[
-          styles.iconBox,
+          styles.container,
           {
-            backgroundColor: iconChip.backgroundColor,
-            borderColor: iconChip.borderColor,
+            backgroundColor: colors.surface,
+            borderColor: config.color,
           },
+          animatedStyle,
         ]}
       >
-        <Ionicons name={config.icon} size={24} color={iconChip.color} />
-      </View>
+        <View
+          style={[
+            styles.iconBox,
+            {
+              backgroundColor: iconChip.backgroundColor,
+              borderColor: iconChip.borderColor,
+            },
+          ]}
+        >
+          <Ionicons name={config.icon} size={24} color={iconChip.color} />
+        </View>
 
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: config.color }]}>
-          {config.title}
-        </Text>
-
-        <Text style={[styles.message, { color: colors.text }]}>
-          <Text style={{ fontWeight: "bold" }}>{source}</Text> usou{" "}
-          <Text style={{ fontWeight: "bold", fontStyle: "italic" }}>
-            {skill}
+        <View style={styles.content}>
+          <Text style={[styles.title, { color: config.color }]}>
+            {config.title}
           </Text>
-        </Text>
 
-        {/* Só mostra valor se for maior que 0 (para evitar "+0 PV") */}
-        {value > 0 && (
-          <Text style={[styles.valueText, { color: config.color }]}>
-            {config.prefix}
-            {value} PV
+          <Text style={[styles.message, { color: colors.text }]}>
+            <Text style={{ fontWeight: "bold" }}>{source}</Text> usou{" "}
+            <Text style={{ fontWeight: "bold", fontStyle: "italic" }}>
+              {skill}
+            </Text>
           </Text>
-        )}
-      </View>
-    </Animated.View>
+
+          {/* Só mostra valor se for maior que 0 (para evitar "+0 PV") */}
+          {value > 0 && (
+            <Text style={[styles.valueText, { color: config.color }]}>
+              {config.prefix}
+              {value} PV
+            </Text>
+          )}
+        </View>
+      </Animated.View>
+    </GestureDetector>
   );
 };
 
