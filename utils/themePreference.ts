@@ -1,9 +1,14 @@
-export type StoredPaletteId = "mesa" | "grimorio" | "vinho";
+export type StoredPaletteId = "classico" | "mesa" | "grimorio" | "vinho";
 
 export const THEME_PALETTE_STORAGE_KEY = "@pharos_rpg:theme_palette";
 export const THEME_MODE_STORAGE_KEY = "@pharos_rpg:theme_mode";
 
-const VALID_PALETTES: readonly StoredPaletteId[] = ["mesa", "grimorio", "vinho"];
+const VALID_PALETTES: readonly StoredPaletteId[] = [
+  "classico",
+  "mesa",
+  "grimorio",
+  "vinho",
+];
 
 export function parseStoredPalette<T extends StoredPaletteId>(
   raw: string | null | undefined,

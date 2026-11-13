@@ -20,10 +20,11 @@ const {
 } = loadTs("utils/themePreference.ts");
 
 test("parseStoredPalette accepts valid palette ids and falls back otherwise", () => {
+  assert.equal(parseStoredPalette("classico", "mesa"), "classico");
   assert.equal(parseStoredPalette("mesa", "vinho"), "mesa");
   assert.equal(parseStoredPalette("grimorio", "mesa"), "grimorio");
   assert.equal(parseStoredPalette("vinho", "mesa"), "vinho");
-  assert.equal(parseStoredPalette("desconhecido", "mesa"), "mesa");
+  assert.equal(parseStoredPalette("desconhecido", "classico"), "classico");
   assert.equal(parseStoredPalette(null, "grimorio"), "grimorio");
   assert.equal(parseStoredPalette(undefined, "mesa"), "mesa");
 });

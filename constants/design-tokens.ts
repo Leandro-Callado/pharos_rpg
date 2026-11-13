@@ -2,11 +2,11 @@
 //
 // Camada única de tokens visuais do Pharos RPG.
 //
-// Por que existem três paletas aqui: a direção visual ainda não foi aprovada
-// pelo operador (docs/IDENTIDADE_VISUAL.md §9 e §11). A paleta "mesa" (A, evolução
-// do roxo atual) continua sendo o padrão; "grimorio" (D) e "vinho" (E, saída do
-// Figma Make) podem ser ligadas por EXPO_PUBLIC_PHAROS_PALETTE=grimorio|vinho para
-// comparar o app inteiro lado a lado, ou pelo seletor da tela /theme-preview.
+// Por que existem quatro paletas aqui: "classico" preserva o visual original do
+// app em produção (commit 16e1d0b, ajustado apenas onde o contraste não atingia
+// WCAG AA) para que os jogadores não estranhem; "mesa" (A), "grimorio" (D) e
+// "vinho" (E, saída do Figma Make) podem ser ligadas pelo seletor de tema, por
+// EXPO_PUBLIC_PHAROS_PALETTE, ou comparadas lado a lado em /theme-preview.
 //
 // Regra: componente nenhum declara hex. Cores vêm destes tokens — o teste
 // tests/design-tokens.cjs conta literais de cor fora deste arquivo e falha se
@@ -15,7 +15,7 @@
 // Contrastes verificados com a fórmula WCAG de luminância relativa (a mesma que
 // Dembrandt usa); tabelas em docs/IDENTIDADE_VISUAL.md §8 e §10.
 
-export type PaletteId = "mesa" | "grimorio" | "vinho";
+export type PaletteId = "classico" | "mesa" | "grimorio" | "vinho";
 
 export interface Palette {
   background: string; // tela
@@ -179,88 +179,173 @@ const mesa: { light: Palette; dark: Palette } = {
   },
 };
 
-// D — "Grimório de Mesa": parchment/couro, derivada do Pocket Bard (tokens
-// medidos) e da metáfora de caderno de mesa. O ouro é fill, nunca texto.
-const grimorio: { light: Palette; dark: Palette } = {
+// Clássico — visual original de produção (commit 16e1d0b), preservando as
+// superfícies e o roxo/teal originais com ajustes mínimos para WCAG AA.
+const classico: { light: Palette; dark: Palette } = {
   light: {
-    background: "#FFF3E6",
-    surface: "#FFEDDC",
-    primary: "#4E3116", // branco 11,83:1
-    onPrimary: "#FFF3E6", // 10,83:1
-    secondary: "#A05A2B", // terracota 4,61:1
-    onSecondary: "#FFF3E6", // 4,81:1 sobre o fill
-    text: "#2A1F18", // 14,07:1
-    textSecondary: "#684E3F", // 6,69:1
-    border: "#8A7365", // 3,90:1
-    inputBg: "#F7EBDD",
-    error: "#B14A3A", // 4,71:1
-    onError: "#FFF3E6", // 4,91:1
-    success: "#34695C", // verdigris 5,54:1
-    onSuccess: "#FFF3E6", // 5,79:1
-    warning: "#8A6414", // 4,70:1
-    onWarning: "#FFF3E6", // 4,91:1
-    info: "#3A6A93", // 5,02:1
-    onInfo: "#FFF3E6", // 5,25:1
-    hp: "#B14A3A", // 4,71:1
-    focus: "#3A6A93",
-    gold: "#8A6414", // 4,70:1 como texto
-    accentFill: "#E8B45C", // 1,66:1 como texto → usar sempre com onAccentFill
-    onAccentFill: "#2A1F18", // 8,50:1
-    accentStroke: "#4E3116", // gold sobre papel é 1,73:1: a banda só existe com filete de couro (7,01:1)
-    chipFill: "#E4D1BE", // primary 15 % sobre surface
-    chipText: "#4E3116", // 7,98:1 sobre o chip
-    chipBorder: "#4E3116", // 10,37:1 sobre surface
-    iconDefault: "#684E3F",
-    cardBorder: "#8A7365",
-    gmFill: "#7A3B2E", // vinho/couro do mestre; papel 7,71:1, fill 7,38:1 sobre surface
-    onGmFill: "#FFF3E6",
-    gmAccent: "#7A3B2E",
-    actionStandard: "#4E3116", // 10,83:1
-    onActionStandard: "#FFF3E6",
-    actionBonus: "#8A6414", // 4,91:1
-    onActionBonus: "#FFF3E6",
-    actionReaction: "#34695C", // 5,79:1
-    onActionReaction: "#FFF3E6",
+    background: "#F0F2F5",
+    surface: "#FFFFFF",
+    primary: "#6200EA",
+    onPrimary: "#FFFFFF",
+    secondary: "#00796B",
+    onSecondary: "#FFFFFF",
+    text: "#333333",
+    textSecondary: "#666666",
+    border: "#767676",
+    inputBg: "#F9F9F9",
+    error: "#C62828",
+    onError: "#FFFFFF",
+    success: "#2E7D32",
+    onSuccess: "#FFFFFF",
+    warning: "#8C5A00",
+    onWarning: "#FFFFFF",
+    info: "#1565C0",
+    onInfo: "#FFFFFF",
+    hp: "#E53935",
+    focus: "#1E88E5",
+    gold: "#8C5A00",
+    accentFill: "#6200EA",
+    onAccentFill: "#FFFFFF",
+    accentStroke: "#6200EA",
+    chipFill: "#E7D9FC", // primary 15 % sobre surface
+    chipText: "#6200EA",
+    chipBorder: "#6200EA",
+    iconDefault: "#666666",
+    cardBorder: "#767676",
+    gmFill: "#880E4F",
+    onGmFill: "#FFFFFF",
+    gmAccent: "#880E4F",
+    actionStandard: "#6200EA",
+    onActionStandard: "#FFFFFF",
+    actionBonus: "#00796B",
+    onActionBonus: "#FFFFFF",
+    actionReaction: "#1565C0",
+    onActionReaction: "#FFFFFF",
   },
   dark: {
-    background: "#1C1410",
-    surface: "#2A1F18",
-    primary: "#E8B45C", // gold; ink #1C1410 = 9,61:1 — nunca branco (1,89:1)
-    onPrimary: "#1C1410",
-    secondary: "#7FB6A8", // 7,00:1
-    onSecondary: "#1C1410", // 7,92:1 sobre o fill
-    text: "#F5E7DC", // 13,27:1
-    textSecondary: "#B9A79A", // 6,93:1
-    border: "#8C7B6B", // 3,95:1
-    inputBg: "#342619", // texto 12,07:1
-    error: "#E4675B", // 4,89:1
-    onError: "#1C1410", // 5,52:1
-    success: "#7FB6A8",
-    onSuccess: "#1C1410", // 7,92:1
-    warning: "#E8B45C", // 8,50:1
-    onWarning: "#1C1410", // 9,61:1
-    info: "#8FB8D6", // 7,64:1
-    onInfo: "#1C1410", // 8,64:1
-    hp: "#C0493A", // 3,25:1 — barra e ícone; texto usa error
-    focus: "#8FB8D6",
-    gold: "#E8B45C",
+    background: "#121212",
+    surface: "#1E1E1E",
+    primary: "#BB86FC",
+    onPrimary: "#121212",
+    secondary: "#03DAC6",
+    onSecondary: "#121212",
+    text: "#E0E0E0",
+    textSecondary: "#A0A0A0",
+    border: "#6E6E6E",
+    inputBg: "#2C2C2C",
+    error: "#CF6679",
+    onError: "#121212",
+    success: "#81C784",
+    onSuccess: "#121212",
+    warning: "#FFD54F",
+    onWarning: "#121212",
+    info: "#42A5F5",
+    onInfo: "#121212",
+    hp: "#EF5350",
+    focus: "#42A5F5",
+    gold: "#FFCA28",
+    accentFill: "#BB86FC",
+    onAccentFill: "#121212",
+    accentStroke: "#6E6E6E",
+    chipFill: "#362E3F", // primary 15 % sobre surface
+    chipText: "#BB86FC",
+    chipBorder: "#BB86FC",
+    iconDefault: "#A0A0A0",
+    cardBorder: "#6E6E6E",
+    gmFill: "#880E4F",
+    onGmFill: "#E0E0E0",
+    gmAccent: "#F48FB1",
+    actionStandard: "#BB86FC",
+    onActionStandard: "#121212",
+    actionBonus: "#03DAC6",
+    onActionBonus: "#121212",
+    actionReaction: "#42A5F5",
+    onActionReaction: "#121212",
+  },
+};
+
+// D — "Grimório de Mesa": pergaminho envelhecido + verde esmeralda + bronze,
+// mantida em identidade botânica/alquímica para se distinguir de Vinho.
+const grimorio: { light: Palette; dark: Palette } = {
+  light: {
+    background: "#EFE0B9",
+    surface: "#F7ECD0",
+    primary: "#1B4D3E",
+    onPrimary: "#F7ECD0",
+    secondary: "#8C4A1F",
+    onSecondary: "#F7ECD0",
+    text: "#1F241D",
+    textSecondary: "#4F5342",
+    border: "#736950",
+    inputBg: "#E5D3A3",
+    error: "#A8382B",
+    onError: "#F7ECD0",
+    success: "#255C36",
+    onSuccess: "#F7ECD0",
+    warning: "#7D560A",
+    onWarning: "#F7ECD0",
+    info: "#2A597D",
+    onInfo: "#F7ECD0",
+    hp: "#A8382B",
+    focus: "#2A597D",
+    gold: "#7D560A",
     accentFill: "#E8B45C",
-    onAccentFill: "#1C1410", // 9,61:1
-    accentStroke: "#8C7B6B", // 9,61:1 contra o fundo: filete dispensável
-    chipFill: "#473522", // primary 15 % sobre surface
-    chipText: "#E8B45C", // 6,17:1 sobre o chip
-    chipBorder: "#E8B45C", // 8,50:1 sobre surface
-    iconDefault: "#B9A79A",
-    cardBorder: "#8C7B6B",
-    gmFill: "#7A3B2E", // vinho/couro do mestre; papel 6,96:1. Fill 1,91:1 sobre surface:
-    onGmFill: "#F5E7DC", // o filete clarifica o limite do botão
-    gmAccent: "#C9A08B", // 6,79:1 sobre surface, 3,56:1 sobre o fill
-    actionStandard: "#E8B45C", // 9,61:1
-    onActionStandard: "#1C1410",
-    actionBonus: "#7FB6A8", // 7,92:1
-    onActionBonus: "#1C1410",
-    actionReaction: "#8FB8D6", // 8,64:1
-    onActionReaction: "#1C1410",
+    onAccentFill: "#1F241D",
+    accentStroke: "#1B4D3E",
+    chipFill: "#D6D4BA", // primary 15 % sobre surface
+    chipText: "#1B4D3E",
+    chipBorder: "#1B4D3E",
+    iconDefault: "#4F5342",
+    cardBorder: "#736950",
+    gmFill: "#6B3E1B", // couro bronzeado do mestre (distinto do bordô de Vinho)
+    onGmFill: "#F7ECD0",
+    gmAccent: "#6B3E1B",
+    actionStandard: "#1B4D3E",
+    onActionStandard: "#F7ECD0",
+    actionBonus: "#7D560A",
+    onActionBonus: "#F7ECD0",
+    actionReaction: "#2A597D",
+    onActionReaction: "#F7ECD0",
+  },
+  dark: {
+    background: "#0D1712",
+    surface: "#15241C",
+    primary: "#E5B45B",
+    onPrimary: "#0D1712",
+    secondary: "#5EC49E",
+    onSecondary: "#0D1712",
+    text: "#EDF2E4",
+    textSecondary: "#9CB3A4",
+    border: "#688273",
+    inputBg: "#1D3127",
+    error: "#E86D61",
+    onError: "#0D1712",
+    success: "#6CD09B",
+    onSuccess: "#0D1712",
+    warning: "#E5B45B",
+    onWarning: "#0D1712",
+    info: "#76BCE3",
+    onInfo: "#0D1712",
+    hp: "#D9564A",
+    focus: "#76BCE3",
+    gold: "#E5B45B",
+    accentFill: "#E5B45B",
+    onAccentFill: "#0D1712",
+    accentStroke: "#688273",
+    chipFill: "#343A25", // primary 15 % sobre surface
+    chipText: "#E5B45B",
+    chipBorder: "#E5B45B",
+    iconDefault: "#9CB3A4",
+    cardBorder: "#688273",
+    gmFill: "#734218", // bronze antigo do mestre (distinto do bordô de Vinho)
+    onGmFill: "#EDF2E4",
+    gmAccent: "#E2AF7E",
+    actionStandard: "#E5B45B",
+    onActionStandard: "#0D1712",
+    actionBonus: "#5EC49E",
+    onActionBonus: "#0D1712",
+    actionReaction: "#76BCE3",
+    onActionReaction: "#0D1712",
   },
 };
 
@@ -354,12 +439,14 @@ const vinho: { light: Palette; dark: Palette } = {
 };
 
 export const PALETTES: Record<PaletteId, { light: Palette; dark: Palette }> = {
+  classico,
   mesa,
   grimorio,
   vinho,
 };
 
 export const PALETTE_LABELS: Record<PaletteId, string> = {
+  classico: "Clássico — App Original",
   mesa: "A — Roxo de Mesa",
   grimorio: "D — Grimório de Mesa",
   vinho: "E — Vinho de Mesa",
@@ -574,10 +661,15 @@ export const TYPE = {
 export const TOUCH = { ios: 44, android: 48 } as const;
 export const MOTION = { press: 120, modal: 240, exit: 180 } as const;
 
-// "mesa" é o padrão até o operador aprovar uma direção.
+// "classico" preserva o visual de produção (16e1d0b) como padrão para novos acessos.
 const requested = process.env.EXPO_PUBLIC_PHAROS_PALETTE;
 export const ACTIVE_PALETTE: PaletteId =
-  requested === "grimorio" || requested === "vinho" ? requested : "mesa";
+  requested === "classico" ||
+  requested === "mesa" ||
+  requested === "grimorio" ||
+  requested === "vinho"
+    ? requested
+    : "classico";
 
 export function paletteFor(id: PaletteId): { light: Palette; dark: Palette } {
   const pair = PALETTES[id];

@@ -15,6 +15,7 @@ import React, { useState } from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
 
 const PALETTE_SHORT: Record<PaletteId, string> = {
+  classico: "Clássico",
   mesa: "Mesa",
   grimorio: "Grimório",
   vinho: "Vinho",
