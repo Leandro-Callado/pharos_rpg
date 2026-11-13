@@ -1,4 +1,5 @@
 import { AccountAuthForm } from "@/components/campaign/AccountAuthForm";
+import { gmButton } from "@/constants/design-tokens";
 import { CampaignAuthForm } from "@/components/campaign/CampaignAuthForm";
 import { ThemeColors } from "@/constants/theme";
 import { AccountCredential } from "@/services/sessionSignIn";
@@ -58,6 +59,7 @@ interface ModeTabProps {
 }
 
 function ModeTab({ colors, label, selected, onPress }: ModeTabProps) {
+  const tabChip = gmButton(colors, selected ? "solid" : "disabled");
   return (
     <TouchableOpacity
       accessibilityRole="tab"
@@ -66,13 +68,13 @@ function ModeTab({ colors, label, selected, onPress }: ModeTabProps) {
       style={[
         styles.tab,
         {
-          borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.primary : colors.inputBg,
+          borderColor: tabChip.borderColor,
+          backgroundColor: tabChip.backgroundColor,
         },
         webPointer,
       ]}
     >
-      <Text style={[styles.tabText, { color: selected ? "#fff" : colors.text }]}>{label}</Text>
+      <Text style={[styles.tabText, { color: tabChip.color }]}>{label}</Text>
     </TouchableOpacity>
   );
 }

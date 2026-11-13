@@ -484,15 +484,23 @@ export const WebSocketProvider = ({
         const eventType =
           initialData.type === "gm" ? "GM_CONNECT" : "JOIN_SESSION";
         
+        const omitWsImage = <T extends { image?: string }>(entity: T): T => ({
+          ...entity,
+          image: undefined,
+        });
+
         // Uma reconexão automática usa a ficha atual, não o snapshot do primeiro JOIN.
         const currentCharacter = characterRef.current;
-        const joiningCombatant = initialData.type === "player"
-          ? playerToCombatant(currentCharacter, initialData.initiative)
-          : initialData;
-        const joiningPet = initialData.type === "player"
+        const joiningCombatant = omitWsImage(
+          initialData.type === "player"
+            ? playerToCombatant(currentCharacter, initialData.initiative)
+            : initialData,
+        );
+        const joiningPetRaw = initialData.type === "player"
           ? currentCharacter.pet ? petToCombatant(currentCharacter.pet, currentCharacter.name,
             petData?.initiative ?? Math.max(0, initialData.initiative - 1)) : null
           : petData;
+        const joiningPet = joiningPetRaw ? omitWsImage(joiningPetRaw) : null;
         if (!clientIdRef.current) {
           clientIdRef.current = createClientId();
           AsyncStorage.setItem(CLIENT_ID_KEY, clientIdRef.current);

@@ -125,12 +125,16 @@ test('painel do mestre oferece mesa e conta sem trocar uma pela outra', () => {
   assert.match(panel, /AccountAuthForm/);
   assert.match(panel, /CampaignAuthForm/);
   assert.match(panel, /accessibilityRole="tab"/);
+  assert.match(panel, /gmButton\(/, 'abas do mestre usam paleta do mestre');
+  assert.doesNotMatch(panel, /colors\.primary|#fff/i, 'abas do mestre não usam cor do jogador nem branco fixo');
 
   const accountForm = fs.readFileSync(path.join(process.cwd(), 'components/campaign/AccountAuthForm.tsx'), 'utf8');
   assert.match(accountForm, /accessibilityLabel="E-mail"/);
   assert.match(accountForm, /accessibilityLabel="Senha"/);
   assert.match(accountForm, /secureTextEntry/);
   assert.doesNotMatch(accountForm, /tableNamesForRole/, 'conta não usa a lista fixa da mesa');
+  assert.match(accountForm, /gmButton\(/, 'formulário de conta do mestre usa gmButton');
+  assert.doesNotMatch(accountForm, /colors\.primary|#fff/i, 'formulário de conta do mestre não usa cor do jogador nem branco fixo');
 
   const tableForm = fs.readFileSync(path.join(process.cwd(), 'components/campaign/CampaignAuthForm.tsx'), 'utf8');
   assert.match(tableForm, /tableNamesForRole\(role\)/);

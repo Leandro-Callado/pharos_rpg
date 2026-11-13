@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 // Seus imports
+import { chipFor, MOTION } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
 import { Character, Combatant, Skill } from "@/types/rpg";
+import { reducedTransition, useIsReducedMotion } from "@/utils/motion";
 import { getActionColor, getActionKey } from "@/utils/rpgUtils";
 
 interface SkillCardProps {
@@ -29,6 +31,7 @@ export const SkillCard = ({
   // 1. BLINDAGEM DO TEMA
   // Se useTheme falhar ou não tiver cores, usa um fallback para não travar o app
   const { colors } = useTheme();
+  const isReducedMotion = useIsReducedMotion();
 
   const styles = useMemo(() => getStyles(colors), [colors]);
 
@@ -91,12 +94,14 @@ export const SkillCard = ({
   };
 
   return (
-    <TouchableOpacity
+    <Animated.View
+      layout={reducedTransition(isReducedMotion, MOTION.modal)}
       style={styles.skillCard}
-      onPress={() => setExpanded(!expanded)}
-      activeOpacity={0.7}
-      // disabled={!canUse}
     >
+      <TouchableOpacity
+        onPress={() => setExpanded(!expanded)}
+        activeOpacity={0.7}
+      >
       <View style={styles.skillHeader}>
         <View>
           <Text style={styles.skillName}>{skill.name}</Text>
@@ -153,7 +158,8 @@ export const SkillCard = ({
           </TouchableOpacity>
         </View>
       )}
-    </TouchableOpacity>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 

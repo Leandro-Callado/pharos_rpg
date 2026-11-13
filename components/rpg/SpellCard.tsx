@@ -1,10 +1,12 @@
+import { chipFor, MOTION } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
 import { Character, Combatant, Spell } from "@/types/rpg";
+import { reducedTransition, useIsReducedMotion } from "@/utils/motion";
 import { getActionColor, getActionKey } from "@/utils/rpgUtils";
 import { getSchoolTheme } from "@/utils/spellUtils";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 interface SpellCardProps {
   spell: Spell;
@@ -21,6 +23,7 @@ export const SpellCard = ({
 }: SpellCardProps) => {
   const [expanded, setExpanded] = useState(false);
   const { colors } = useTheme();
+  const isReducedMotion = useIsReducedMotion();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const theme = getSchoolTheme(spell.school); // spell.school deve ser "Fogo", "Agua", etc.
   const IconLib = theme.iconLib; //
@@ -50,14 +53,17 @@ export const SpellCard = ({
   };
 
   return (
-    <TouchableOpacity
+    <Animated.View
+      layout={reducedTransition(isReducedMotion, MOTION.modal)}
       style={[
         styles.card,
         { borderColor: theme.color }, // <--- Borda com a cor da escola
       ]}
-      onPress={() => setExpanded(!expanded)}
-      activeOpacity={0.7}
     >
+      <TouchableOpacity
+        onPress={() => setExpanded(!expanded)}
+        activeOpacity={0.7}
+      >
       {/* --- CABEÇALHO (Sempre visível) --- */}
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
@@ -152,7 +158,8 @@ export const SpellCard = ({
           </View>
         </View>
       )}
-    </TouchableOpacity>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 

@@ -1,5 +1,7 @@
+import { AnimatedTabIcon } from "@/components/ui/AnimatedTabIcon";
 import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
 import { useTheme } from "@/context/ThemeContext";
+import { triggerHaptic } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 
@@ -12,7 +14,12 @@ export default function GMLayout() {
 
   return (
     <Tabs
+      screenListeners={{
+        tabPress: () => triggerHaptic("selection"),
+      }}
       screenOptions={{
+        animation: "none",
+        sceneStyle: { backgroundColor: colors.background },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
@@ -32,8 +39,10 @@ export default function GMLayout() {
         name="dashboard"
         options={{
           title: "Painel",
-          tabBarIcon: ({ color }) => (
-            <MaterialCommunityIcons name="crown" size={24} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <AnimatedTabIcon focused={focused} color={color}>
+              <MaterialCommunityIcons name="crown" size={24} color={color} />
+            </AnimatedTabIcon>
           ),
         }}
       />
@@ -41,8 +50,10 @@ export default function GMLayout() {
         name="campaigns"
         options={{
           title: "Campanhas",
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="map" size={24} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <AnimatedTabIcon focused={focused} color={color}>
+              <Ionicons name="map" size={24} color={color} />
+            </AnimatedTabIcon>
           ),
         }}
       />
@@ -50,8 +61,10 @@ export default function GMLayout() {
         name="npcs"
         options={{
           title: "Bestiário",
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="people" size={24} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <AnimatedTabIcon focused={focused} color={color}>
+              <Ionicons name="people" size={24} color={color} />
+            </AnimatedTabIcon>
           ),
         }}
       />
@@ -59,12 +72,14 @@ export default function GMLayout() {
         name="combat"
         options={{
           title: "Combate",
-          tabBarIcon: ({ color }) => (
-            <MaterialCommunityIcons
-              name="sword-cross"
-              size={24}
-              color={color}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <AnimatedTabIcon focused={focused} color={color}>
+              <MaterialCommunityIcons
+                name="sword-cross"
+                size={24}
+                color={color}
+              />
+            </AnimatedTabIcon>
           ),
         }}
       />
@@ -72,8 +87,10 @@ export default function GMLayout() {
         name="gm-combat-screen"
         options={{
           title: "Turnos",
-          tabBarIcon: ({ color }) => (
-            <MaterialCommunityIcons name="dice-d20" size={24} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <AnimatedTabIcon focused={focused} color={color}>
+              <MaterialCommunityIcons name="dice-d20" size={24} color={color} />
+            </AnimatedTabIcon>
           ),
         }}
       />
