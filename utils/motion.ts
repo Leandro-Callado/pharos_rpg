@@ -1,9 +1,21 @@
 import { MOTION } from "@/constants/design-tokens";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
-import { Easing, useReducedMotion } from "react-native-reanimated";
+import {
+  Easing,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 
-export { clampPercent, motionDuration } from "./motionMath";
+export {
+  clampDismissTranslateY,
+  clampPercent,
+  classifyRollOutcome,
+  classifyStatDelta,
+  motionDuration,
+  shouldDismissSwipe,
+} from "./motionMath";
+export type { RollOutcome, StatDelta } from "./motionMath";
 
 export const SPRING_PRESS = {
   duration: MOTION.press,
@@ -15,7 +27,12 @@ export const SPRING_MODAL = {
   easing: Easing.out(Easing.exp),
 };
 
-export type HapticKind = "light" | "selection" | "medium";
+export type HapticKind =
+  | "light"
+  | "selection"
+  | "medium"
+  | "success"
+  | "warning";
 
 export function triggerHaptic(kind: HapticKind) {
   if (Platform.OS === "web") return;
@@ -31,6 +48,16 @@ export function triggerHaptic(kind: HapticKind) {
       case "medium":
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         break;
+      case "success":
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        );
+        break;
+      case "warning":
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Warning,
+        );
+        break;
     }
   } catch {
     // Falha silenciosa em dispositivos sem motor háptico
@@ -39,4 +66,11 @@ export function triggerHaptic(kind: HapticKind) {
 
 export function useIsReducedMotion() {
   return useReducedMotion();
+}
+
+export function reducedTransition(
+  isReducedMotion: boolean,
+  durationMs: number = MOTION.modal,
+) {
+  return isReducedMotion ? undefined : LinearTransition.duration(durationMs);
 }
