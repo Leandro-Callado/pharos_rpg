@@ -1,5 +1,5 @@
 import { ScalePressable } from "@/components/ui/ScalePressable";
-import { buttonStyle, type ChipSemantic } from "@/constants/design-tokens";
+import { buttonStyle, gmButton, type ChipSemantic } from "@/constants/design-tokens";
 import { ThemeColors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -11,7 +11,7 @@ export interface ActionButtonProps {
   onPress: () => void;
   disabled?: boolean;
   palette: ThemeColors;
-  semantic?: ChipSemantic;
+  semantic?: ChipSemantic | "gm";
   solid?: boolean;
 }
 
@@ -30,7 +30,11 @@ export function ActionButton({
   semantic = "primary",
   solid = false,
 }: ActionButtonProps) {
-  const style = buttonStyle(palette, semantic, disabled ? "disabled" : solid ? "solid" : "ghost");
+  const variant = disabled ? "disabled" : solid ? "solid" : "ghost";
+  const style =
+    semantic === "gm"
+      ? gmButton(palette, variant)
+      : buttonStyle(palette, semantic, variant);
   return (
     <ScalePressable
       haptic="light"

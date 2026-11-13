@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { chipFor } from "@/constants/design-tokens";
+import { chipFor, chipWith, gmButton } from "@/constants/design-tokens";
 import { ActionButton } from "@/components/ui/ActionButton";
 import {
   CampaignDetails,
@@ -85,7 +85,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "journal" | "preparation" | "drafts">("sessions");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
   const styles = getStyles(colors);
-  const gmChip = chipFor(colors, "primary");
+  const gmChip = chipWith(colors, colors.gmAccent);
+  const gmSolid = gmButton(colors, "solid");
   const playerChip = chipFor(colors, "secondary");
 
   return (
@@ -108,7 +109,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
               label={showCampaignSwitcher ? "Focar na Mesa" : "Outras Mesas"}
               icon="layers-outline"
               palette={colors}
-              semantic="primary"
+              semantic="gm"
               onPress={() => setShowCampaignSwitcher(!showCampaignSwitcher)}
             />
           )}
@@ -132,7 +133,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
           {/* Card: Criar Campanha */}
           <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.cardHeader}>
-              <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+              <Ionicons name="add-circle-outline" size={18} color={colors.gmAccent} />
               <Text style={[styles.cardTitle, { color: colors.text }]}>Nova Campanha</Text>
             </View>
 
@@ -157,7 +158,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
               icon="add-outline"
               disabled={busy || !props.name.trim()}
               palette={colors}
-              semantic="primary"
+              semantic="gm"
               solid
               onPress={props.onCreate}
             />
@@ -167,7 +168,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
           <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
             <View style={styles.cardHeaderBetween}>
               <View style={styles.cardHeader}>
-                <Ionicons name="folder-outline" size={18} color={colors.primary} />
+                <Ionicons name="folder-outline" size={18} color={colors.gmAccent} />
                 <Text style={[styles.cardTitle, { color: colors.text }]}>Minhas Campanhas</Text>
                 <View style={[styles.countBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                   <Text style={[styles.countText, { color: colors.textSecondary }]}>{campaigns.length}</Text>
@@ -204,7 +205,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                       style={[
                         styles.campaignItem,
                         {
-                          borderColor: isSelected ? colors.primary : colors.border,
+                          borderColor: isSelected ? colors.gmAccent : colors.border,
                           backgroundColor: isSelected ? colors.chipFill : colors.inputBg,
                           borderStyle: "solid",
                           borderLeftWidth: isSelected ? 4 : 1,
@@ -216,7 +217,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                         <Ionicons
                           name={isSelected ? "folder-open" : "folder"}
                           size={18}
-                          color={isSelected ? colors.primary : colors.textSecondary}
+                          color={isSelected ? colors.gmAccent : colors.textSecondary}
                         />
                         <Text
                           style={[
@@ -231,8 +232,17 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                         </Text>
                       </View>
                       {isSelected && (
-                        <View style={[styles.activePill, { backgroundColor: colors.primary }]}>
-                          <Text style={styles.activePillText}>Ativa</Text>
+                        <View
+                          style={[
+                            styles.activePill,
+                            {
+                              backgroundColor: gmSolid.backgroundColor,
+                              borderColor: gmSolid.borderColor,
+                              borderWidth: 1,
+                            },
+                          ]}
+                        >
+                          <Text style={[styles.activePillText, { color: gmSolid.color }]}>Ativa</Text>
                         </View>
                       )}
                     </TouchableOpacity>
@@ -285,7 +295,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     icon="flash-outline"
                     disabled={busy}
                     palette={colors}
-                    semantic="primary"
+                    semantic="gm"
                     solid
                     onPress={props.onStartCombat}
                   />
@@ -305,18 +315,18 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                 {invite && (
                   <View style={[styles.inviteCard, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
                     <View style={styles.inviteHeader}>
-                      <Ionicons name="key-outline" size={18} color={colors.primary} />
+                      <Ionicons name="key-outline" size={18} color={colors.gmAccent} />
                       <Text style={[styles.inviteTitle, { color: colors.text }]}>Convite Gerado</Text>
                     </View>
                     <View style={styles.inviteCodeRow}>
-                      <Text selectable style={[styles.inviteCode, { color: colors.primary }]}>
+                      <Text selectable style={[styles.inviteCode, { color: colors.gmAccent }]}>
                         {invite.code}
                       </Text>
                       <ActionButton
                         label="Copiar Código"
                         icon="copy-outline"
                         palette={colors}
-                        semantic="primary"
+                        semantic="gm"
                         solid
                         onPress={props.onCopyInvite}
                       />
@@ -336,19 +346,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("members")}
                   style={[
                     styles.campaignTab,
-                    tab === "members" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "members" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <Ionicons
                     name="people-outline"
                     size={16}
-                    color={tab === "members" ? colors.primary : colors.textSecondary}
+                    color={tab === "members" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "members" ? colors.primary : colors.textSecondary },
+                      { color: tab === "members" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     Membros ({selected.members.length})
@@ -361,19 +371,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("sessions")}
                   style={[
                     styles.campaignTab,
-                    tab === "sessions" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "sessions" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <MaterialCommunityIcons
                     name="calendar-clock"
                     size={16}
-                    color={tab === "sessions" ? colors.primary : colors.textSecondary}
+                    color={tab === "sessions" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "sessions" ? colors.primary : colors.textSecondary },
+                      { color: tab === "sessions" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     Sessões ({props.sessions?.length || 0})
@@ -386,19 +396,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("quests")}
                   style={[
                     styles.campaignTab,
-                    tab === "quests" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "quests" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <MaterialCommunityIcons
                     name="target"
                     size={16}
-                    color={tab === "quests" ? colors.primary : colors.textSecondary}
+                    color={tab === "quests" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "quests" ? colors.primary : colors.textSecondary },
+                      { color: tab === "quests" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     Missões ({props.quests?.length || 0})
@@ -411,19 +421,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("encounters")}
                   style={[
                     styles.campaignTab,
-                    tab === "encounters" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "encounters" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <MaterialCommunityIcons
                     name="sword-cross"
                     size={16}
-                    color={tab === "encounters" ? colors.primary : colors.textSecondary}
+                    color={tab === "encounters" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "encounters" ? colors.primary : colors.textSecondary },
+                      { color: tab === "encounters" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     Encontros ({props.encounters?.length || 0})
@@ -436,19 +446,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("npcs")}
                   style={[
                     styles.campaignTab,
-                    tab === "npcs" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "npcs" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <MaterialCommunityIcons
                     name="account-group-outline"
                     size={16}
-                    color={tab === "npcs" ? colors.primary : colors.textSecondary}
+                    color={tab === "npcs" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "npcs" ? colors.primary : colors.textSecondary },
+                      { color: tab === "npcs" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     NPCs ({props.npcs?.length || 0})
@@ -461,19 +471,19 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   onPress={() => setTab("journal")}
                   style={[
                     styles.campaignTab,
-                    tab === "journal" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    tab === "journal" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
                     webPointer,
                   ]}
                 >
                   <Ionicons
                     name="book-outline"
                     size={16}
-                    color={tab === "journal" ? colors.primary : colors.textSecondary}
+                    color={tab === "journal" ? colors.gmAccent : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.campaignTabText,
-                      { color: tab === "journal" ? colors.primary : colors.textSecondary },
+                      { color: tab === "journal" ? colors.gmAccent : colors.textSecondary },
                     ]}
                   >
                     Diário ({props.entries.length})
@@ -482,17 +492,17 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                 {props.preparationPanel && (
                   <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: tab === "preparation" }}
                     onPress={() => setTab("preparation")}
-                    style={[styles.campaignTab, tab === "preparation" && { borderBottomColor: colors.primary, borderBottomWidth: 3 }, webPointer]}>
-                    <Ionicons name="key-outline" size={16} color={tab === "preparation" ? colors.primary : colors.textSecondary} />
-                    <Text style={[styles.campaignTabText, { color: tab === "preparation" ? colors.primary : colors.textSecondary }]}>Agente</Text>
+                    style={[styles.campaignTab, tab === "preparation" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 }, webPointer]}>
+                    <Ionicons name="key-outline" size={16} color={tab === "preparation" ? colors.gmAccent : colors.textSecondary} />
+                    <Text style={[styles.campaignTabText, { color: tab === "preparation" ? colors.gmAccent : colors.textSecondary }]}>Agente</Text>
                   </TouchableOpacity>
                 )}
                 {props.draftsPanel && (
                   <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: tab === "drafts" }}
                     onPress={() => setTab("drafts")}
-                    style={[styles.campaignTab, tab === "drafts" && { borderBottomColor: colors.primary, borderBottomWidth: 3 }, webPointer]}>
-                    <Ionicons name="document-text-outline" size={16} color={tab === "drafts" ? colors.primary : colors.textSecondary} />
-                    <Text style={[styles.campaignTabText, { color: tab === "drafts" ? colors.primary : colors.textSecondary }]}>Rascunhos</Text>
+                    style={[styles.campaignTab, tab === "drafts" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 }, webPointer]}>
+                    <Ionicons name="document-text-outline" size={16} color={tab === "drafts" ? colors.gmAccent : colors.textSecondary} />
+                    <Text style={[styles.campaignTabText, { color: tab === "drafts" ? colors.gmAccent : colors.textSecondary }]}>Rascunhos</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -503,7 +513,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
               {tab === "members" && (
                 <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
                   <View style={styles.cardHeader}>
-                    <Ionicons name="people-outline" size={18} color={colors.primary} />
+                    <Ionicons name="people-outline" size={18} color={colors.gmAccent} />
                     <Text style={[styles.cardTitle, { color: colors.text }]}>Membros da Mesa</Text>
                     <View style={[styles.countBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                       <Text style={[styles.countText, { color: colors.textSecondary }]}>
@@ -528,13 +538,13 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                             <View
                               style={[
                                 styles.memberAvatar,
-                                { backgroundColor: isGm ? colors.primary : colors.secondary },
+                                { backgroundColor: isGm ? gmSolid.backgroundColor : colors.secondary },
                               ]}
                             >
                               <Text
                                 style={[
                                   styles.memberAvatarText,
-                                  { color: isGm ? colors.onPrimary : colors.onSecondary },
+                                  { color: isGm ? gmSolid.color : colors.onSecondary },
                                 ]}
                               >
                                 {member.name.slice(0, 2).toUpperCase()}
@@ -570,10 +580,18 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                               accessibilityRole="button"
                               accessibilityLabel={`Inspecionar ficha de ${member.name}`}
                               onPress={() => props.onInspectMember?.(member)}
-                              style={[styles.inspectButton, { backgroundColor: colors.primary }, webPointer]}
+                              style={[
+                                styles.inspectButton,
+                                {
+                                  backgroundColor: gmSolid.backgroundColor,
+                                  borderColor: gmSolid.borderColor,
+                                  borderWidth: 1,
+                                },
+                                webPointer,
+                              ]}
                             >
-                              <Ionicons name="eye-outline" size={14} color={colors.onPrimary} />
-                              <Text style={styles.inspectButtonText}>Inspecionar Ficha</Text>
+                              <Ionicons name="eye-outline" size={14} color={gmSolid.color} />
+                              <Text style={[styles.inspectButtonText, { color: gmSolid.color }]}>Inspecionar Ficha</Text>
                             </TouchableOpacity>
                           )}
                         </View>
@@ -826,7 +844,6 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 10,
   },
   activePillText: {
-    color: colors.onPrimary,
     fontSize: 11,
     fontWeight: "bold",
   },
@@ -989,7 +1006,6 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 8,
   },
   inspectButtonText: {
-    color: colors.onPrimary,
     fontSize: 11,
     fontWeight: "bold",
   },

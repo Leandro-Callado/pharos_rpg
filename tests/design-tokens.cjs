@@ -479,6 +479,13 @@ test("a parte do mestre não usa o primary do jogador como preenchimento", () =>
   assert.deepEqual(offenders, [], `GM usa primary como fill: ${offenders.join(', ')}`);
 });
 
+test("CampaignWorkspace (mestre) usa acentos e chips do mestre em vez de primary do jogador", () => {
+  const src = stripComments(fs.readFileSync("components/campaign/CampaignWorkspace.tsx", "utf8"));
+  assert.doesNotMatch(src, /colors\.primary\b/, "CampaignWorkspace não deve usar colors.primary");
+  assert.doesNotMatch(src, /chipFor\(colors,\s*"primary"\)/, "gmChip deve usar chipWith(colors, colors.gmAccent)");
+  assert.doesNotMatch(src, /semantic="primary"/, 'ActionButton do mestre deve usar semantic="gm"');
+});
+
 // Os três tiles de ação do turno precisam ser distinguíveis por matiz, não por
 // luminância: em E escuro `secondary` e `warning` são o mesmo #C98C84, e Bônus e
 // Reação saíram indistinguíveis. Por isso cada paleta declara actionStandard,
