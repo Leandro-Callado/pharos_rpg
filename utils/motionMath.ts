@@ -75,3 +75,20 @@ export function clampDismissTranslateY(
   }
   return Math.min(maxDownDrag, translationY * 0.25);
 }
+
+/**
+ * Returns true when an incoming combat event represents damage to the player or their pet.
+ */
+export function shouldTriggerDamageFlash(
+  event: { type?: string; target_id?: string | null } | null | undefined,
+  mySafeId: string,
+  myPetSafeId?: string | null,
+): boolean {
+  if (!event || event.type !== "damage" || !event.target_id) {
+    return false;
+  }
+  if (mySafeId && event.target_id === mySafeId) {
+    return true;
+  }
+  return Boolean(myPetSafeId && event.target_id === myPetSafeId);
+}

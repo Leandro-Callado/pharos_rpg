@@ -23,9 +23,11 @@ import { SavingThrowSubmission } from "@/types/rpg";
 import { ActiveTurnInterface } from "@/components/session/ActiveTurnInterface";
 import { CombatNotification } from "@/components/session/CombatNotification";
 import { ConnectionForm } from "@/components/session/ConnectionForm";
+import { DamageEdgeOverlay } from "@/components/session/DamageEdgeOverlay";
 import { ReactionOverlay } from "@/components/session/ReactionOverlay";
 import { SpectatorCard } from "@/components/session/SpectatorCard";
 import { SavingThrowPromptModal } from "@/components/modals/SavingThrowPromptModal";
+import { shouldTriggerDamageFlash } from "@/utils/motionMath";
 
 export default function SessionCombatScreen() {
   const { combatants, activeTurnId, logs, lastEvent } = useCampaign();
@@ -67,6 +69,7 @@ export default function SessionCombatScreen() {
     skill: string;
     value: number;
   }>({ visible: false, type: "damage", source: "", skill: "", value: 0 });
+  const [damagePulseKey, setDamagePulseKey] = useState(0);
 
   // ID Seguro para comparação
   const mySafeId = generateSafeId(character.name);
@@ -190,6 +193,10 @@ export default function SessionCombatScreen() {
           value: lastEvent.value || 0,
         });
       }
+    }
+
+    if (shouldTriggerDamageFlash(lastEvent, mySafeId, myPetSafeId)) {
+      setDamagePulseKey((prev) => prev + 1);
     }
   }, [lastEvent, mySafeId, myPetSafeId]); // Monitora ID do evento
 
@@ -337,6 +344,7 @@ export default function SessionCombatScreen() {
   // --- TELA DE COMBATE ---
   return (
     <View style={styles.container}>
+      <DamageEdgeOverlay triggerKey={damagePulseKey} />
       <CombatNotification
         visible={notification.visible}
         type={notification.type}

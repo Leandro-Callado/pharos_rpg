@@ -20,6 +20,7 @@ const {
   classifyStatDelta,
   shouldDismissSwipe,
   clampDismissTranslateY,
+  shouldTriggerDamageFlash,
 } = loadTs("utils/motionMath.ts");
 
 test("motionDuration returns 0 when reduced motion is requested", () => {
@@ -92,4 +93,32 @@ test("clampDismissTranslateY resists downward pull and keeps upward drag free", 
   assert.ok(clampDismissTranslateY(40) > 0 && clampDismissTranslateY(40) <= 12);
   assert.equal(clampDismissTranslateY(1000, 12), 12);
   assert.equal(clampDismissTranslateY(NaN), 0);
+});
+
+test("shouldTriggerDamageFlash triggers only on damage events targeting the player or their pet", () => {
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "damage", target_id: "player-1" }, "player-1", "pet-1"),
+    true,
+  );
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "damage", target_id: "pet-1" }, "player-1", "pet-1"),
+    true,
+  );
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "heal", target_id: "player-1" }, "player-1", "pet-1"),
+    false,
+  );
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "damage", target_id: "other-player" }, "player-1", "pet-1"),
+    false,
+  );
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "damage", target_id: "" }, "player-1", ""),
+    false,
+  );
+  assert.equal(
+    shouldTriggerDamageFlash({ type: "damage", target_id: null }, "player-1", "pet-1"),
+    false,
+  );
+  assert.equal(shouldTriggerDamageFlash(null, "player-1", "pet-1"), false);
 });
