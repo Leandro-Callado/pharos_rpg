@@ -1,9 +1,10 @@
 import { MOTION } from "@/constants/design-tokens";
 import * as Haptics from "expo-haptics";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
 import {
   Easing,
+  Keyframe,
   LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
@@ -85,6 +86,17 @@ export function reducedTransition(
   return isReducedMotion ? undefined : LinearTransition.duration(durationMs);
 }
 
+export function rollRowEntering(isReducedMotion: boolean) {
+  if (isReducedMotion) return undefined;
+  return new Keyframe({
+    0: { transform: [{ translateY: -6 }, { scale: 0.97 }] },
+    100: {
+      transform: [{ translateY: 0 }, { scale: 1 }],
+      easing: Easing.out(Easing.cubic),
+    },
+  }).duration(MOTION.press);
+}
+
 /**
  * Feedback animado e tátil compartilhado para resultados de rolagem de dados.
  */
@@ -92,6 +104,11 @@ export function useRollFeedback() {
   const isReducedMotion = useIsReducedMotion();
   const resultScale = useSharedValue(1);
   const resultShakeX = useSharedValue(0);
+
+  const historyRowEntering = useMemo(
+    () => rollRowEntering(isReducedMotion),
+    [isReducedMotion],
+  );
 
   const resultAnimStyle = useAnimatedStyle(() => ({
     transform: [
@@ -143,5 +160,10 @@ export function useRollFeedback() {
     [isReducedMotion, resultScale, resultShakeX],
   );
 
-  return { isReducedMotion, resultAnimStyle, triggerRollFeedback };
+  return {
+    isReducedMotion,
+    resultAnimStyle,
+    historyRowEntering,
+    triggerRollFeedback,
+  };
 }

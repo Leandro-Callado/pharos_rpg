@@ -1,13 +1,14 @@
 import { chipFor, MOTION } from "@/constants/design-tokens";
 import {
   reducedTransition,
+  rollRowEntering,
   useRollFeedback,
   type RollOutcome,
 } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, StatusBar } from "react-native";
-import Animated, { SlideInUp } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 // Contexto e Componentes
 import { DiceRoller } from "@/components/rpg/DiceRoller";
@@ -23,8 +24,12 @@ interface RollEntry {
 export default function DiceScreen() {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
-  const { isReducedMotion, resultAnimStyle, triggerRollFeedback } =
-    useRollFeedback();
+  const {
+    isReducedMotion,
+    resultAnimStyle,
+    historyRowEntering,
+    triggerRollFeedback,
+  } = useRollFeedback();
   const rollSeqRef = useRef(0);
 
   const [history, setHistory] = useState<RollEntry[]>([]);
@@ -76,21 +81,23 @@ export default function DiceScreen() {
             {lastRoll !== null ? lastRoll : "?"}
           </Text>
         </Animated.View>
-        {outcomeChip && (
-          <View
-            style={[
-              styles.outcomeBadge,
-              {
-                backgroundColor: outcomeChip.backgroundColor,
-                borderColor: outcomeChip.borderColor,
-              },
-            ]}
-          >
-            <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
-              {lastOutcome === "critical" ? "CRÍTICO MÁXIMO!" : "FALHA CRÍTICA!"}
-            </Text>
-          </View>
-        )}
+        <View style={styles.outcomeSlot}>
+          {outcomeChip && (
+            <View
+              style={[
+                styles.outcomeBadge,
+                {
+                  backgroundColor: outcomeChip.backgroundColor,
+                  borderColor: outcomeChip.borderColor,
+                },
+              ]}
+            >
+              <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
+                {lastOutcome === "critical" ? "CRÍTICO MÁXIMO!" : "FALHA CRÍTICA!"}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       <View style={styles.diceSection}>
@@ -123,11 +130,7 @@ export default function DiceScreen() {
             history.map((h) => (
               <Animated.View
                 key={h.id}
-                entering={
-                  isReducedMotion
-                    ? undefined
-                    : SlideInUp.duration(MOTION.press)
-                }
+                entering={historyRowEntering}
                 layout={reducedTransition(isReducedMotion, MOTION.press)}
                 style={styles.historyRow}
               >
@@ -188,8 +191,13 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.text,
       includeFontPadding: false,
     },
+    outcomeSlot: {
+      minHeight: 36,
+      marginTop: 10,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     outcomeBadge: {
-      marginTop: 14,
       paddingHorizontal: 12,
       paddingVertical: 5,
       borderRadius: 999,
@@ -220,6 +228,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       padding: 20,
       borderWidth: 1,
       borderColor: colors.border,
+      overflow: "hidden",
     },
     historyHeader: {
       flexDirection: "row",
@@ -232,7 +241,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontWeight: "bold",
       color: colors.text,
     },
-    historyList: { gap: 12 },
+    historyList: { gap: 12, overflow: "hidden" },
     historyRow: {
       flexDirection: "row",
       alignItems: "center",
