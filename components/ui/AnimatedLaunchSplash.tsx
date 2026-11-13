@@ -44,7 +44,7 @@ export function AnimatedLaunchSplash({ onFinish }: AnimatedLaunchSplashProps) {
   const { height } = useWindowDimensions();
   const hiddenNativeRef = useRef(false);
 
-  const logoScale = useSharedValue(isReducedMotion ? 1 : 0.94);
+  const logoScale = useSharedValue(1);
   const ringScale = useSharedValue(isReducedMotion ? 1 : 0.84);
   const curtainY = useSharedValue(0);
 
