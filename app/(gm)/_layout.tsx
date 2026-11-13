@@ -1,7 +1,7 @@
-import { AnimatedTabIcon } from "@/components/ui/AnimatedTabIcon";
+import { AnimatedTabBar } from "@/components/ui/AnimatedTabBar";
 import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
+import { TabScreenTransition } from "@/components/ui/TabScreenTransition";
 import { useTheme } from "@/context/ThemeContext";
-import { triggerHaptic } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 
@@ -14,9 +14,10 @@ export default function GMLayout() {
 
   return (
     <Tabs
-      screenListeners={{
-        tabPress: () => triggerHaptic("selection"),
-      }}
+      tabBar={(props) => <AnimatedTabBar {...props} role="gm" />}
+      screenLayout={({ children }) => (
+        <TabScreenTransition>{children}</TabScreenTransition>
+      )}
       screenOptions={{
         animation: "none",
         sceneStyle: { backgroundColor: colors.background },
@@ -39,10 +40,8 @@ export default function GMLayout() {
         name="dashboard"
         options={{
           title: "Painel",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <MaterialCommunityIcons name="crown" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="crown" size={size} color={color} />
           ),
         }}
       />
@@ -50,10 +49,8 @@ export default function GMLayout() {
         name="campaigns"
         options={{
           title: "Campanhas",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="map" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="map" size={size} color={color} />
           ),
         }}
       />
@@ -61,10 +58,8 @@ export default function GMLayout() {
         name="npcs"
         options={{
           title: "Bestiário",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="people" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="people" size={size} color={color} />
           ),
         }}
       />
@@ -72,14 +67,12 @@ export default function GMLayout() {
         name="combat"
         options={{
           title: "Combate",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <MaterialCommunityIcons
-                name="sword-cross"
-                size={24}
-                color={color}
-              />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons
+              name="sword-cross"
+              size={size}
+              color={color}
+            />
           ),
         }}
       />
@@ -87,10 +80,8 @@ export default function GMLayout() {
         name="gm-combat-screen"
         options={{
           title: "Turnos",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <MaterialCommunityIcons name="dice-d20" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="dice-d20" size={size} color={color} />
           ),
         }}
       />

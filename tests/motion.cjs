@@ -21,6 +21,8 @@ const {
   shouldDismissSwipe,
   clampDismissTranslateY,
   shouldTriggerDamageFlash,
+  computeSlidingPillTarget,
+  resolveVisibleTabIndices,
 } = loadTs("utils/motionMath.ts");
 
 test("motionDuration returns 0 when reduced motion is requested", () => {
@@ -128,10 +130,67 @@ test("tab layouts bind scene/navigation backgrounds to theme and avoid screen-ov
   assert.match(rootLayout, /NavigationThemeProvider/);
   assert.match(rootLayout, /contentStyle:\s*\{\s*backgroundColor:\s*colors\.background\s*\}/);
 
-  for (const layoutPath of ["app/(player)/_layout.tsx", "app/(gm)/_layout.tsx"]) {
+  for (const [layoutPath, expectedRole] of [
+    ["app/(player)/_layout.tsx", "player"],
+    ["app/(gm)/_layout.tsx", "gm"],
+  ]) {
     const source = fs.readFileSync(layoutPath, "utf8");
     assert.match(source, /sceneStyle:\s*\{\s*backgroundColor:\s*colors\.background\s*\}/);
     assert.match(source, /animation:\s*"none"/);
-    assert.match(source, /<AnimatedTabIcon\s+focused=\{focused\}\s+color=\{color\}>/);
+    assert.match(source, new RegExp(`<AnimatedTabBar\\s+\\{\\.\\.\\.props\\}\\s+role="${expectedRole}"`));
+    assert.match(source, /<TabScreenTransition>\{children\}<\/TabScreenTransition>/);
   }
+});
+
+test("computeSlidingPillTarget centers pill within measured tab cell bounds", () => {
+  const layouts = {
+    0: { x: 0, width: 80 },
+    1: { x: 80, width: 80 },
+    2: { x: 160, width: 60 },
+  };
+  assert.deepEqual(computeSlidingPillTarget(layouts, 0, 52), {
+    left: 14,
+    width: 52,
+    ready: true,
+  });
+  assert.deepEqual(computeSlidingPillTarget(layouts, 1, 52), {
+    left: 94,
+    width: 52,
+    ready: true,
+  });
+  // Clamps pill width to cell width - 8 when cell is narrow
+  assert.deepEqual(computeSlidingPillTarget(layouts, 2, 58), {
+    left: 164,
+    width: 52,
+    ready: true,
+  });
+  assert.deepEqual(computeSlidingPillTarget(layouts, 99, 52), {
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+});
+
+test("resolveVisibleTabIndices maps active route index excluding hidden routes", () => {
+  const routes = [
+    { key: "home" },
+    { key: "my-campaigns" },
+    { key: "combat" },
+    { key: "inventory" },
+  ];
+  const descriptors = {
+    home: { options: {} },
+    "my-campaigns": { options: { href: null } },
+    combat: { options: {} },
+    inventory: { options: { tabBarItemStyle: { display: "none" } } },
+  };
+  const resolved = resolveVisibleTabIndices(routes, descriptors, 2);
+  assert.deepEqual(
+    resolved.visibleRoutes.map((r) => r.key),
+    ["home", "combat"],
+  );
+  assert.equal(resolved.activeVisibleIndex, 1);
+
+  const onHiddenRoute = resolveVisibleTabIndices(routes, descriptors, 1);
+  assert.equal(onHiddenRoute.activeVisibleIndex, -1);
 });

@@ -1,7 +1,7 @@
 // app/(tabs)/_layout.tsx
-import { AnimatedTabIcon } from "@/components/ui/AnimatedTabIcon";
+import { AnimatedTabBar } from "@/components/ui/AnimatedTabBar";
 import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
-import { triggerHaptic } from "@/utils/motion";
+import { TabScreenTransition } from "@/components/ui/TabScreenTransition";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
@@ -19,9 +19,10 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      screenListeners={{
-        tabPress: () => triggerHaptic("selection"),
-      }}
+      tabBar={(props) => <AnimatedTabBar {...props} role="player" />}
+      screenLayout={({ children }) => (
+        <TabScreenTransition>{children}</TabScreenTransition>
+      )}
       screenOptions={{
         animation: "none",
         sceneStyle: { backgroundColor: colors.background },
@@ -55,10 +56,8 @@ export default function TabLayout() {
         name="home"
         options={{
           title: "Geral",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="person" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" size={size} color={color} />
           ),
         }}
       />
@@ -67,10 +66,8 @@ export default function TabLayout() {
         name="combat"
         options={{
           title: "Combate",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="shield-half" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="shield-half" size={size} color={color} />
           ),
         }}
       />
@@ -78,10 +75,8 @@ export default function TabLayout() {
         name="inventory"
         options={{
           title: "Inventário",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="briefcase" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="briefcase" size={size} color={color} />
           ),
         }}
       />
@@ -89,10 +84,8 @@ export default function TabLayout() {
         name="biography"
         options={{
           title: "Biografia",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="document-text" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="document-text" size={size} color={color} />
           ),
         }}
       />
@@ -101,10 +94,8 @@ export default function TabLayout() {
         options={{
           title: "Grimório",
           href: canUseMagic ? "/grimoire" : null,
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="book" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="book" size={size} color={color} />
           ),
         }}
       />
@@ -112,10 +103,8 @@ export default function TabLayout() {
         name="dices"
         options={{
           title: "Dados",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="dice" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="dice" size={size} color={color} />
           ),
         }}
       />
@@ -123,10 +112,8 @@ export default function TabLayout() {
         name="session-combat"
         options={{
           title: "Turnos",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="wifi" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="wifi" size={size} color={color} />
           ),
         }}
       />
@@ -134,10 +121,8 @@ export default function TabLayout() {
         name="pet"
         options={{
           title: "Pet",
-          tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused} color={color}>
-              <Ionicons name="paw" size={24} color={color} />
-            </AnimatedTabIcon>
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="paw" size={size} color={color} />
           ),
         }}
       />
