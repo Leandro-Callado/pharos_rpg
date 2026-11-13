@@ -23,6 +23,8 @@ const {
   shouldTriggerDamageFlash,
   computeSlidingPillTarget,
   resolveVisibleTabIndices,
+  computeRingCircumference,
+  computeRingStrokeOffset,
 } = loadTs("utils/motionMath.ts");
 
 test("motionDuration returns 0 when reduced motion is requested", () => {
@@ -193,4 +195,22 @@ test("resolveVisibleTabIndices maps active route index excluding hidden routes",
 
   const onHiddenRoute = resolveVisibleTabIndices(routes, descriptors, 1);
   assert.equal(onHiddenRoute.activeVisibleIndex, -1);
+});
+
+test("computeRingCircumference handles positive and degenerate radii", () => {
+  assert.ok(Math.abs(computeRingCircumference(10) - 20 * Math.PI) < 1e-6);
+  assert.equal(computeRingCircumference(0), 0);
+  assert.equal(computeRingCircumference(-5), 0);
+  assert.equal(computeRingCircumference(Number.NaN), 0);
+});
+
+test("computeRingStrokeOffset maps percentage [0..100] to SVG strokeDashoffset", () => {
+  const c = 100;
+  assert.equal(computeRingStrokeOffset(100, c), 0);
+  assert.equal(computeRingStrokeOffset(50, c), 50);
+  assert.equal(computeRingStrokeOffset(0, c), 100);
+  assert.equal(computeRingStrokeOffset(140, c), 0);
+  assert.equal(computeRingStrokeOffset(-10, c), 100);
+  assert.equal(computeRingStrokeOffset(Number.NaN, c), 100);
+  assert.equal(computeRingStrokeOffset(50, -20), 0);
 });

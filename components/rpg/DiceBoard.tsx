@@ -2,14 +2,28 @@ import { DiceRoller } from "@/components/rpg/DiceRoller";
 import { chipFor, MOTION, type Palette } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import {
+  motionDuration,
   reducedTransition,
   useRollFeedback,
   type RollOutcome,
 } from "@/utils/motion";
+import { computeRingCircumference } from "@/utils/motionMath";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import Svg, { Circle, Polygon } from "react-native-svg";
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+const DICE_RING_SIZE = 120;
+const DICE_RING_RADIUS = 57;
+const DICE_RING_CIRCUMFERENCE = computeRingCircumference(DICE_RING_RADIUS);
 
 interface RollEntry {
   id: number;
@@ -54,11 +68,26 @@ export function DiceBoard({
   const [history, setHistory] = useState<RollEntry[]>([]);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [lastOutcome, setLastOutcome] = useState<RollOutcome>("normal");
+  const ringDashOffset = useSharedValue(DICE_RING_CIRCUMFERENCE);
+
+  const ringAnimatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: ringDashOffset.value,
+  }));
 
   const handleRollResult = (sides: number, result: number) => {
     const outcome = triggerRollFeedback(sides, result);
     setLastRoll(result);
     setLastOutcome(outcome);
+    const sweepMs = motionDuration(300, isReducedMotion);
+    if (sweepMs === 0) {
+      ringDashOffset.value = 0;
+    } else {
+      ringDashOffset.value = DICE_RING_CIRCUMFERENCE;
+      ringDashOffset.value = withTiming(0, {
+        duration: sweepMs,
+        easing: Easing.out(Easing.cubic),
+      });
+    }
     rollSeqRef.current += 1;
     setHistory((prev) =>
       [
@@ -91,13 +120,40 @@ export function DiceBoard({
       {/* --- RESULTADO DESTAQUE --- */}
       <View style={styles.resultContainer}>
         <Text style={styles.resultLabel}>{resultLabel}</Text>
-        <Animated.View
-          style={[
-            styles.valueCircle,
-            { borderColor: circleBorderColor },
-            resultAnimStyle,
-          ]}
-        >
+        <Animated.View style={[styles.valueCircle, resultAnimStyle]}>
+          <Svg
+            width={DICE_RING_SIZE}
+            height={DICE_RING_SIZE}
+            viewBox={`0 0 ${DICE_RING_SIZE} ${DICE_RING_SIZE}`}
+            style={styles.diceSvgRing}
+          >
+            <Polygon
+              points="60,12 102,36 102,84 60,108 18,84 18,36"
+              stroke={circleBorderColor}
+              strokeOpacity="0.22"
+              strokeWidth={1.5}
+              fill="none"
+            />
+            <Circle
+              cx={DICE_RING_SIZE / 2}
+              cy={DICE_RING_SIZE / 2}
+              r={DICE_RING_RADIUS}
+              stroke={colors.border}
+              strokeWidth={3}
+              fill="none"
+            />
+            <AnimatedCircle
+              cx={DICE_RING_SIZE / 2}
+              cy={DICE_RING_SIZE / 2}
+              r={DICE_RING_RADIUS}
+              stroke={circleBorderColor}
+              strokeWidth={4}
+              strokeLinecap="round"
+              strokeDasharray={`${DICE_RING_CIRCUMFERENCE}`}
+              animatedProps={ringAnimatedProps}
+              fill="none"
+            />
+          </Svg>
           <Text style={styles.resultValue}>
             {lastRoll !== null ? lastRoll : "?"}
           </Text>
@@ -201,13 +257,16 @@ const getStyles = (colors: Palette) =>
       marginBottom: 16,
     },
     valueCircle: {
-      width: 120,
-      height: 120,
-      borderRadius: 60,
+      width: DICE_RING_SIZE,
+      height: DICE_RING_SIZE,
+      borderRadius: DICE_RING_SIZE / 2,
       backgroundColor: colors.inputBg,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 4,
+    },
+    diceSvgRing: {
+      position: "absolute",
+      transform: [{ rotate: "-90deg" }],
     },
     resultValue: {
       fontSize: 56,

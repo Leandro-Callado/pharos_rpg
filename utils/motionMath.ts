@@ -163,3 +163,29 @@ export function resolveVisibleTabIndices<T extends { key: string }>(
 
   return { visibleRoutes, activeVisibleIndex };
 }
+
+/**
+ * Computes the circumference of an SVG circle for strokeDasharray/offset animations.
+ */
+export function computeRingCircumference(radius: number): number {
+  if (!Number.isFinite(radius) || radius <= 0) {
+    return 0;
+  }
+  return 2 * Math.PI * radius;
+}
+
+/**
+ * Maps a [0..100] progress percentage onto an SVG strokeDashoffset value.
+ */
+export function computeRingStrokeOffset(
+  percent: number,
+  circumference: number,
+): number {
+  if (!Number.isFinite(circumference) || circumference <= 0) {
+    return 0;
+  }
+  const safePercent = Number.isFinite(percent)
+    ? Math.max(0, Math.min(100, percent))
+    : 0;
+  return circumference * (1 - safePercent / 100);
+}
