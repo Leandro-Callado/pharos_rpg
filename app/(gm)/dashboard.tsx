@@ -1,46 +1,56 @@
-import { MOTION } from "@/constants/design-tokens";
-import { motionDuration, SPRING_PRESS, useIsReducedMotion } from "@/utils/motion";
+import { chipFor, MOTION } from "@/constants/design-tokens";
+import {
+  reducedTransition,
+  useRollFeedback,
+  type RollOutcome,
+} from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { SlideInUp } from "react-native-reanimated";
 
 // Contexto e Componentes
 import { DiceRoller } from "@/components/rpg/DiceRoller";
 import { useTheme } from "@/context/ThemeContext";
 
+interface RollEntry {
+  id: number;
+  dice: string;
+  val: number;
+  outcome: RollOutcome;
+}
+
 export default function GMDashboard() {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const isReducedMotion = useIsReducedMotion();
-  const resultScale = useSharedValue(1);
+  const { isReducedMotion, resultAnimStyle, triggerRollFeedback } =
+    useRollFeedback();
+  const rollSeqRef = useRef(0);
 
-  const [history, setHistory] = useState<{ dice: string; val: number }[]>([]);
+  const [history, setHistory] = useState<RollEntry[]>([]);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
-
-  const resultAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: resultScale.value }],
-  }));
+  const [lastOutcome, setLastOutcome] = useState<RollOutcome>("normal");
 
   const handleRollResult = (sides: number, result: number) => {
+    const outcome = triggerRollFeedback(sides, result);
     setLastRoll(result);
+    setLastOutcome(outcome);
+    rollSeqRef.current += 1;
     // Adiciona ao topo e limita a 10 itens
     setHistory((prev) =>
-      [{ dice: `d${sides}`, val: result }, ...prev].slice(0, 10),
+      [
+        { id: rollSeqRef.current, dice: `d${sides}`, val: result, outcome },
+        ...prev,
+      ].slice(0, 10),
     );
-    const duration = motionDuration(MOTION.press, isReducedMotion);
-    if (duration > 0) {
-      resultScale.value = withSequence(
-        withTiming(1.16, { duration }),
-        withTiming(1, SPRING_PRESS),
-      );
-    }
   };
+
+  const outcomeChip =
+    lastOutcome === "critical"
+      ? chipFor(colors, "success")
+      : lastOutcome === "fumble"
+        ? chipFor(colors, "error")
+        : null;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -50,6 +60,21 @@ export default function GMDashboard() {
         <Animated.Text style={[styles.resultValue, resultAnimStyle]}>
           {lastRoll !== null ? lastRoll : "-"}
         </Animated.Text>
+        {outcomeChip && (
+          <View
+            style={[
+              styles.outcomeBadge,
+              {
+                backgroundColor: outcomeChip.backgroundColor,
+                borderColor: outcomeChip.borderColor,
+              },
+            ]}
+          >
+            <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
+              {lastOutcome === "critical" ? "CRÍTICO MÁXIMO!" : "FALHA CRÍTICA!"}
+            </Text>
+          </View>
+        )}
       </View>
 
       <Text style={styles.sectionTitle}>Mesa de Dados</Text>
@@ -76,12 +101,21 @@ export default function GMDashboard() {
           {history.length === 0 ? (
             <Text style={styles.emptyText}>Nenhum dado rolado ainda.</Text>
           ) : (
-            history.map((h, i) => (
-              <View key={i} style={styles.historyRow}>
+            history.map((h) => (
+              <Animated.View
+                key={h.id}
+                entering={
+                  isReducedMotion
+                    ? undefined
+                    : SlideInUp.duration(MOTION.press)
+                }
+                layout={reducedTransition(isReducedMotion, MOTION.press)}
+                style={styles.historyRow}
+              >
                 <Text style={styles.historyDice}>{h.dice}</Text>
                 <View style={styles.dots} />
                 <Text style={styles.historyValue}>{h.val}</Text>
-              </View>
+              </Animated.View>
             ))
           )}
         </View>
@@ -118,6 +152,18 @@ const getStyles = (colors: any) =>
       fontWeight: "bold",
       color: colors.gmAccent, // vinho do mestre, não o primary do jogador
       includeFontPadding: false,
+    },
+    outcomeBadge: {
+      marginTop: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      borderWidth: 1,
+    },
+    outcomeText: {
+      fontSize: 12,
+      fontWeight: "900",
+      letterSpacing: 1,
     },
 
     sectionTitle: {
