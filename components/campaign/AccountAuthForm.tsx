@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle } from "@/constants/design-tokens";
+import { gmButton } from "@/constants/design-tokens";
 import { AccountCredential } from "@/services/sessionSignIn";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -54,7 +54,7 @@ export function AccountAuthForm({ colors, busy, onSubmit }: AccountAuthFormProps
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.header}>
-        <Ionicons name="person-circle-outline" size={32} color={colors.primary} />
+        <Ionicons name="person-circle-outline" size={32} color={colors.gmAccent} />
         <Text style={[styles.title, { color: colors.text }]}>
           {registering ? "Criar conta de mestre" : "Entrar com minha conta"}
         </Text>
@@ -132,16 +132,16 @@ export function AccountAuthForm({ colors, busy, onSubmit }: AccountAuthFormProps
         // o antigo opacity 0.5 era alpha, contra a regra do kit.
         style={[
           styles.button,
-          buttonStyle(colors, "primary", canSubmit ? "solid" : "disabled"),
+          gmButton(colors, canSubmit ? "solid" : "disabled"),
           webPointer,
         ]}
       >
         <Ionicons
           name={busy ? "hourglass-outline" : "log-in-outline"}
           size={20}
-          color={canSubmit ? colors.onPrimary : colors.text}
+          color={canSubmit ? colors.onGmFill : colors.text}
         />
-        <Text style={[styles.buttonText, !canSubmit && { color: colors.text }]}>
+        <Text style={[styles.buttonText, { color: canSubmit ? colors.onGmFill : colors.text }]}>
           {busy ? "Autenticando..." : registering ? "Criar conta e entrar" : "Entrar"}
         </Text>
       </TouchableOpacity>
@@ -152,7 +152,7 @@ export function AccountAuthForm({ colors, busy, onSubmit }: AccountAuthFormProps
         onPress={() => setAction(registering ? "login" : "register")}
         style={[styles.link, webPointer]}
       >
-        <Text style={[styles.linkText, { color: colors.primary }]}>
+        <Text style={[styles.linkText, { color: colors.gmAccent }]}>
           {registering ? "Já tenho conta" : "Não tenho conta"}
         </Text>
       </TouchableOpacity>
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
-  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  buttonText: { fontWeight: "bold", fontSize: 16 },
   link: { alignItems: "center", marginTop: 12, paddingVertical: 4 },
   linkText: { fontSize: 14, fontWeight: "600" },
 });
