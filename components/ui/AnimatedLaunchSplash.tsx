@@ -22,10 +22,11 @@ import Animated, {
 
 const SPLASH_IMAGE = require("../../assets/images/splash-icon.png");
 
-const PULSE_UP_MS = 240;
-const PULSE_SETTLE_MS = 140;
-const EXIT_SLIDE_MS = 280;
-const TOTAL_SPLASH_MS = PULSE_UP_MS + PULSE_SETTLE_MS + EXIT_SLIDE_MS;
+const PULSE_UP_MS = 420;
+const PULSE_SETTLE_MS = 240;
+const HOLD_MS = 420;
+const EXIT_SLIDE_MS = 420;
+const TOTAL_SPLASH_MS = PULSE_UP_MS + PULSE_SETTLE_MS + HOLD_MS + EXIT_SLIDE_MS;
 
 export interface AnimatedLaunchSplashProps {
   onFinish: () => void;
@@ -88,14 +89,14 @@ export function AnimatedLaunchSplash({ onFinish }: AnimatedLaunchSplashProps) {
     );
 
     curtainY.value = withDelay(
-      PULSE_UP_MS + PULSE_SETTLE_MS,
+      PULSE_UP_MS + PULSE_SETTLE_MS + HOLD_MS,
       withTiming(-slideDistance, {
         duration: EXIT_SLIDE_MS,
         easing: Easing.in(Easing.cubic),
       }),
     );
 
-    const timer = setTimeout(onFinish, TOTAL_SPLASH_MS + 30);
+    const timer = setTimeout(onFinish, TOTAL_SPLASH_MS + 40);
     return () => clearTimeout(timer);
   }, [isReducedMotion, height, logoScale, ringScale, curtainY, onFinish]);
 
