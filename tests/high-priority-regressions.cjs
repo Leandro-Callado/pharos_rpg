@@ -274,3 +274,44 @@ test('pet companheiro converte para combatente e entra no combate online', () =>
   assert.equal(sent[0].payload.pet.hp.max, 18);
 });
 
+test('JOIN_SESSION omite image do jogador e do pet no payload WebSocket', () => {
+  const current = sheet();
+  current.name = 'Herói';
+  current.image = 'data:image/jpeg;base64,AAAABBBB';
+  current.pet = {
+    id: 'pet-1',
+    name: 'Fenrir',
+    species: 'Lobo',
+    level: 3,
+    maxHp: 18,
+    armorClass: 14,
+    maxFocus: 4,
+    image: 'https://example.com/fenrir.png',
+    attributes: current.attributes,
+    stances: [],
+    skills: [],
+    spells: [],
+    initiativeBonus: 2,
+    speed: '12m',
+  };
+
+  let socket;
+  const sent = [];
+  const connect = expression('context/WebSocketContext.tsx', 'connectToRoute', {
+    reconnectTimeout: { current: null }, socketRef: { current: null }, intentionalClose: { current: false },
+    lastConnectionRef: { current: null }, reconnectAttempts: { current: 0 }, pingInterval: { current: null },
+    clientIdRef: { current: 'client-test' }, createClientId: () => 'client-test', AsyncStorage: { setItem() {} },
+    characterRef: { current }, playerToCombatant, petToCombatant, startPingInterval() {}, setIsConnected() {}, setConnectionError() {},
+    handleServerMessage() {}, attemptReconnect() {},
+    console: { log() {} }, Alert: { alert() {} },
+    WebSocket: class { constructor(url) { this.url = url; socket = this; } send(data) { sent.push(JSON.parse(data)); } },
+  }, true);
+
+  connect('localhost', 'room', playerToCombatant(current, 15), petToCombatant(current.pet, current.name, 12));
+  socket.onopen();
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].payload.combatant.image, undefined);
+  assert.equal(sent[0].payload.pet.image, undefined);
+});
+

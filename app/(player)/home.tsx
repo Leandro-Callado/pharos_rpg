@@ -13,9 +13,11 @@ import { chipFor } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { isRemoteHttpUrl, toPickerDataUri, validateAvatarUrl } from "@/utils/avatarImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
+import * as ImagePicker from "expo-image-picker";
 import React, { useMemo, useState } from "react";
 import {
   Modal,
@@ -52,7 +54,7 @@ export default function HomeScreen() {
   const [factionFeatModalVisible, setFactionFeatModalVisible] = useState(false);
   const [specialFeatModalVisible, setSpecialFeatModalVisible] = useState(false);
 
-  // Estados da Imagem por URL
+  // Estados da Imagem (Galeria + URL)
   const [isImageModalVisible, setImageModalVisible] = useState(false);
   const [tempImageUrl, setTempImageUrl] = useState("");
 
@@ -96,16 +98,51 @@ export default function HomeScreen() {
     );
   };
 
+  const handlePickImageFromGallery = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      showAlert(
+        "Permissão necessária",
+        "É necessário permitir o acesso à galeria para escolher a foto do personagem.",
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      const imageUri = toPickerDataUri(result.assets[0]);
+      if (imageUri) {
+        updateImage(imageUri);
+        setImageModalVisible(false);
+      }
+    }
+  };
+
   const handleSaveImage = () => {
-    const url = tempImageUrl.trim();
-    if (url && !url.startsWith("http")) {
+    const validated = validateAvatarUrl(tempImageUrl);
+    if (validated === null) {
       showAlert(
         "URL Inválida",
         "O link da imagem precisa começar com http ou https.",
       );
       return;
     }
-    updateImage(url);
+    updateImage(validated);
+    setImageModalVisible(false);
+  };
+
+  const handleRemoveImage = () => {
+    updateImage("");
+    setTempImageUrl("");
     setImageModalVisible(false);
   };
 
@@ -263,7 +300,7 @@ export default function HomeScreen() {
         <View style={styles.headerContainer}>
           <TouchableOpacity
             onPress={() => {
-              setTempImageUrl(character.image || "");
+              setTempImageUrl(isRemoteHttpUrl(character.image) ? character.image || "" : "");
               setImageModalVisible(true);
             }}
             activeOpacity={0.8}
@@ -278,7 +315,7 @@ export default function HomeScreen() {
               </View>
             )}
             <View style={styles.editBadge}>
-              <Ionicons name="link" size={12} color={colors.onPrimary} />
+              <Ionicons name="camera" size={12} color={colors.onPrimary} />
             </View>
           </TouchableOpacity>
 
@@ -596,7 +633,7 @@ export default function HomeScreen() {
         type="special"
       />
 
-      {/* --- MODAL DA IMAGEM (URL) --- */}
+      {/* --- MODAL DA IMAGEM (GALERIA + URL) --- */}
       <Modal
         visible={isImageModalVisible}
         transparent
@@ -605,12 +642,20 @@ export default function HomeScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.smallModal}>
-            <Text style={styles.smallModalTitle}>Link do Avatar</Text>
+            <Text style={styles.smallModalTitle}>Foto do Personagem</Text>
+
+            <TouchableOpacity
+              style={styles.galleryBtn}
+              onPress={handlePickImageFromGallery}
+            >
+              <Ionicons name="images" size={18} color={colors.onPrimary} />
+              <Text style={styles.saveText}>Escolher da Galeria</Text>
+            </TouchableOpacity>
 
             <Text
-              style={[styles.label, { textAlign: "center", marginBottom: 12 }]}
+              style={[styles.label, { textAlign: "center", marginBottom: 8 }]}
             >
-              Cole o link direto da imagem (Imgur, Pinterest, etc).
+              Ou cole o link direto da imagem:
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -645,9 +690,18 @@ export default function HomeScreen() {
                 style={styles.saveBtn}
                 onPress={handleSaveImage}
               >
-                <Text style={styles.saveText}>Salvar</Text>
+                <Text style={styles.saveText}>Salvar URL</Text>
               </TouchableOpacity>
             </View>
+
+            {Boolean(character.image) && (
+              <TouchableOpacity
+                style={styles.removePhotoBtn}
+                onPress={handleRemoveImage}
+              >
+                <Text style={styles.removePhotoText}>Remover foto</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </Modal>
@@ -934,6 +988,22 @@ const getStyles = (colors: ThemeColors) =>
       borderRadius: 8,
       backgroundColor: colors.primary,
     },
+    galleryBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: colors.primary,
+      marginBottom: 14,
+    },
+    removePhotoBtn: {
+      marginTop: 12,
+      alignItems: "center",
+      paddingVertical: 6,
+    },
+    removePhotoText: { color: colors.error, fontSize: 13, fontWeight: "600" },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
     saveText: { color: colors.onPrimary, fontWeight: "bold" },
   });
