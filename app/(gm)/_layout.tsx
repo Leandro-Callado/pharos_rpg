@@ -1,13 +1,12 @@
 import { AnimatedTabIcon } from "@/components/ui/AnimatedTabIcon";
 import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
 import { useTheme } from "@/context/ThemeContext";
-import { triggerHaptic, useIsReducedMotion } from "@/utils/motion";
+import { triggerHaptic } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 
 export default function GMLayout() {
   const { colors } = useTheme();
-  const isReducedMotion = useIsReducedMotion();
 
   // O mestre tem tinta própria (docs/IDENTIDADE_VISUAL.md §19): vinho, não o
   // `primary` do jogador, que em E escuro é periwinkle.
@@ -19,7 +18,8 @@ export default function GMLayout() {
         tabPress: () => triggerHaptic("selection"),
       }}
       screenOptions={{
-        animation: isReducedMotion ? "none" : "shift",
+        animation: "none",
+        sceneStyle: { backgroundColor: colors.background },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
@@ -40,7 +40,7 @@ export default function GMLayout() {
         options={{
           title: "Painel",
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused}>
+            <AnimatedTabIcon focused={focused} color={color}>
               <MaterialCommunityIcons name="crown" size={24} color={color} />
             </AnimatedTabIcon>
           ),
@@ -51,7 +51,7 @@ export default function GMLayout() {
         options={{
           title: "Campanhas",
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused}>
+            <AnimatedTabIcon focused={focused} color={color}>
               <Ionicons name="map" size={24} color={color} />
             </AnimatedTabIcon>
           ),
@@ -62,7 +62,7 @@ export default function GMLayout() {
         options={{
           title: "Bestiário",
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused}>
+            <AnimatedTabIcon focused={focused} color={color}>
               <Ionicons name="people" size={24} color={color} />
             </AnimatedTabIcon>
           ),
@@ -73,7 +73,7 @@ export default function GMLayout() {
         options={{
           title: "Combate",
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused}>
+            <AnimatedTabIcon focused={focused} color={color}>
               <MaterialCommunityIcons
                 name="sword-cross"
                 size={24}
@@ -88,7 +88,7 @@ export default function GMLayout() {
         options={{
           title: "Turnos",
           tabBarIcon: ({ color, focused }) => (
-            <AnimatedTabIcon focused={focused}>
+            <AnimatedTabIcon focused={focused} color={color}>
               <MaterialCommunityIcons name="dice-d20" size={24} color={color} />
             </AnimatedTabIcon>
           ),

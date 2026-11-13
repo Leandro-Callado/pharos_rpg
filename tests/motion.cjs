@@ -122,3 +122,16 @@ test("shouldTriggerDamageFlash triggers only on damage events targeting the play
   );
   assert.equal(shouldTriggerDamageFlash(null, "player-1", "pet-1"), false);
 });
+
+test("tab layouts bind scene/navigation backgrounds to theme and avoid screen-overlap ghosting", () => {
+  const rootLayout = fs.readFileSync("app/_layout.tsx", "utf8");
+  assert.match(rootLayout, /NavigationThemeProvider/);
+  assert.match(rootLayout, /contentStyle:\s*\{\s*backgroundColor:\s*colors\.background\s*\}/);
+
+  for (const layoutPath of ["app/(player)/_layout.tsx", "app/(gm)/_layout.tsx"]) {
+    const source = fs.readFileSync(layoutPath, "utf8");
+    assert.match(source, /sceneStyle:\s*\{\s*backgroundColor:\s*colors\.background\s*\}/);
+    assert.match(source, /animation:\s*"none"/);
+    assert.match(source, /<AnimatedTabIcon\s+focused=\{focused\}\s+color=\{color\}>/);
+  }
+});
