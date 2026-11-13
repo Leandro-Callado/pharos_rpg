@@ -73,7 +73,7 @@ test('cor inválida é rejeitada com o valor problemático na mensagem', () => {
 test('todas as paletas têm exatamente as mesmas chaves', () => {
   const { PALETTES } = tokenModule();
   const ids = Object.keys(PALETTES);
-  assert.deepEqual(ids, ['mesa', 'grimorio', 'vinho']);
+  assert.deepEqual(ids, ['classico', 'mesa', 'grimorio', 'vinho']);
   const keys = Object.keys(PALETTES.mesa.light);
   for (const id of ids) {
     for (const variant of ['light', 'dark']) {
@@ -881,9 +881,9 @@ function blend(fg, bg, alpha) {
   return '#' + [1, 3, 5].map((i) => mix(i).toString(16).padStart(2, '0')).join('');
 }
 
-test('chipFill de A e D é o blend de 15 % do primary sobre a surface', () => {
+test('chipFill de Clássico, A e D é o blend de 15 % do primary sobre a surface', () => {
   const { PALETTES } = tokenModule();
-  for (const id of ['mesa', 'grimorio']) {
+  for (const id of ['classico', 'mesa', 'grimorio']) {
     for (const variant of ['light', 'dark']) {
       const colors = PALETTES[id][variant];
       assert.equal(

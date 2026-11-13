@@ -19,7 +19,7 @@ import {
 import { PaletteBoard } from "@/components/ui/PaletteBoard";
 import { useTheme } from "@/context/ThemeContext";
 
-const PALETTE_IDS: PaletteId[] = ["mesa", "grimorio", "vinho"];
+const PALETTE_IDS: PaletteId[] = ["classico", "mesa", "grimorio", "vinho"];
 
 function PaletteSwitch({
   active,
@@ -82,11 +82,13 @@ export default function ThemePreviewScreen() {
           key={id}
           title={PALETTE_LABELS[id]}
           note={
-            id === "grimorio"
-              ? "Parchment e couro, derivada do Pocket Bard. Ouro é preenchimento, nunca texto."
-              : id === "vinho"
-                ? "Âncoras medidas dos artboards do Figma Make. Bordô estrutural, roxo/periwinkle para ação."
-                : "Evolução do roxo atual, com divisores corrigidos para 3:1."
+            id === "classico"
+              ? "Visual clássico original de produção (16e1d0b), com ajustes mínimos de contraste AA."
+              : id === "grimorio"
+                ? "Pergaminho dourado, verde esmeralda e bronze antigo. Claramente distinto do Vinho."
+                : id === "vinho"
+                  ? "Âncoras medidas dos artboards do Figma Make. Bordô estrutural, roxo/periwinkle para ação."
+                  : "Evolução do roxo atual, com divisores corrigidos para 3:1."
           }
           palette={PALETTES[id][isDark ? "dark" : "light"]}
         />
