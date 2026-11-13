@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { initiativeBonus } from "@/utils/featRules";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     FlatList,
     Modal,
@@ -27,7 +27,16 @@ import { DamageEdgeOverlay } from "@/components/session/DamageEdgeOverlay";
 import { ReactionOverlay } from "@/components/session/ReactionOverlay";
 import { SpectatorCard } from "@/components/session/SpectatorCard";
 import { SavingThrowPromptModal } from "@/components/modals/SavingThrowPromptModal";
+import { ScalePressable } from "@/components/ui/ScalePressable";
+import { triggerHaptic, useIsReducedMotion } from "@/utils/motion";
 import { shouldTriggerDamageFlash } from "@/utils/motionMath";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 export default function SessionCombatScreen() {
   const { combatants, activeTurnId, logs, lastEvent } = useCampaign();
@@ -84,6 +93,28 @@ export default function SessionCombatScreen() {
     ? currentActor.id === myPetSafeId
     : false;
   const isMyControl = isMyTurn || isPetTurn;
+
+  const isReducedMotion = useIsReducedMotion();
+  const turnBannerScale = useSharedValue(1);
+  const prevMyControlRef = useRef(false);
+
+  useEffect(() => {
+    const activeNow = Boolean(isConnected && isMyControl);
+    if (activeNow && !prevMyControlRef.current) {
+      triggerHaptic("success");
+      if (!isReducedMotion) {
+        turnBannerScale.value = withSequence(
+          withTiming(1.03, { duration: 140, easing: Easing.out(Easing.cubic) }),
+          withTiming(1, { duration: 180, easing: Easing.inOut(Easing.quad) }),
+        );
+      }
+    }
+    prevMyControlRef.current = activeNow;
+  }, [isConnected, isMyControl, isReducedMotion, turnBannerScale]);
+
+  const turnBannerAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: turnBannerScale.value }],
+  }));
 
   // Pega os dados sincronizados
   const myCombatantData = combatants.find((c) => c.id === mySafeId) || {
@@ -354,12 +385,13 @@ export default function SessionCombatScreen() {
         onHide={() => setNotification((prev) => ({ ...prev, visible: false }))}
       />
       {/* Banner de Turno */}
-      <View
+      <Animated.View
         style={[
           styles.turnBanner,
           isMyControl
             ? { backgroundColor: colors.success }
             : { backgroundColor: colors.surface },
+          turnBannerAnimStyle,
         ]}
       >
         <View style={{ flex: 1 }}>
@@ -371,14 +403,14 @@ export default function SessionCombatScreen() {
                 : `VEZ DE: ${currentActor?.name?.toUpperCase() || "AGUARDANDO..."}`}
           </Text>
         </View>
-        <TouchableOpacity onPress={disconnect} style={styles.disconnectBtn}>
+        <ScalePressable haptic="medium" onPress={disconnect} style={styles.disconnectBtn}>
           <Ionicons
             name="close-circle"
             size={24}
             color={isMyControl ? colors.onSuccess : colors.error}
           />
-        </TouchableOpacity>
-      </View>
+        </ScalePressable>
+      </Animated.View>
 
       {/* Área Principal */}
       {isMyControl ? (

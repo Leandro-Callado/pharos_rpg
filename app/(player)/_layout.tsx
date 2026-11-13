@@ -7,11 +7,30 @@ import { Tabs } from "expo-router";
 import React from "react";
 
 // Contextos
+import { useCampaign } from "@/context/CampaignContext";
+import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext"; // <--- Importe o Tema
+import { useWebSocket } from "@/context/WebSocketContext";
+import { generateSafeId } from "@/utils/stringUtils";
 
 export default function TabLayout() {
   // Pegamos as cores aqui no Layout
   const { colors } = useTheme();
+  const { isConnected } = useWebSocket();
+  const { combatants, activeTurnId } = useCampaign();
+  const { character } = useCharacter();
+
+  const mySafeId = generateSafeId(character.name);
+  const myPetSafeId = character.pet
+    ? generateSafeId(`${character.name}_pet_${character.pet.name}`)
+    : null;
+  const isMyTurnInSession =
+    isConnected &&
+    Boolean(
+      activeTurnId &&
+        (activeTurnId === mySafeId || (myPetSafeId && activeTurnId === myPetSafeId)) &&
+        combatants.some((c) => c.id === activeTurnId),
+    );
 
   // Lógica para esconder Grimório (mantida)
   // const canUseMagic = MAGIC_CLASSES.includes(character.class);
@@ -19,7 +38,13 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <AnimatedTabBar {...props} role="player" />}
+      tabBar={(props) => (
+        <AnimatedTabBar
+          {...props}
+          role="player"
+          badgeRoutes={isMyTurnInSession ? ["session-combat"] : undefined}
+        />
+      )}
       screenLayout={({ children }) => (
         <TabScreenTransition>{children}</TabScreenTransition>
       )}

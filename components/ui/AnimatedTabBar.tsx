@@ -22,11 +22,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface AnimatedTabBarProps extends BottomTabBarProps {
   role: "player" | "gm";
+  badgeRoutes?: readonly string[];
 }
 
 interface TabBarItemProps {
   label: string;
   isFocused: boolean;
+  hasBadge: boolean;
+  badgeColor: string;
+  badgeBorderColor: string;
   activeColor: string;
   inactiveColor: string;
   accessibilityLabel?: string;
@@ -46,6 +50,9 @@ const ICON_SIZE = 22;
 function TabBarItem({
   label,
   isFocused,
+  hasBadge,
+  badgeColor,
+  badgeBorderColor,
   activeColor,
   inactiveColor,
   accessibilityLabel,
@@ -111,6 +118,14 @@ function TabBarItem({
             {renderIcon?.({ focused: true, color: activeColor, size: ICON_SIZE })}
           </Animated.View>
         </Animated.View>
+        {hasBadge ? (
+          <View
+            style={[
+              styles.badgeDot,
+              { backgroundColor: badgeColor, borderColor: badgeBorderColor },
+            ]}
+          />
+        ) : null}
       </View>
       <Animated.Text numberOfLines={1} style={[styles.label, labelStyle]}>
         {label}
@@ -128,6 +143,7 @@ export function AnimatedTabBar({
   descriptors,
   navigation,
   role,
+  badgeRoutes,
 }: AnimatedTabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -245,6 +261,9 @@ export function AnimatedTabBar({
               key={route.key}
               label={label}
               isFocused={isFocused}
+              hasBadge={Boolean(badgeRoutes?.includes(route.name))}
+              badgeColor={colors.success}
+              badgeBorderColor={colors.surface}
               activeColor={activeColor}
               inactiveColor={colors.textSecondary}
               accessibilityLabel={options.tabBarAccessibilityLabel}
@@ -288,9 +307,19 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   iconSlot: {
+    position: "relative",
     height: PILL_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
+  },
+  badgeDot: {
+    position: "absolute",
+    top: 2,
+    right: -4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
   },
   glyphBox: {
     width: ICON_SIZE + 4,
