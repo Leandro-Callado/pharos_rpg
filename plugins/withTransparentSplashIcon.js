@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
-const { withDangerousMod } = require("expo/config-plugins");
+const { withFinalizedMod } = require("expo/config-plugins");
 
 const ANDROID_DENSITIES = [
   { folder: "drawable-mdpi", scale: 1 },
@@ -217,7 +217,7 @@ function regenerateTransparentAndroidSplashLogos(projectRoot) {
 }
 
 function withTransparentSplashIcon(config) {
-  return withDangerousMod(config, [
+  return withFinalizedMod(config, [
     "android",
     async (modConfig) => {
       regenerateTransparentAndroidSplashLogos(modConfig.modRequest.projectRoot);
