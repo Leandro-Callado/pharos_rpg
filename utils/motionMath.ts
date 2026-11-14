@@ -92,3 +92,100 @@ export function shouldTriggerDamageFlash(
   }
   return Boolean(myPetSafeId && event.target_id === myPetSafeId);
 }
+
+export interface TabLayoutRect {
+  x: number;
+  width: number;
+}
+
+export interface SlidingPillTarget {
+  left: number;
+  width: number;
+  ready: boolean;
+}
+
+/**
+ * Computes the horizontal target rect for a centered active pill within measured tab bounds.
+ */
+export function computeSlidingPillTarget(
+  layouts: Record<number, TabLayoutRect>,
+  activeIndex: number,
+  preferredPillWidth = 52,
+): SlidingPillTarget {
+  const rect = layouts[activeIndex];
+  if (
+    !rect ||
+    !Number.isFinite(rect.x) ||
+    !Number.isFinite(rect.width) ||
+    rect.width <= 0
+  ) {
+    return { left: 0, width: 0, ready: false };
+  }
+  const width = Math.max(24, Math.min(rect.width - 8, preferredPillWidth));
+  const left = rect.x + (rect.width - width) / 2;
+  return { left, width, ready: true };
+}
+
+export interface TabDescriptorLike {
+  options?: {
+    href?: string | null;
+    tabBarButton?: unknown;
+    tabBarItemStyle?: unknown;
+  };
+}
+
+/**
+ * Filters hidden Expo Router / React Navigation tab routes and maps the focused index.
+ */
+export function resolveVisibleTabIndices<T extends { key: string }>(
+  routes: readonly T[],
+  descriptors: Record<string, TabDescriptorLike | undefined>,
+  stateIndex: number,
+): { visibleRoutes: T[]; activeVisibleIndex: number } {
+  const visibleRoutes: T[] = [];
+  let activeVisibleIndex = -1;
+  const activeKey = routes[stateIndex]?.key;
+
+  for (const route of routes) {
+    const opts = descriptors[route.key]?.options;
+    const itemStyle = opts?.tabBarItemStyle as { display?: string } | undefined;
+    const isHidden =
+      opts?.href === null ||
+      opts?.tabBarButton === null ||
+      itemStyle?.display === "none";
+
+    if (isHidden) continue;
+    if (route.key === activeKey) {
+      activeVisibleIndex = visibleRoutes.length;
+    }
+    visibleRoutes.push(route);
+  }
+
+  return { visibleRoutes, activeVisibleIndex };
+}
+
+/**
+ * Computes the circumference of an SVG circle for strokeDasharray/offset animations.
+ */
+export function computeRingCircumference(radius: number): number {
+  if (!Number.isFinite(radius) || radius <= 0) {
+    return 0;
+  }
+  return 2 * Math.PI * radius;
+}
+
+/**
+ * Maps a [0..100] progress percentage onto an SVG strokeDashoffset value.
+ */
+export function computeRingStrokeOffset(
+  percent: number,
+  circumference: number,
+): number {
+  if (!Number.isFinite(circumference) || circumference <= 0) {
+    return 0;
+  }
+  const safePercent = Number.isFinite(percent)
+    ? Math.max(0, Math.min(100, percent))
+    : 0;
+  return circumference * (1 - safePercent / 100);
+}

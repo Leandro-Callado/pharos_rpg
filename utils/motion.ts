@@ -38,6 +38,12 @@ export const SPRING_MODAL = {
   easing: Easing.out(Easing.exp),
 };
 
+export const SPRING_TAB = {
+  damping: 20,
+  stiffness: 240,
+  mass: 0.7,
+};
+
 export type HapticKind =
   | "light"
   | "selection"

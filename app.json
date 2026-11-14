@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pharos RPG (Mestre)",
     "slug": "pharos_rpg_mestre",
-    "version": "1.5.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pharosrp",
@@ -21,8 +21,11 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "usesCleartextTraffic": true,
-      "permissions": ["INTERNET"],
-      "package": "com.yagomaia.pharos_rpg_mestre"
+      "permissions": [
+        "INTERNET"
+      ],
+      "package": "com.yagomaia.pharos_rpg_mestre",
+      "versionCode": 2
     },
     "web": {
       "output": "static",

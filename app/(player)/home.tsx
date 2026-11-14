@@ -8,6 +8,7 @@ import { AttributeGrid } from "@/components/rpg/AttributeGrid";
 import { DeathSaveMonitor } from "@/components/rpg/DeathSaveMonitor";
 import { ResourceControl } from "@/components/rpg/ResourceControl";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
+import { ScalePressable } from "@/components/ui/ScalePressable";
 import { ThemeColors } from "@/constants/theme";
 import { chipFor } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
@@ -298,12 +299,12 @@ export default function HomeScreen() {
 
         {/* --- AVATAR E INFO --- */}
         <View style={styles.headerContainer}>
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             onPress={() => {
               setTempImageUrl(isRemoteHttpUrl(character.image) ? character.image || "" : "");
               setImageModalVisible(true);
             }}
-            activeOpacity={0.8}
             style={styles.avatarContainer}
           >
             {character.image ? (
@@ -317,7 +318,7 @@ export default function HomeScreen() {
             <View style={styles.editBadge}>
               <Ionicons name="camera" size={12} color={colors.onPrimary} />
             </View>
-          </TouchableOpacity>
+          </ScalePressable>
 
           <View style={styles.headerText}>
             <Text style={styles.charName}>{character.name}</Text>
@@ -340,9 +341,9 @@ export default function HomeScreen() {
               <Ionicons name="cash-outline" size={20} color={colors.gold} />
               <Text style={styles.walletLabel}>Pratas</Text>
             </View>
-            <TouchableOpacity onPress={openMoneyModal}>
+            <ScalePressable haptic="light" onPress={openMoneyModal}>
               <Text style={styles.walletValue}>{character.silver || 0}</Text>
-            </TouchableOpacity>
+            </ScalePressable>
           </View>
         </View>
 
@@ -352,7 +353,8 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Progressão</Text>
 
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             style={[
               styles.progressionBtn,
               !canSpecialize && character.specialization && styles.btnCompleted,
@@ -386,9 +388,10 @@ export default function HomeScreen() {
                   : colors.text
               }
             />
-          </TouchableOpacity>
+          </ScalePressable>
 
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             style={styles.progressionBtn}
             onPress={() => setFeatsModalVisible(true)}
           >
@@ -399,9 +402,10 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Ionicons name="trophy-outline" size={24} color={colors.text} />
-          </TouchableOpacity>
+          </ScalePressable>
 
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             style={styles.progressionBtn}
             onPress={() => setFactionFeatModalVisible(true)}
           >
@@ -414,9 +418,10 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Ionicons name="flag-outline" size={24} color={colors.text} />
-          </TouchableOpacity>
+          </ScalePressable>
 
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             style={styles.progressionBtn}
             onPress={() => setSpecialFeatModalVisible(true)}
           >
@@ -429,15 +434,16 @@ export default function HomeScreen() {
               </Text>
             </View>
             <Ionicons name="star-outline" size={24} color={colors.text} />
-          </TouchableOpacity>
+          </ScalePressable>
         </View>
 
         <View style={styles.divider} />
 
         {/* --- ANCESTRALIDADE & ORIGEM --- */}
-        <TouchableOpacity
+        <ScalePressable
+          haptic="light"
+          pressScale={0.98}
           style={styles.originCard}
-          activeOpacity={0.9}
           onPress={() => {
             if (!character.ancestry || !character.culturalOrigin) {
               setEditModalVisible(true);
@@ -523,7 +529,7 @@ export default function HomeScreen() {
                 </View>
               </View>
             )}
-        </TouchableOpacity>
+        </ScalePressable>
 
         {/* --- RECURSOS (HP/FOCO) --- */}
         <ResourceControl
@@ -568,7 +574,8 @@ export default function HomeScreen() {
         {/* --- DESCANSO --- */}
         <Text style={styles.sectionLabel}>Recuperação</Text>
         <View style={styles.restContainer}>
-          <TouchableOpacity
+          <ScalePressable
+            haptic="light"
             style={styles.restButtonShort}
             onPress={handleShortRest}
           >
@@ -579,9 +586,10 @@ export default function HomeScreen() {
               <Text style={styles.restTitle}>Descanso Curto</Text>
               <Text style={styles.restDesc}>Recupera 50%</Text>
             </View>
-          </TouchableOpacity>
+          </ScalePressable>
 
-          <TouchableOpacity
+          <ScalePressable
+            haptic="medium"
             style={styles.restButtonLong}
             onPress={handleLongRest}
           >
@@ -592,7 +600,7 @@ export default function HomeScreen() {
               <Text style={styles.restTitle}>Descanso Longo</Text>
               <Text style={styles.restDesc}>Recupera Tudo</Text>
             </View>
-          </TouchableOpacity>
+          </ScalePressable>
         </View>
 
         <View style={{ height: 40 }} />
