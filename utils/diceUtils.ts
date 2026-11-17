@@ -1,9 +1,17 @@
 // src/utils/diceUtils.ts
 
+export interface DiceRollGroup {
+  sides: number;
+  count: number;
+  rolls: number[];
+  isCrit: boolean;
+}
+
 export interface RollResult {
   total: number;
   formula: string;
   detailedLog: string;
+  groups?: DiceRollGroup[];
 }
 
 // --- HELPER: Traduz a abreviação para o nome completo e pega o modificador ---
@@ -71,6 +79,7 @@ export const rollDiceString = (
   let match;
   let total = 0;
   let logParts: string[] = [];
+  const groups: DiceRollGroup[] = [];
 
   while ((match = regex.exec(cleanFormula)) !== null) {
     if (match.index === regex.lastIndex) {
@@ -104,6 +113,7 @@ export const rollDiceString = (
         subTotal += roll;
       }
 
+      groups.push({ sides, count: val1, rolls, isCrit });
       total += subTotal * multiplier;
 
       // Log detalhado
@@ -132,5 +142,6 @@ export const rollDiceString = (
     total: Math.max(0, total),
     formula: formula, // Retorna a fórmula original para exibição
     detailedLog: finalLog,
+    groups,
   };
 };

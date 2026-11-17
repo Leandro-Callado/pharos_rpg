@@ -1,29 +1,44 @@
 import { DiceRoller } from "@/components/rpg/DiceRoller";
+import { PolyhedralDieSvg } from "@/components/rpg/PolyhedralDieSvg";
 import { chipFor, MOTION, type Palette } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
+import { useDiceAnimationMode } from "@/hooks/useDiceAnimationMode";
 import {
-  motionDuration,
+  buildScrambleSequence,
+  shouldAnimateDiceRoll,
+  type DiceAnimationMode,
+} from "@/utils/diceVisuals";
+import {
   reducedTransition,
   useRollFeedback,
   type RollOutcome,
 } from "@/utils/motion";
-import { computeRingCircumference } from "@/utils/motionMath";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useMemo, useRef, useState } from "react";
-import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import Svg, { Circle, Polygon } from "react-native-svg";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Animated from "react-native-reanimated";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const DICE_RING_SIZE = 132;
+const SCRAMBLE_STEP_TIMES_MS = [70, 140, 210, 285, 365];
+const SCRAMBLE_SETTLE_MS = 445;
 
-const DICE_RING_SIZE = 120;
-const DICE_RING_RADIUS = 57;
-const DICE_RING_CIRCUMFERENCE = computeRingCircumference(DICE_RING_RADIUS);
+const ANIMATION_MODES: { id: DiceAnimationMode; label: string; a11y: string }[] = [
+  { id: "all", label: "Ativo", a11y: "Animar todas as rolagens" },
+  {
+    id: "critical_only",
+    label: "Críticos",
+    a11y: "Animar apenas críticos (1 ou máximo do dado)",
+  },
+  { id: "off", label: "Off", a11y: "Desativar animação dos dados" },
+];
 
 interface RollEntry {
   id: number;
@@ -57,44 +72,127 @@ export function DiceBoard({
 }: DiceBoardProps) {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  const { mode, setMode } = useDiceAnimationMode();
   const {
     isReducedMotion,
     resultAnimStyle,
     historyRowEntering,
     triggerRollFeedback,
   } = useRollFeedback();
+
   const rollSeqRef = useRef(0);
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const skipPendingRef = useRef<(() => void) | null>(null);
 
   const [history, setHistory] = useState<RollEntry[]>([]);
+  const [lastSides, setLastSides] = useState<number>(20);
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [lastOutcome, setLastOutcome] = useState<RollOutcome>("normal");
-  const ringDashOffset = useSharedValue(DICE_RING_CIRCUMFERENCE);
+  const [isRolling, setIsRolling] = useState(false);
+  const [spinKey, setSpinKey] = useState(0);
+  const [impactKey, setImpactKey] = useState(0);
 
-  const ringAnimatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: ringDashOffset.value,
-  }));
+  const clearPendingTimers = useCallback(() => {
+    for (const timer of timersRef.current) {
+      clearTimeout(timer);
+    }
+    timersRef.current = [];
+    skipPendingRef.current = null;
+  }, []);
+
+  useEffect(() => clearPendingTimers, [clearPendingTimers]);
+
+  const settleRoll = useCallback(
+    (
+      sides: number,
+      result: number,
+      triggerImpactBurst: boolean,
+      alsoSpinOnBurst: boolean,
+    ) => {
+      setIsRolling(false);
+      setLastSides(sides);
+      setLastRoll(result);
+      const outcome = triggerRollFeedback(sides, result);
+      setLastOutcome(outcome);
+
+      if (alsoSpinOnBurst) {
+        setSpinKey((prev) => prev + 1);
+      }
+      if (triggerImpactBurst) {
+        setImpactKey((prev) => prev + 1);
+      }
+
+      rollSeqRef.current += 1;
+      const entryId = rollSeqRef.current;
+      setHistory((prev) =>
+        [
+          { id: entryId, dice: `d${sides}`, val: result, outcome },
+          ...prev,
+        ].slice(0, 10),
+      );
+    },
+    [triggerRollFeedback],
+  );
 
   const handleRollResult = (sides: number, result: number) => {
-    const outcome = triggerRollFeedback(sides, result);
-    setLastRoll(result);
-    setLastOutcome(outcome);
-    const sweepMs = motionDuration(300, isReducedMotion);
-    if (sweepMs === 0) {
-      ringDashOffset.value = 0;
-    } else {
-      ringDashOffset.value = DICE_RING_CIRCUMFERENCE;
-      ringDashOffset.value = withTiming(0, {
-        duration: sweepMs,
-        easing: Easing.out(Easing.cubic),
-      });
+    clearPendingTimers();
+    const seq = rollSeqRef.current + 1;
+    rollSeqRef.current = seq;
+
+    const decision = shouldAnimateDiceRoll({
+      mode,
+      isReducedMotion,
+      sides,
+      result,
+    });
+
+    setLastSides(sides);
+
+    if (!decision.rollSpin) {
+      // Modo Off, ReducedMotion ou Críticos (em 1/máx gira na hora com destaque; nos comuns é instantâneo)
+      settleRoll(sides, result, decision.impactBurst, decision.impactBurst);
+      return;
     }
-    rollSeqRef.current += 1;
-    setHistory((prev) =>
-      [
-        { id: rollSeqRef.current, dice: `d${sides}`, val: result, outcome },
-        ...prev,
-      ].slice(0, 10),
+
+    const sequence = buildScrambleSequence(
+      sides,
+      result,
+      SCRAMBLE_STEP_TIMES_MS.length + 1,
     );
+
+    setIsRolling(true);
+    setLastOutcome("normal");
+    setSpinKey((prev) => prev + 1);
+    setLastRoll(sequence[0] ?? result);
+
+    skipPendingRef.current = () => {
+      if (rollSeqRef.current !== seq) return;
+      clearPendingTimers();
+      settleRoll(sides, result, decision.impactBurst, false);
+    };
+
+    SCRAMBLE_STEP_TIMES_MS.forEach((delay, index) => {
+      const value = sequence[index + 1];
+      if (value === undefined) return;
+      const timer = setTimeout(() => {
+        if (rollSeqRef.current !== seq) return;
+        setLastRoll(value);
+      }, delay);
+      timersRef.current.push(timer);
+    });
+
+    const settleTimer = setTimeout(() => {
+      if (rollSeqRef.current !== seq) return;
+      clearPendingTimers();
+      settleRoll(sides, result, decision.impactBurst, false);
+    }, SCRAMBLE_SETTLE_MS);
+    timersRef.current.push(settleTimer);
+  };
+
+  const handleSkipRoll = () => {
+    if (isRolling && skipPendingRef.current) {
+      skipPendingRef.current();
+    }
   };
 
   const outcomeChip =
@@ -104,12 +202,14 @@ export function DiceBoard({
         ? chipFor(colors, "error")
         : null;
 
-  const circleBorderColor =
+  const criticalBadgeLabel =
     lastOutcome === "critical"
-      ? colors.success
-      : lastOutcome === "fumble"
-        ? colors.error
-        : accentColor;
+      ? lastSides === 20
+        ? "20 NATURAL! CRÍTICO!"
+        : "CRÍTICO MÁXIMO!"
+      : lastSides === 20
+        ? "1 NATURAL — FALHA CRÍTICA!"
+        : "FALHA CRÍTICA!";
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -119,62 +219,85 @@ export function DiceBoard({
 
       {/* --- RESULTADO DESTAQUE --- */}
       <View style={styles.resultContainer}>
-        <Text style={styles.resultLabel}>{resultLabel}</Text>
-        <Animated.View style={[styles.valueCircle, resultAnimStyle]}>
-          <Svg
-            width={DICE_RING_SIZE}
-            height={DICE_RING_SIZE}
-            viewBox={`0 0 ${DICE_RING_SIZE} ${DICE_RING_SIZE}`}
-            style={styles.diceSvgRing}
-          >
-            <Polygon
-              points="60,12 102,36 102,84 60,108 18,84 18,36"
-              stroke={circleBorderColor}
-              strokeOpacity="0.22"
-              strokeWidth={1.5}
-              fill="none"
-            />
-            <Circle
-              cx={DICE_RING_SIZE / 2}
-              cy={DICE_RING_SIZE / 2}
-              r={DICE_RING_RADIUS}
-              stroke={colors.border}
-              strokeWidth={3}
-              fill="none"
-            />
-            <AnimatedCircle
-              cx={DICE_RING_SIZE / 2}
-              cy={DICE_RING_SIZE / 2}
-              r={DICE_RING_RADIUS}
-              stroke={circleBorderColor}
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeDasharray={`${DICE_RING_CIRCUMFERENCE}`}
-              animatedProps={ringAnimatedProps}
-              fill="none"
-            />
-          </Svg>
-          <Text style={styles.resultValue}>
-            {lastRoll !== null ? lastRoll : "?"}
+        <View style={styles.resultHeaderRow}>
+          <Text style={styles.resultLabel}>
+            {resultLabel} · D{lastSides}
           </Text>
-        </Animated.View>
+          <View style={styles.modeSwitch}>
+            {ANIMATION_MODES.map((item) => {
+              const selected = mode === item.id;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.a11y}
+                  accessibilityState={{ selected }}
+                  onPress={() => setMode(item.id)}
+                  style={[
+                    styles.modePill,
+                    selected && {
+                      backgroundColor: buttonFillColor,
+                      borderColor: buttonFillColor,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.modePillText,
+                      {
+                        color: selected ? buttonInkColor : colors.textSecondary,
+                      },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isRolling ? "Toque para pular a animação do dado" : `Resultado D${lastSides}`
+          }
+          onPress={handleSkipRoll}
+        >
+          <Animated.View style={[styles.valueStage, resultAnimStyle]}>
+            <PolyhedralDieSvg
+              sides={lastSides}
+              size={DICE_RING_SIZE}
+              displayText={lastRoll !== null ? lastRoll : "?"}
+              isRolling={isRolling}
+              spinKey={spinKey}
+              impactKey={impactKey}
+              outcome={lastOutcome}
+              accentColor={accentColor}
+              colors={colors}
+            />
+          </Animated.View>
+        </Pressable>
+
         <View style={styles.outcomeSlot}>
-          {outcomeChip && (
-            <View
-              style={[
-                styles.outcomeBadge,
-                {
-                  backgroundColor: outcomeChip.backgroundColor,
-                  borderColor: outcomeChip.borderColor,
-                },
-              ]}
-            >
-              <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
-                {lastOutcome === "critical"
-                  ? "CRÍTICO MÁXIMO!"
-                  : "FALHA CRÍTICA!"}
-              </Text>
-            </View>
+          {isRolling ? (
+            <Text style={styles.rollingHint}>Rolando d{lastSides}... (toque para pular)</Text>
+          ) : (
+            outcomeChip && (
+              <View
+                style={[
+                  styles.outcomeBadge,
+                  {
+                    backgroundColor: outcomeChip.backgroundColor,
+                    borderColor: outcomeChip.borderColor,
+                  },
+                ]}
+              >
+                <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
+                  {criticalBadgeLabel}
+                </Text>
+              </View>
+            )
           )}
         </View>
       </View>
@@ -248,31 +371,54 @@ const getStyles = (colors: Palette) =>
       shadowOpacity: 0.1,
       shadowRadius: 12,
     },
+    resultHeaderRow: {
+      width: "100%",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 8,
+      marginBottom: 16,
+    },
     resultLabel: {
       fontSize: 12,
       color: colors.textSecondary,
       textTransform: "uppercase",
       fontWeight: "900",
-      letterSpacing: 2,
-      marginBottom: 16,
+      letterSpacing: 1.8,
     },
-    valueCircle: {
+    modeSwitch: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.inputBg,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 3,
+      gap: 4,
+    },
+    modePill: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.inputBg,
+    },
+    modePillText: {
+      fontSize: 11,
+      fontWeight: "800",
+      letterSpacing: 0.4,
+    },
+    valueStage: {
       width: DICE_RING_SIZE,
       height: DICE_RING_SIZE,
-      borderRadius: DICE_RING_SIZE / 2,
-      backgroundColor: colors.inputBg,
       alignItems: "center",
       justifyContent: "center",
     },
-    diceSvgRing: {
-      position: "absolute",
-      transform: [{ rotate: "-90deg" }],
-    },
-    resultValue: {
-      fontSize: 56,
-      fontWeight: "900",
-      color: colors.text,
-      includeFontPadding: false,
+    rollingHint: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      fontWeight: "600",
     },
     outcomeSlot: {
       minHeight: 36,
