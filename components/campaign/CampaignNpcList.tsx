@@ -1,7 +1,20 @@
 import { ThemeColors } from "@/constants/theme";
 import { buttonStyle, chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
-import { CampaignNpc, CampaignNpcInput, NpcAttitude, NpcVisibility } from "@/services/campaignApi";
+import {
+  CampaignMember,
+  CampaignNpc,
+  CampaignNpcInput,
+  NpcAttitude,
+  NpcVisibility,
+} from "@/services/campaignApi";
+import {
+  canSaveNpcVisibility,
+  formatSelectedPlayersLabel,
+  normalizeNpcVisibilityPayload,
+  playerMembersFromCampaign,
+  toggleMemberSelection,
+} from "@/utils/npcVisibility";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -9,6 +22,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "r
 interface CampaignNpcListProps {
   colors: ThemeColors;
   npcs: CampaignNpc[];
+  members?: CampaignMember[];
   isGm: boolean;
   busy?: boolean;
   onCreateNpc?: (npc: CampaignNpcInput) => void;
@@ -29,6 +43,7 @@ const ATTITUDE_LABELS: Record<NpcAttitude, string> = {
 export function CampaignNpcList({
   colors,
   npcs,
+  members,
   isGm,
   busy = false,
   onCreateNpc,
@@ -46,7 +61,10 @@ export function CampaignNpcList({
   const [gmNotes, setGmNotes] = useState("");
   const [combatData, setCombatData] = useState<CampaignNpcInput["combatData"]>(null);
   const [visibility, setVisibility] = useState<NpcVisibility>("party");
+  const [visibleToMemberIds, setVisibleToMemberIds] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
+
+  const playerMembers = playerMembersFromCampaign(members);
 
   function resetForm() {
     setEditingId(null);
@@ -57,6 +75,7 @@ export function CampaignNpcList({
     setGmNotes("");
     setCombatData(null);
     setVisibility("party");
+    setVisibleToMemberIds([]);
     setShowForm(false);
   }
 
@@ -69,6 +88,7 @@ export function CampaignNpcList({
     setGmNotes(npc.gmNotes || "");
     setCombatData(npc.combatData);
     setVisibility(npc.visibility);
+    setVisibleToMemberIds(npc.visibility === "selected" ? (npc.visibleToMemberIds || []) : []);
     setShowForm(true);
   }
 
@@ -82,12 +102,13 @@ export function CampaignNpcList({
       gmNotes: npc.gmNotes,
       combatData: npc.combatData,
       visibility: "party",
+      visibleToMemberIds: [],
     });
   }
 
   function handleSubmit() {
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || !canSaveNpcVisibility(visibility, visibleToMemberIds)) return;
 
     const payload: CampaignNpcInput = {
       name: trimmedName,
@@ -97,6 +118,7 @@ export function CampaignNpcList({
       gmNotes: gmNotes.trim(),
       combatData,
       visibility,
+      visibleToMemberIds: normalizeNpcVisibilityPayload(visibility, visibleToMemberIds),
     };
 
     if (editingId && onUpdateNpc) {
@@ -247,6 +269,18 @@ export function CampaignNpcList({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              onPress={() => setVisibility("selected")}
+              style={[
+                styles.optionChip,
+                visibility === "selected" && chipFor(colors, "warning"),
+                webPointer,
+              ]}
+            >
+              <Text style={{ color: visibility === "selected" ? chipFor(colors, "warning").color : colors.text, fontSize: 12, fontWeight: "600" }}>
+                🎯 Jogadores Específicos
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={() => setVisibility("gm")}
               style={[
                 styles.optionChip,
@@ -259,6 +293,58 @@ export function CampaignNpcList({
               </Text>
             </TouchableOpacity>
           </View>
+
+          {visibility === "selected" && (
+            <View style={[styles.playerPickerBox, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
+              <Text style={[styles.fieldLabel, { color: colors.text }]}>
+                Visível apenas para:
+              </Text>
+              {playerMembers.length === 0 ? (
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  Nenhum jogador entrou na campanha ainda.
+                </Text>
+              ) : (
+                <View style={styles.optionRow}>
+                  {playerMembers.map((member) => {
+                    const checked = visibleToMemberIds.includes(member.id);
+                    const selectedChip = chipFor(colors, "info");
+                    return (
+                      <TouchableOpacity
+                        key={member.id}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked }}
+                        onPress={() =>
+                          setVisibleToMemberIds((prev) =>
+                            toggleMemberSelection(prev, member.id),
+                          )
+                        }
+                        style={[
+                          styles.optionChip,
+                          checked && selectedChip,
+                          webPointer,
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: checked ? selectedChip.color : colors.text,
+                            fontSize: 12,
+                            fontWeight: "600",
+                          }}
+                        >
+                          {checked ? `✓ ${member.name}` : member.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+              {!canSaveNpcVisibility(visibility, visibleToMemberIds) && playerMembers.length > 0 && (
+                <Text style={{ color: colors.error, fontSize: 12 }}>
+                  Selecione ao menos 1 jogador para salvar.
+                </Text>
+              )}
+            </View>
+          )}
 
           <AutoGrowingTextInput
             placeholder="Aparência e informações conhecidas..."
@@ -284,17 +370,26 @@ export function CampaignNpcList({
               <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              disabled={busy || !name.trim()}
+              disabled={busy || !name.trim() || !canSaveNpcVisibility(visibility, visibleToMemberIds)}
               onPress={handleSubmit}
               style={[
                 styles.saveBtn,
-                buttonStyle(colors, "primary", !name.trim() || busy ? "disabled" : "solid"),
+                buttonStyle(
+                  colors,
+                  "primary",
+                  !name.trim() || busy || !canSaveNpcVisibility(visibility, visibleToMemberIds)
+                    ? "disabled"
+                    : "solid",
+                ),
                 webPointer,
               ]}
             >
               <Text
                 style={{
-                  color: !name.trim() || busy ? colors.text : colors.onPrimary,
+                  color:
+                    !name.trim() || busy || !canSaveNpcVisibility(visibility, visibleToMemberIds)
+                      ? colors.text
+                      : colors.onPrimary,
                   fontWeight: "bold",
                 }}
               >
@@ -338,28 +433,50 @@ export function CampaignNpcList({
                       {ATTITUDE_LABELS[npc.attitude]}
                     </Text>
                   </View>
-                  {isGm && (
+                  {isGm ? (
                     <View
                       style={[
                         styles.visibilityBadge,
                         npc.visibility === "party"
                           ? chipFor(colors, "success")
-                          : chipFor(colors, "secondary"),
+                          : npc.visibility === "selected"
+                            ? chipFor(colors, "info")
+                            : chipFor(colors, "secondary"),
                       ]}
                     >
                       <Text
                         style={[
                           styles.visibilityBadgeText,
                           {
-                            color: npc.visibility === "party"
-                              ? chipFor(colors, "success").color
-                              : chipFor(colors, "secondary").color,
+                            color:
+                              npc.visibility === "party"
+                                ? chipFor(colors, "success").color
+                                : npc.visibility === "selected"
+                                  ? chipFor(colors, "info").color
+                                  : chipFor(colors, "secondary").color,
                           },
                         ]}
                       >
-                        {npc.visibility === "party" ? "👁️ Party" : "🔒 GM"}
+                        {npc.visibility === "party"
+                          ? "👁️ Party"
+                          : npc.visibility === "selected"
+                            ? `🎯 ${formatSelectedPlayersLabel(npc.visibleToMemberIds, members)}`
+                            : "🔒 GM"}
                       </Text>
                     </View>
+                  ) : (
+                    npc.visibility === "selected" && (
+                      <View style={[styles.visibilityBadge, chipFor(colors, "secondary")]}>
+                        <Text
+                          style={[
+                            styles.visibilityBadgeText,
+                            { color: chipFor(colors, "secondary").color },
+                          ]}
+                        >
+                          🔒 Visível para você
+                        </Text>
+                      </View>
+                    )
                   )}
                 </View>
               </View>
@@ -387,7 +504,7 @@ export function CampaignNpcList({
               {isGm && renderBestiaryLink?.(npc)}
               {isGm && (
                 <View style={styles.cardActions}>
-                  {npc.visibility === "gm" && onUpdateNpc && (
+                  {npc.visibility !== "party" && onUpdateNpc && (
                     <TouchableOpacity
                       disabled={busy}
                       onPress={() => handleQuickReveal(npc)}
@@ -515,6 +632,12 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     borderWidth: 1,
     borderStyle: "solid",
     borderColor: colors.border,
+  },
+  playerPickerBox: {
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 8,
   },
   formButtonRow: {
     flexDirection: "row",

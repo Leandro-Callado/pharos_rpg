@@ -150,7 +150,7 @@ export interface LaunchEncounterResult {
 }
 
 export type NpcAttitude = "friendly" | "neutral" | "hostile" | "unknown";
-export type NpcVisibility = "party" | "gm";
+export type NpcVisibility = "party" | "gm" | "selected";
 
 export interface CampaignNpcInput {
   name: string;
@@ -160,6 +160,7 @@ export interface CampaignNpcInput {
   gmNotes?: string;
   combatData?: any;
   visibility: NpcVisibility;
+  visibleToMemberIds?: string[];
 }
 
 export interface CampaignNpc extends CampaignNpcInput {
