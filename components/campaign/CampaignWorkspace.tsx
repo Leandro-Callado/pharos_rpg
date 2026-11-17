@@ -652,6 +652,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   <CampaignNpcList
                     colors={colors}
                     npcs={props.npcs || []}
+                    members={selected.members}
                     isGm={true}
                     busy={busy}
                     onCreateNpc={props.onCreateNpc}
