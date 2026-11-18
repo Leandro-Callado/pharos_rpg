@@ -440,7 +440,7 @@ export default function InventoryScreen() {
                   style={styles.actionBtnPrimary}
                   onPress={pickImage}
                 >
-                  <Ionicons name="camera" size={18} color="#fff" />
+                  <Ionicons name="camera" size={18} color={colors.onSuccess} />
                   <Text style={styles.actionBtnText}>Escolher Imagem</Text>
                 </TouchableOpacity>
 
@@ -583,7 +583,7 @@ export default function InventoryScreen() {
               style={styles.actionBtnPrimary}
               onPress={handleConsumeItem}
             >
-              <Ionicons name="beaker" size={20} color="#fff" />
+              <Ionicons name="beaker" size={20} color={colors.onSuccess} />
               <Text style={styles.actionBtnText}>Usar Item (-1)</Text>
             </TouchableOpacity>
           )}
@@ -595,8 +595,8 @@ export default function InventoryScreen() {
             ]}
             onPress={handleEditItemPress}
           >
-            <Ionicons name="pencil" size={20} color="#fff" />
-            <Text style={styles.actionBtnText}>Editar Detalhes</Text>
+            <Ionicons name="pencil" size={20} color={colors.onPrimary} />
+            <Text style={[styles.actionBtnText, { color: colors.onPrimary }]}>Editar Detalhes</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

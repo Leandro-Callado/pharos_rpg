@@ -19,7 +19,7 @@ export const LearnSpellItem = ({
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(false);
-  const theme = getCircleTheme(spell.circle);
+  const theme = getCircleTheme(spell.circle, colors);
 
   return (
     <View
@@ -66,16 +66,25 @@ export const LearnSpellItem = ({
 
           {!isLearned && (
             <TouchableOpacity
-              style={[styles.learnBtn, { backgroundColor: theme.primary }]}
+              style={[
+                styles.learnBtn,
+                {
+                  backgroundColor: theme.buttonBg,
+                  borderColor: theme.buttonBorder,
+                  borderWidth: 1,
+                },
+              ]}
               onPress={onLearn}
             >
               <Ionicons
                 name="add-circle-outline"
                 size={20}
-                color="#fff"
+                color={theme.buttonInk}
                 style={{ marginRight: 8 }}
               />
-              <Text style={styles.learnBtnText}>Adicionar ao Grimório</Text>
+              <Text style={[styles.learnBtnText, { color: theme.buttonInk }]}>
+                Adicionar ao Grimório
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -138,5 +147,5 @@ const getStyles = (colors: any) =>
       paddingVertical: 10,
       borderRadius: 6,
     },
-    learnBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+    learnBtnText: { fontWeight: "bold", fontSize: 14 },
   });

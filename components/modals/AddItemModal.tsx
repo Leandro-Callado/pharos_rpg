@@ -121,7 +121,7 @@ export const AddItemModal = ({
                   </View>
                 )}
                 <View style={styles.editBadge}>
-                  <Ionicons name="pencil" size={10} color="#fff" />
+                  <Ionicons name="pencil" size={10} color={colors.onPrimary} />
                 </View>
               </TouchableOpacity>
             </View>

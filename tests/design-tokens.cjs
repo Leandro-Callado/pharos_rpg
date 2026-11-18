@@ -8,12 +8,10 @@ const UI_SOURCES = ['app', 'components', 'constants', 'context', 'utils'];
 const TOKEN_FILE = 'constants/design-tokens.ts';
 
 // Dívida medida antes da camada de tokens: 441 literais de cor em app/, components/,
-// constants/, context/, utils. Cada fatia baixa o teto. 107 medidos em 2026-11-12
-// (comentários não contam): os chips mataram os tints, o ink semântico derrubou os
-// hex Material dos modais, a fatia das camadas opacas levou os últimos rgba() e o
-// vinho do mestre (gmFill) substituiu o "Vermelho do Mestre" (#c62828) e os chips
-// do bestiário.
-const HEX_BUDGET = 107;
+// constants/, context/, utils. Cada fatia baixa o teto. 10 medidos em 2026-11-18
+// (todos `shadowColor: "#000"` de sombra iOS): AreaAttackModal, spellUtils e os
+// últimos `#fff` foram migrados para tokens da paleta.
+const HEX_BUDGET = 10;
 // Dívida travada, medida em 2026-11-12. Nenhum desses números pode subir.
 const WHITE_ON_PRIMARY_BASELINE = 0;
 const ALPHA_TINT_BASELINE = 0;
@@ -733,10 +731,8 @@ test('nenhum botão ou estado desabilitado usa a cor da borda como fill', () => 
   );
 });
 
-// Literais de texto branco que ainda existem na UI: 10 em 2026-11-12, em botões
-// sobre fills que ainda não são token (AreaAttackModal, DiceRoller) e sombras de
-// avatar. Cada fatia baixa este número — nunca pode subir.
-const WHITE_TEXT_BASELINE = 10;
+// Literais de texto branco que ainda existem na UI: zerados em 2026-11-18.
+const WHITE_TEXT_BASELINE = 0;
 
 test('a dívida de texto branco literal não aumenta', () => {
   let count = 0;
@@ -898,6 +894,53 @@ test('chipFill de Clássico, A e D é o blend de 15 % do primary sobre a surface
         blend(colors.primary, colors.surface, 0.15),
         `${id}/${variant} chipFill diverge da fórmula do kit`
       );
+    }
+  }
+});
+
+test('ACTIVE_PALETTE padrão é vinho (Vinho de Mesa) quando não sobrescrita por env', () => {
+  const tokens = tokenModule();
+  if (!process.env.EXPO_PUBLIC_PHAROS_PALETTE) {
+    assert.equal(tokens.ACTIVE_PALETTE, 'vinho');
+  }
+});
+
+test('spellUtils resolve cores AA para círculos e escolas em todas as paletas', () => {
+  const tokens = tokenModule();
+  const spellSource = fs.readFileSync('utils/spellUtils.ts', 'utf8');
+  const compiled = ts.transpileModule(spellSource, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const mod = { exports: {} };
+  const fakeRequire = (id) => {
+    if (id === '@/constants/design-tokens') return tokens;
+    if (id === '@expo/vector-icons') return { Ionicons: 'Ionicons', MaterialCommunityIcons: 'MCI' };
+    return {};
+  };
+  new Function('module', 'exports', 'require', compiled)(mod, mod.exports, fakeRequire);
+  const { getCircleTheme, getSchoolTheme } = mod.exports;
+
+  for (const [id, pair] of Object.entries(tokens.PALETTES)) {
+    for (const variant of ['light', 'dark']) {
+      const palette = pair[variant];
+      for (const circle of [1, 2, 3, 4, 5, 99]) {
+        const theme = getCircleTheme(circle, palette);
+        assert.ok(
+          tokens.contrastRatio(theme.text, theme.light) >= 4.5,
+          `${id}/${variant} círculo ${circle}: text/light abaixo de 4.5:1`
+        );
+        assert.ok(
+          tokens.contrastRatio(theme.buttonInk, theme.buttonBg) >= 4.5,
+          `${id}/${variant} círculo ${circle}: buttonInk/buttonBg abaixo de 4.5:1`
+        );
+      }
+      for (const school of ['Fogo', 'Agua', 'Terra', 'Céu', 'Luz', 'Energia', 'Som', 'Natureza', undefined]) {
+        const theme = getSchoolTheme(school, palette);
+        assert.ok(
+          tokens.contrastRatio(theme.color, theme.backgroundColor) >= 4.5,
+          `${id}/${variant} escola ${school}: color/backgroundColor abaixo de 4.5:1`
+        );
+      }
     }
   }
 });

@@ -89,7 +89,7 @@ const SpectatorCardComponent = ({
                   hpPercent < 30
                     ? colors.error
                     : hpPercent < 60
-                      ? "#fb8c00"
+                      ? colors.warning
                       : colors.success,
               },
             ]}

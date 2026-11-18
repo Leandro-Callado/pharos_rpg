@@ -872,7 +872,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               <Text
                 style={[
                   styles.sectionHeader,
-                  { marginBottom: 0, color: "#b39ddb" },
+                  { marginBottom: 0, color: colors.primary },
                 ]}
               >
                 Grimório

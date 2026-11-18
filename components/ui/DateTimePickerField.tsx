@@ -295,7 +295,7 @@ export function DateTimePickerField({
                     onPress={handleConfirmMobile}
                     style={[styles.modalConfirmBtn, { backgroundColor: colors.primary }]}
                   >
-                    <Text style={styles.modalConfirmText}>Confirmar Data</Text>
+                    <Text style={[styles.modalConfirmText, { color: colors.onPrimary }]}>Confirmar Data</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -479,7 +479,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   modalConfirmText: {
-    color: "#fff",
     fontSize: 13,
     fontWeight: "bold",
   },

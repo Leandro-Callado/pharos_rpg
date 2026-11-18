@@ -124,7 +124,7 @@ export default function GrimoireScreen() {
           style={styles.addBtn}
           onPress={() => setLearnModalVisible(true)}
         >
-          <Ionicons name="add" size={24} color="#fff" />
+          <Ionicons name="add" size={24} color={colors.onPrimary} />
           <Text style={styles.addBtnText}>Aprender</Text>
         </TouchableOpacity>
       </View>
@@ -142,7 +142,7 @@ export default function GrimoireScreen() {
           />
         )}
         renderSectionHeader={({ section: { title, circleLevel } }) => {
-          const theme = getCircleTheme(circleLevel);
+          const theme = getCircleTheme(circleLevel, colors);
           return (
             <View style={styles.sectionHeader}>
               <View

@@ -174,12 +174,12 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
             <Ionicons
               name="lock-closed"
               size={14}
-              color={draft.visibility === "gm" ? "#fff" : colors.textSecondary}
+              color={draft.visibility === "gm" ? colors.onPrimary : colors.textSecondary}
             />
             <Text
               style={[
                 styles.choiceText,
-                { color: draft.visibility === "gm" ? "#fff" : colors.text },
+                { color: draft.visibility === "gm" ? colors.onPrimary : colors.text },
               ]}
             >
               Só Mestre
@@ -201,12 +201,12 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
             <Ionicons
               name="people"
               size={14}
-              color={draft.visibility === "party" ? "#fff" : colors.textSecondary}
+              color={draft.visibility === "party" ? colors.onPrimary : colors.textSecondary}
             />
             <Text
               style={[
                 styles.choiceText,
-                { color: draft.visibility === "party" ? "#fff" : colors.text },
+                { color: draft.visibility === "party" ? colors.onPrimary : colors.text },
               ]}
             >
               Compartilhar com Grupo
@@ -232,7 +232,7 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
             size={18}
             color={canSave ? colors.onPrimary : colors.text}
           />
-          <Text style={[styles.saveText, !canSave && { color: colors.text }]}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
+          <Text style={[styles.saveText, { color: canSave ? colors.onPrimary : colors.text }]}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
         </TouchableOpacity>
 
         {props.editing && props.onDelete && (
@@ -436,7 +436,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   saveText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 14,
   },

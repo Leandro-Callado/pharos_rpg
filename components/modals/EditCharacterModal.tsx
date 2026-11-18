@@ -128,7 +128,7 @@ export function EditCharacterModal({
                       <Ionicons
                         name="checkmark-circle"
                         size={16}
-                        color="#fff"
+                        color={colors.onPrimary}
                         style={{ marginLeft: 4 }}
                       />
                     )}
