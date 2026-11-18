@@ -88,7 +88,7 @@ export default function TabLayout() {
       />
       <Tabs.Screen name="my-campaigns" options={{ href: null, title: "Campanhas" }} />
       <Tabs.Screen
-        name="combat"
+        name="sheet-combat"
         options={{
           title: "Combate",
           tabBarIcon: ({ color, size }) => (

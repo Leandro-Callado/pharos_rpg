@@ -234,8 +234,6 @@ const getStyles = (colors: any) =>
     },
     stanceBtnText: { fontWeight: "600", color: colors.textSecondary },
     stanceBtnNeutralActive: { backgroundColor: colors.surface, elevation: 2 },
-    stanceBtnP1Active: { backgroundColor: "#1976d2", elevation: 2 },
-    stanceBtnP2Active: { backgroundColor: "#f57c00", elevation: 2 },
     stanceBtnTextActive: { color: colors.text },
     stanceCard: {
       borderRadius: 12,
@@ -250,8 +248,6 @@ const getStyles = (colors: any) =>
       borderLeftWidth: 5,
       borderLeftColor: colors.textSecondary,
     },
-    stanceOneBg: { borderLeftWidth: 5, borderLeftColor: "#1976d2" },
-    stanceTwoBg: { borderLeftWidth: 5, borderLeftColor: "#f57c00" },
     activeStanceName: {
       fontSize: 20,
       fontWeight: "bold",

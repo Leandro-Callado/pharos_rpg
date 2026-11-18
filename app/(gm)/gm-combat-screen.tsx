@@ -9,18 +9,21 @@ import {
 } from "react-native";
 
 // Contextos
+import { gmButton, RADIUS, SPACE, type Palette } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useWebSocket } from "@/context/WebSocketContext";
+import type { CampaignSummary } from "@/services/campaignApi";
 import { Combatant } from "@/types/rpg";
+import { useRouter } from "expo-router";
 
 // Componentes
 import { CombatLog } from "@/components/gm/CombatLog";
 import { GMCombatantCard } from "@/components/gm/GMCombatantCard";
 import { ConditionManagerModal } from "@/components/modals/ConditionManagerModal";
 import { ActiveTurnInterface } from "@/components/session/ActiveTurnInterface";
-import { ConnectionForm } from "@/components/session/ConnectionForm";
+import { CampaignCombatGate } from "@/components/session/CampaignCombatGate";
 
 export default function GMCombatScreen() {
   const {
@@ -36,30 +39,19 @@ export default function GMCombatScreen() {
     endCombat,
   } = useCampaign();
   const { colors } = useTheme();
+  const router = useRouter();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
 
-  const { isConnected, connectionError, sendMessage, connectToRoute, disconnect } =
+  const { isConnected, connectionError, sendMessage, connectToCampaign, disconnect } =
     useWebSocket();
 
   const [conditionModalOpen, setConditionModalOpen] = React.useState(false);
   const [showRoster, setShowRoster] = React.useState(false);
   const [selectedConditionCombatant, setSelectedConditionCombatant] = React.useState<Combatant | null>(null);
 
-  const handleConnectGM = (ip: string, code: string) => {
-    if (!ip || !code) {
-      showAlert("Erro", "Preencha IP e Sala.");
-      return;
-    }
-    if (connectToRoute) {
-      connectToRoute(ip, code, {
-        id: "GM_ADMIN",
-        name: "Mestre",
-        type: "gm",
-      });
-    } else {
-      showAlert("Erro", "Contexto WebSocket não exporta connectToRoute.");
-    }
+  const handleSelectCampaign = (campaign: CampaignSummary) => {
+    connectToCampaign(campaign.id, "gm");
   };
 
   const handleNextTurn = () => {
@@ -128,38 +120,37 @@ export default function GMCombatScreen() {
   };
   const isNpcTurn = activeCombatant && activeCombatant.type === "npc";
 
-  // 1. TELA DE LOGIN
+  // 1. TELA DE CONEXÃO
   if (!isConnected && !isOfflineMode) {
+    const offlineBtn = gmButton(colors, "ghost");
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {connectionError && <Text accessibilityRole="alert" style={{ color: colors.error, padding: 12 }}>
-          {connectionError}
-        </Text>}
-        <ConnectionForm
-          onConnect={handleConnectGM}
-          title="Painel do Mestre"
-          btnLabel="CONECTAR COMO MESTRE"
-          role="gm"
-          extraButton={
-            <TouchableOpacity
-              onPress={() => setOfflineMode(true)}
-              style={{
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.gmAccent,
-                marginTop: 12,
-                padding: 16,
-                borderRadius: 8,
+      <CampaignCombatGate
+        role="gm"
+        title="Painel de Turnos do Mestre"
+        subtitle="Selecione uma campanha para controlar o combate ao vivo ou use o modo local."
+        connectionError={connectionError}
+        onSelectCampaign={handleSelectCampaign}
+        onOpenCampaigns={() => router.push("/(gm)/campaigns")}
+        extraAction={
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setOfflineMode(true)}
+            style={[
+              offlineBtn,
+              {
+                marginTop: SPACE.xs,
+                padding: SPACE.md,
+                borderRadius: RADIUS.md,
                 alignItems: "center",
-              }}
-            >
-              <Text style={{ color: colors.gmAccent, fontWeight: "bold" }}>
-                MODO OFFLINE (LOCAL)
-              </Text>
-            </TouchableOpacity>
-          }
-        />
-      </View>
+              },
+            ]}
+          >
+            <Text style={{ color: offlineBtn.color, fontWeight: "700" }}>
+              MODO OFFLINE (LOCAL)
+            </Text>
+          </TouchableOpacity>
+        }
+      />
     );
   }
 
@@ -259,8 +250,6 @@ export default function GMCombatScreen() {
         </TouchableOpacity>
       )}
 
-      {/* Modal Add NPC Rápido */}
-
       {/* Modal Gerenciar Condições */}
       {selectedConditionCombatant && (
         <ConditionManagerModal
@@ -273,7 +262,7 @@ export default function GMCombatScreen() {
   );
 }
 
-const getStyles = (colors: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     gmHeader: {
