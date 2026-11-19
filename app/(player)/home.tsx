@@ -567,7 +567,9 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.restTitle}>Descanso Curto</Text>
-              <Text style={styles.restDesc}>Recupera 50%</Text>
+              <Text style={styles.restDesc}>
+                {Math.max(1, character.level || 1)}d{getClassHitDie(character.class)} PV + 2d4 Foco
+              </Text>
             </View>
           </ScalePressable>
 
