@@ -661,7 +661,7 @@ export const TYPE = {
 export const TOUCH = { ios: 44, android: 48 } as const;
 export const MOTION = { press: 120, modal: 240, exit: 180 } as const;
 
-// "classico" preserva o visual de produção (16e1d0b) como padrão para novos acessos.
+// "vinho" (E — Vinho de Mesa) é o padrão aprovado do aplicativo.
 const requested = process.env.EXPO_PUBLIC_PHAROS_PALETTE;
 export const ACTIVE_PALETTE: PaletteId =
   requested === "classico" ||
@@ -669,7 +669,7 @@ export const ACTIVE_PALETTE: PaletteId =
   requested === "grimorio" ||
   requested === "vinho"
     ? requested
-    : "classico";
+    : "vinho";
 
 export function paletteFor(id: PaletteId): { light: Palette; dark: Palette } {
   const pair = PALETTES[id];

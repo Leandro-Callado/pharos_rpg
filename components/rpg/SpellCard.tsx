@@ -25,7 +25,7 @@ export const SpellCard = ({
   const { colors } = useTheme();
   const isReducedMotion = useIsReducedMotion();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const theme = getSchoolTheme(spell.school); // spell.school deve ser "Fogo", "Agua", etc.
+  const theme = getSchoolTheme(spell.school, colors);
   const IconLib = theme.iconLib; //
 
   // 1. Normalização de Dados (Online vs Offline)
@@ -182,7 +182,7 @@ const getStyles = (colors: any) =>
     name: {
       fontSize: 16,
       fontWeight: "bold",
-      color: "#b39ddb", // Título Roxo
+      color: colors.primary,
       marginBottom: 4,
     },
     tagsRow: {

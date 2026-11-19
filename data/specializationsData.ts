@@ -162,7 +162,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         name: "Postura: Terra Arrasada (Substitui 'Explosão')",
         benefit: "Dano de armas de fogo ignora Resistência a perfurante. Bacamarte ignora penalidade de distância longa.",
         restriction: "-2 na CA. A cada disparo, você é empurrado 1,5m para trás pelo recuo.",
-        maneuver: "(4 Focos - Ação): Chuva de Chumbo. Cone de 4,5m, Salvaguarda de Destreza. Metade do dano em caso de sucesso.",
+        maneuver: "(4 Focos - Ação): Chuva de Chumbo. Cone de 4,5m, Salvaguarda de Destreza. Falha: dano da arma; Sucesso: metade do dano e empurra 1,5m.",
         recovery: "Se atingir 3 ou mais inimigos com um único ataque/manobra, recupere 1d4 Focos.",
         acBonus: -2
       }
@@ -431,7 +431,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
       {
         id: "apo_mente_aberta",
         name: "Postura: Mente Aberta (Substitui 'Caos Esperado')",
-        benefit: "Fluxo Arcano: Lançar magias DIFERENTES reduz o custo das próximas. (Ex: Magia 1 custa base+base, Magia 2 custa base+base-1, etc). Lançar a mesma reinicia penalidade.",
+        benefit: "Fluxo Arcano: Magias não lançadas nos 2 turnos anteriores reduzem o Custo Adicional em 1 Foco (mín. total 1). Repetir magia recente aumenta o custo em +1.",
         restriction: "Deve pagar as flutuações de Custo Adicional das magias.",
         maneuver: "(3 Focos - Ação Bônus): Adaptação Instintiva. A próxima magia lançada usa a Salvaguarda de OUTRA magia que você conheça.",
         recovery: "Ao lançar magia com Salvaguarda trocada e causar dano/condição, recupere 1d4 Focos."
@@ -441,7 +441,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         name: "Postura: Mimetismo (Substitui 'Cacofonia')",
         benefit: "Ganha Resistência ao tipo de dano mágico do último feitiço hostil presenciado no combate.",
         restriction: "Não pode copiar a mesma magia mais de uma vez por combate.",
-        maneuver: "(4 Focos - Reação): Mimetizar. Ao ver magia lançada, teste Arcanismo (CD 10 + 2xCírculo). Sucesso: Lança ela uma vez até final do próximo turno pagando Foco.",
+        maneuver: "(4 Focos - Reação): Mimetizar. Ao ver magia lançada, teste de Ocultismo (CD 10 + 2xCírculo). Sucesso: Lança ela uma vez até final do próximo turno pagando Foco.",
         recovery: "Ao copiar feitiço com sucesso e causar dano com ele, recupere 1d4 Focos."
       }
     ]

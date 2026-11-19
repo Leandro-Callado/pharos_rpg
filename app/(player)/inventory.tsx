@@ -7,6 +7,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -38,6 +39,8 @@ export default function InventoryScreen() {
 
   // --- TEMA ---
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 700;
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
   const { currentLoad, maxLoad, isOverloaded } = getLoadMetrics();
@@ -281,65 +284,69 @@ export default function InventoryScreen() {
         />
       </View>
 
-      <View style={styles.equipSection}>
-        <Text style={styles.sectionTitle}>Equipamento Atual</Text>
-        <View style={styles.equipRow}>
-          <EquipSlot
-            label="Curto Alcance"
-            item={character.equipment.meleeWeapon}
-            icon="cut"
-            type="weapon"
-            onPress={() =>
-              handleEditSlot("meleeWeapon", character.equipment.meleeWeapon)
-            }
-          />
-          <EquipSlot
-            label="Longo Alcance"
-            item={character.equipment.rangedWeapon}
-            icon="locate"
-            type="weapon"
-            onPress={() =>
-              handleEditSlot("rangedWeapon", character.equipment.rangedWeapon)
-            }
-          />
-        </View>
-        <View style={styles.equipRow}>
-          <EquipSlot
-            label="Armadura"
-            item={character.equipment.armor}
-            icon="shirt"
-            type="defense"
-            onPress={() => handleEditSlot("armor", character.equipment.armor)}
-          />
-          <EquipSlot
-            label="Escudo"
-            item={character.equipment.shield}
-            icon="shield"
-            type="defense"
-            onPress={() => handleEditSlot("shield", character.equipment.shield)}
-          />
-        </View>
-      </View>
-
-      {/* Seção Scrollável: Mochila */}
-      <View style={styles.backpackSection}>
-        <View style={styles.backpackHeader}>
-          <Text style={styles.sectionHeader}>Mochila </Text>
-          <TouchableOpacity onPress={() => handleOpenAddItem()}>
-            <Ionicons name="add-circle" size={28} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
-        <FlatList
-          data={character.backpack}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>Mochila vazia.</Text>
-          }
-        />
-      </View>
+      <FlatList
+        data={character.backpack}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.equipSection}>
+              <Text style={styles.sectionTitle}>Equipamento Atual</Text>
+              <View style={isWide ? styles.equipRow : styles.equipStack}>
+                <EquipSlot
+                  label="Curto Alcance"
+                  item={character.equipment.meleeWeapon}
+                  icon="cut"
+                  mciIcon="sword"
+                  type="weapon"
+                  onPress={() =>
+                    handleEditSlot("meleeWeapon", character.equipment.meleeWeapon)
+                  }
+                />
+                <EquipSlot
+                  label="Longo Alcance"
+                  item={character.equipment.rangedWeapon}
+                  icon="locate"
+                  mciIcon="bow-arrow"
+                  type="weapon"
+                  onPress={() =>
+                    handleEditSlot("rangedWeapon", character.equipment.rangedWeapon)
+                  }
+                />
+              </View>
+              <View style={isWide ? styles.equipRow : styles.equipStack}>
+                <EquipSlot
+                  label="Armadura"
+                  item={character.equipment.armor}
+                  icon="shirt"
+                  mciIcon="tshirt-crew-outline"
+                  type="defense"
+                  onPress={() => handleEditSlot("armor", character.equipment.armor)}
+                />
+                <EquipSlot
+                  label="Escudo"
+                  item={character.equipment.shield}
+                  icon="shield"
+                  mciIcon="shield-outline"
+                  type="defense"
+                  onPress={() => handleEditSlot("shield", character.equipment.shield)}
+                />
+              </View>
+            </View>
+            <View style={styles.backpackHeader}>
+              <Text style={styles.sectionHeader}>Mochila</Text>
+              <TouchableOpacity onPress={() => handleOpenAddItem()}>
+                <Ionicons name="add-circle" size={28} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>Mochila vazia.</Text>
+        }
+      />
 
       {/* --- MODAL 1: EDITAR EQUIPAMENTO --- */}
       <ThemedModal
@@ -440,7 +447,7 @@ export default function InventoryScreen() {
                   style={styles.actionBtnPrimary}
                   onPress={pickImage}
                 >
-                  <Ionicons name="camera" size={18} color="#fff" />
+                  <Ionicons name="camera" size={18} color={colors.onSuccess} />
                   <Text style={styles.actionBtnText}>Escolher Imagem</Text>
                 </TouchableOpacity>
 
@@ -583,7 +590,7 @@ export default function InventoryScreen() {
               style={styles.actionBtnPrimary}
               onPress={handleConsumeItem}
             >
-              <Ionicons name="beaker" size={20} color="#fff" />
+              <Ionicons name="beaker" size={20} color={colors.onSuccess} />
               <Text style={styles.actionBtnText}>Usar Item (-1)</Text>
             </TouchableOpacity>
           )}
@@ -595,8 +602,8 @@ export default function InventoryScreen() {
             ]}
             onPress={handleEditItemPress}
           >
-            <Ionicons name="pencil" size={20} color="#fff" />
-            <Text style={styles.actionBtnText}>Editar Detalhes</Text>
+            <Ionicons name="pencil" size={20} color={colors.onPrimary} />
+            <Text style={[styles.actionBtnText, { color: colors.onPrimary }]}>Editar Detalhes</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -628,6 +635,7 @@ const getStyles = (colors: any) =>
       color: colors.text,
     },
     equipRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
+    equipStack: { flexDirection: "column", gap: 8, marginBottom: 8 },
     backpackSection: { flex: 1, backgroundColor: colors.surface },
     backpackHeader: {
       flexDirection: "row",

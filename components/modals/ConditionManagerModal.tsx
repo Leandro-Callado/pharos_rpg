@@ -82,14 +82,15 @@ export const ConditionManagerModal = ({
     const config = CONDITION_CONFIG[name];
     const isSelected = selectedCondition === name;
     const isAlreadyActive = activeConditions.some((c) => c.name === name);
-    const chip = chipWith(colors, colors[config.color]);
+    const semanticColor = colors[config.color];
+    const chip = chipWith(colors, semanticColor);
 
     return (
       <TouchableOpacity
         key={name}
         style={[
           styles.conditionOption,
-          isSelected && { borderColor: chip.borderColor, backgroundColor: colors.chipFill },
+          isSelected && { borderColor: semanticColor, borderWidth: 2, backgroundColor: colors.chipFill },
           // Condição já ativa: fill e filete neutros, tinta do corpo. Sem alpha.
           isAlreadyActive && { backgroundColor: colors.inputBg, borderColor: colors.border },
         ]}
@@ -102,12 +103,12 @@ export const ConditionManagerModal = ({
         <MaterialCommunityIcons
           name={config.icon}
           size={20}
-          color={isAlreadyActive ? colors.textSecondary : chip.color}
+          color={isAlreadyActive ? colors.textSecondary : semanticColor}
         />
         <Text
           style={[
             styles.conditionOptionText,
-            isSelected && { color: chip.color, fontWeight: "bold" },
+            isSelected && { color: semanticColor !== colors.textSecondary ? semanticColor : chip.color, fontWeight: "bold" },
             isAlreadyActive && { color: colors.text },
           ]}
         >
@@ -139,7 +140,7 @@ export const ConditionManagerModal = ({
             Condições — {combatant.name}
           </Text>
           <TouchableOpacity onPress={onClose}>
-            <Text style={{ color: colors.primary, fontWeight: "bold" }}>
+            <Text style={{ color: colors.gmAccent, fontWeight: "bold" }}>
               Fechar
             </Text>
           </TouchableOpacity>
@@ -239,7 +240,7 @@ export const ConditionManagerModal = ({
                   style={[
                     styles.applyBtn,
                     {
-                      backgroundColor: colors.primary,
+                      backgroundColor: colors.gmFill,
                       borderColor: applyChip.borderColor,
                     },
                   ]}
@@ -248,9 +249,9 @@ export const ConditionManagerModal = ({
                   <MaterialCommunityIcons
                     name="check"
                     size={20}
-                    color={colors.onPrimary}
+                    color={colors.onGmFill}
                   />
-                  <Text style={styles.applyBtnText}>
+                  <Text style={[styles.applyBtnText, { color: colors.onGmFill }]}>
                     APLICAR {selectedCondition.toUpperCase()}
                   </Text>
                 </TouchableOpacity>

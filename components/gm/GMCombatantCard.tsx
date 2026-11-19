@@ -1,8 +1,9 @@
 import { MOTION } from "@/constants/design-tokens";
 import { Combatant } from "@/types/rpg";
+import { resolveCombatantImage } from "@/utils/combatantImage";
 import { motionDuration, SPRING_PRESS, useIsReducedMotion } from "@/utils/motion";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated, {
   LinearTransition,
@@ -13,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { ConditionBar } from "../rpg/ConditionBadges";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
+import { ImageLightboxModal } from "../ui/ImageLightboxModal";
 
 interface GMCombatantCardProps {
   item: Combatant;
@@ -34,6 +36,8 @@ const GMCombatantCardComponent = ({
   onAdvancePhase,
 }: GMCombatantCardProps) => {
   const isPlayer = item.type === "player";
+  const [imageOpen, setImageOpen] = useState(false);
+  const imageSource = resolveCombatantImage(item);
   const isReducedMotion = useIsReducedMotion();
   const pulseScale = useSharedValue(1);
   const prevActiveRef = useRef(false);
@@ -87,12 +91,27 @@ const GMCombatantCardComponent = ({
         {/* --- NOVO BLOCO DE AVATAR + INIT --- */}
         <View style={styles.avatarWrapper}>
           {/* Avatar Componentizado! */}
-          <AvatarPortrait
-            imageUrl={item.image}
-            size={48}
-            name={item.name}
-            fallbackBgColor={isActive ? colors.gmFill : colors.inputBg}
-            fallbackTextColor={isActive ? colors.onGmFill : colors.text}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={imageSource ? `Ampliar imagem de ${item.name}` : undefined}
+            disabled={!imageSource}
+            onPress={() => setImageOpen(true)}
+          >
+            <AvatarPortrait
+              imageUrl={item.image}
+              imageSource={imageSource}
+              size={48}
+              name={item.name}
+              fallbackBgColor={isActive ? colors.gmFill : colors.inputBg}
+              fallbackTextColor={isActive ? colors.onGmFill : colors.text}
+            />
+          </TouchableOpacity>
+          <ImageLightboxModal
+            visible={imageOpen}
+            source={imageSource}
+            title={item.name}
+            colors={colors}
+            onClose={() => setImageOpen(false)}
           />
 
           {/* Badge de Iniciativa (Sobreposta) */}

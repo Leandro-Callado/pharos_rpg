@@ -1,4 +1,5 @@
 import { useTheme } from "@/context/ThemeContext";
+import { useSegments } from "expo-router";
 import React, { createContext, ReactNode, useContext, useState } from "react";
 import {
   Animated,
@@ -25,6 +26,8 @@ const AlertContext = createContext<AlertContextType>({} as AlertContextType);
 
 export const AlertProvider = ({ children }: { children: ReactNode }) => {
   const { colors } = useTheme();
+  const segments = useSegments();
+  const isGmRoute = segments[0] === "(gm)";
   const [visible, setVisible] = useState(false);
   const [config, setConfig] = useState({
     title: "",
@@ -73,7 +76,7 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
       >
         {config.buttons.map((btn, index) => {
           // Estilo do texto baseado no tipo (cancel, destructive, default)
-          let textColor = colors.primary;
+          let textColor = isGmRoute ? colors.gmAccent : colors.primary;
           if (btn.style === "cancel") textColor = colors.textSecondary;
           if (btn.style === "destructive") textColor = colors.error;
 

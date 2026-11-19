@@ -1,3 +1,4 @@
+import { chipFor, type Palette } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import { ActionCostType, AttributeName, Combatant, SavingThrowSubmission } from "@/types/rpg";
 import {
@@ -106,8 +107,13 @@ export const AreaAttackModal = ({
   onRequestSavingThrows,
   incomingSubmissions,
 }: AreaAttackModalProps) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isGm), [colors, isGm]);
+  const accentText = isGm ? colors.gmAccent : colors.primary;
+  const accentInk = isGm ? colors.onGmFill : colors.onPrimary;
+  const warningChip = chipFor(colors, "warning");
+  const successChip = chipFor(colors, "success");
+  const errorChip = chipFor(colors, "error");
 
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedTargets, setSelectedTargets] = useState<Combatant[]>([]);
@@ -484,7 +490,7 @@ export const AreaAttackModal = ({
               <MaterialCommunityIcons
                 name="image-filter-vintage"
                 size={22}
-                color={colors.primary}
+                color={accentText}
               />
               <Text style={styles.title}>
                 {step === 1 ? "Ataque em Área: Alvos" : "Ataque em Área: Resolução"}
@@ -544,7 +550,7 @@ export const AreaAttackModal = ({
                         ]}
                       >
                         {isSelected && (
-                          <Ionicons name="checkmark" size={16} color="#fff" />
+                          <Ionicons name="checkmark" size={16} color={accentInk} />
                         )}
                       </View>
 
@@ -561,7 +567,7 @@ export const AreaAttackModal = ({
                             {isGm ? `HP ${item.hp.current}/${item.hp.max}` : status}
                           </Text>
                           {" • "}
-                          <Text style={{ color: colors.primary }}>
+                          <Text style={{ color: accentText }}>
                             {saveAttribute.substring(0, 3).toUpperCase()}: {mod >= 0 ? `+${mod}` : mod}
                           </Text>
                         </Text>
@@ -741,7 +747,7 @@ export const AreaAttackModal = ({
                 style={styles.rollDamageBtn}
                 onPress={handleRollDamage}
               >
-                <MaterialCommunityIcons name="dice-multiple" size={20} color="#fff" />
+                <MaterialCommunityIcons name="dice-multiple" size={20} color={colors.onWarning} />
                 <Text style={styles.rollDamageBtnText}>ROLAR DANO DA ÁREA</Text>
               </TouchableOpacity>
 
@@ -784,7 +790,7 @@ export const AreaAttackModal = ({
                       style={styles.rollPendingBtn}
                       onPress={handleRollPendingSaves}
                     >
-                      <MaterialCommunityIcons name="dice-d20" size={15} color="#fff" />
+                      <MaterialCommunityIcons name="dice-d20" size={15} color={colors.onWarning} />
                       <Text style={styles.rollPendingBtnText}>
                         PENDENTES ({pendingTargetsCount})
                       </Text>
@@ -794,7 +800,7 @@ export const AreaAttackModal = ({
                     style={styles.rollAllBtn}
                     onPress={handleRollAllSaves}
                   >
-                    <MaterialCommunityIcons name="dice-multiple" size={15} color="#fff" />
+                    <MaterialCommunityIcons name="dice-multiple" size={15} color={isGm ? colors.gmAccent : colors.onWarning} />
                     <Text style={styles.rollAllBtnText}>ROLAR TODAS</Text>
                   </TouchableOpacity>
                 </View>
@@ -802,7 +808,7 @@ export const AreaAttackModal = ({
 
               {isAwaitingPlayers && (
                 <View style={styles.awaitingBanner}>
-                  <MaterialCommunityIcons name="clock-outline" size={16} color="#e65100" />
+                  <MaterialCommunityIcons name="clock-outline" size={16} color={warningChip.color} />
                   <Text style={styles.awaitingBannerText}>
                     Salvaguarda solicitada aos jogadores. As respostas atualizarão em tempo real. Você pode rolar pelos ausentes a qualquer momento.
                   </Text>
@@ -825,7 +831,7 @@ export const AreaAttackModal = ({
                           <Text style={styles.actorName}>{target.name}</Text>
                           {state?.playerSubmitted && (
                             <View style={styles.playerSubmittedBadge}>
-                              <Ionicons name="checkmark-done" size={12} color="#2e7d32" />
+                              <Ionicons name="checkmark-done" size={12} color={successChip.color} />
                               <Text style={styles.playerSubmittedText}>Jogador</Text>
                             </View>
                           )}
@@ -846,7 +852,7 @@ export const AreaAttackModal = ({
                         style={styles.singleRollBtn}
                         onPress={() => handleRollTargetSave(target)}
                       >
-                        <MaterialCommunityIcons name="dice-d20" size={16} color={colors.primary} />
+                        <MaterialCommunityIcons name="dice-d20" size={16} color={accentText} />
                         <Text style={styles.singleRollText}>
                           {hasRolled ? `${state.roll} (${state.total})` : "Rolar d20"}
                         </Text>
@@ -868,12 +874,12 @@ export const AreaAttackModal = ({
                         <Ionicons
                           name={passed ? "checkmark-circle" : "close-circle"}
                           size={16}
-                          color={hasRolled ? (passed ? "#2e7d32" : "#c62828") : colors.textSecondary}
+                          color={hasRolled ? (passed ? successChip.color : errorChip.color) : colors.text}
                         />
                         <Text
                           style={[
                             styles.statusBadgeText,
-                            hasRolled && (passed ? { color: "#2e7d32" } : { color: "#c62828" }),
+                            hasRolled && (passed ? { color: successChip.color } : { color: errorChip.color }),
                           ]}
                         >
                           {hasRolled ? (passed ? "PASSOU (Sucesso)" : "FALHOU") : "Não rolou"}
@@ -917,7 +923,7 @@ export const AreaAttackModal = ({
                 <MaterialCommunityIcons
                   name="flash"
                   size={20}
-                  color={parseInt(baseDamage, 10) === 0 ? colors.text : colors.onPrimary}
+                  color={parseInt(baseDamage, 10) === 0 ? colors.text : accentInk}
                 />
                 <Text
                   style={[
@@ -944,8 +950,16 @@ export const AreaAttackModal = ({
   );
 };
 
-const getStyles = (colors: any, isDark: boolean) =>
-  StyleSheet.create({
+const getStyles = (colors: Palette, isGm: boolean) => {
+  const accentBg = isGm ? colors.gmFill : colors.primary;
+  const accentInk = isGm ? colors.onGmFill : colors.onPrimary;
+  const accentBorder = isGm ? colors.gmAccent : colors.primary;
+  const warningChip = chipFor(colors, "warning");
+  const successChip = chipFor(colors, "success");
+  const errorChip = chipFor(colors, "error");
+  const infoChip = chipFor(colors, "info");
+
+  return StyleSheet.create({
     overlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.75)",
@@ -968,7 +982,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       paddingVertical: 14,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
-      backgroundColor: isDark ? "#1f1f1f" : "#f5f5f5",
+      backgroundColor: colors.inputBg,
     },
     title: {
       fontSize: 16,
@@ -986,7 +1000,9 @@ const getStyles = (colors: any, isDark: boolean) =>
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 6,
-      backgroundColor: isDark ? "#2a2a2a" : "#e0e0e0",
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     quickSelectText: {
       fontSize: 12,
@@ -1003,7 +1019,7 @@ const getStyles = (colors: any, isDark: boolean) =>
     targetRowSelected: {
       backgroundColor: colors.chipFill,
       borderLeftWidth: 3,
-      borderLeftColor: colors.primary,
+      borderLeftColor: accentBorder,
     },
     checkbox: {
       width: 22,
@@ -1016,8 +1032,8 @@ const getStyles = (colors: any, isDark: boolean) =>
       justifyContent: "center",
     },
     checkboxSelected: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      backgroundColor: accentBg,
+      borderColor: accentBorder,
     },
     targetName: {
       fontSize: 14,
@@ -1042,12 +1058,14 @@ const getStyles = (colors: any, isDark: boolean) =>
     selectedCount: {
       fontSize: 13,
       fontWeight: "600",
-      color: colors.primary,
+      color: accentBorder,
       marginBottom: 8,
       textAlign: "center",
     },
     continueBtn: {
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 12,
       borderRadius: 8,
       alignItems: "center",
@@ -1060,7 +1078,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderStyle: "solid",
     },
     continueBtnText: {
-      color: colors.onPrimary,
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 14,
     },
@@ -1074,7 +1092,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       marginBottom: 4,
     },
     textInput: {
-      backgroundColor: colors.inputBg || (isDark ? "#2a2a2a" : "#ececec"),
+      backgroundColor: colors.inputBg,
       color: colors.text,
       borderRadius: 8,
       paddingHorizontal: 12,
@@ -1082,6 +1100,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontSize: 14,
       borderWidth: 1,
       borderColor: colors.border,
+      minWidth: 0,
     },
     attrScroll: {
       flexDirection: "row",
@@ -1094,19 +1113,19 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderWidth: 1,
       borderColor: colors.border,
       marginRight: 6,
-      backgroundColor: isDark ? "#222" : "#f0f0f0",
+      backgroundColor: colors.inputBg,
     },
     attrPillSelected: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      backgroundColor: accentBg,
+      borderColor: accentBorder,
     },
     attrPillText: {
       fontSize: 12,
       fontWeight: "600",
-      color: colors.textSecondary,
+      color: colors.text,
     },
     attrPillTextSelected: {
-      color: colors.onPrimary,
+      color: accentInk,
     },
     row: {
       flexDirection: "row",
@@ -1115,7 +1134,7 @@ const getStyles = (colors: any, isDark: boolean) =>
     },
     toggleRow: {
       flexDirection: "row",
-      backgroundColor: isDark ? "#222" : "#f0f0f0",
+      backgroundColor: colors.inputBg,
       borderRadius: 8,
       overflow: "hidden",
       borderWidth: 1,
@@ -1127,28 +1146,30 @@ const getStyles = (colors: any, isDark: boolean) =>
       alignItems: "center",
     },
     toggleBtnActive: {
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
     },
     toggleBtnText: {
       fontSize: 12,
       fontWeight: "600",
-      color: colors.textSecondary,
+      color: colors.text,
     },
     toggleBtnTextActive: {
-      color: colors.onPrimary,
+      color: accentInk,
     },
     rollDamageBtn: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: "#e65100",
+      backgroundColor: isGm ? colors.chipFill : colors.warning,
+      borderWidth: 1,
+      borderColor: isGm ? colors.gmAccent : colors.warning,
       paddingVertical: 11,
       borderRadius: 8,
       marginTop: 4,
     },
     rollDamageBtnText: {
-      color: "#fff",
+      color: isGm ? colors.gmAccent : colors.onWarning,
       fontWeight: "bold",
       fontSize: 13,
     },
@@ -1177,13 +1198,15 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 8,
     },
     rollAllBtnText: {
-      color: colors.onPrimary,
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 12,
     },
@@ -1191,7 +1214,9 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: colors.secondary,
+      backgroundColor: isGm ? colors.chipFill : colors.secondary,
+      borderWidth: 1,
+      borderColor: isGm ? colors.gmAccent : colors.secondary,
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: 8,
@@ -1204,7 +1229,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       borderStyle: "solid",
     },
     requestPlayersBtnText: {
-      color: colors.onSecondary,
+      color: isGm ? colors.gmAccent : colors.onSecondary,
       fontWeight: "bold",
       fontSize: 11,
     },
@@ -1215,13 +1240,13 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: "#e65100",
+      backgroundColor: colors.warning,
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: 8,
     },
     rollPendingBtnText: {
-      color: "#fff",
+      color: colors.onWarning,
       fontWeight: "bold",
       fontSize: 11,
     },
@@ -1229,20 +1254,22 @@ const getStyles = (colors: any, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      backgroundColor: isDark ? "#2a1805" : "#fff8e1",
+      backgroundColor: warningChip.backgroundColor,
       borderWidth: 1,
-      borderColor: "#ffe082",
+      borderColor: warningChip.borderColor,
       padding: 10,
       borderRadius: 8,
       marginBottom: 10,
     },
     awaitingBannerText: {
       fontSize: 11,
-      color: isDark ? "#ffb74d" : "#e65100",
+      color: warningChip.color,
       flex: 1,
     },
     playerSubmittedBadge: {
-      backgroundColor: "#e8f5e9",
+      backgroundColor: successChip.backgroundColor,
+      borderWidth: 1,
+      borderColor: successChip.borderColor,
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 4,
@@ -1252,23 +1279,25 @@ const getStyles = (colors: any, isDark: boolean) =>
     },
     playerSubmittedText: {
       fontSize: 10,
-      color: "#2e7d32",
+      color: successChip.color,
       fontWeight: "600",
     },
     awaitingBadge: {
-      backgroundColor: isDark ? "#3e2723" : "#fff3e0",
+      backgroundColor: warningChip.backgroundColor,
+      borderWidth: 1,
+      borderColor: warningChip.borderColor,
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 4,
     },
     awaitingBadgeText: {
       fontSize: 10,
-      color: "#e65100",
+      color: warningChip.color,
       fontWeight: "600",
     },
 
     actorCard: {
-      backgroundColor: isDark ? "#222" : "#fafafa",
+      backgroundColor: colors.inputBg,
       borderRadius: 8,
       padding: 10,
       marginBottom: 8,
@@ -1323,18 +1352,22 @@ const getStyles = (colors: any, isDark: boolean) =>
       paddingVertical: 3,
       paddingHorizontal: 8,
       borderRadius: 6,
-      backgroundColor: isDark ? "#333" : "#e0e0e0",
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     statusBadgePassed: {
-      backgroundColor: "#e8f5e9",
+      backgroundColor: successChip.backgroundColor,
+      borderColor: successChip.borderColor,
     },
     statusBadgeFailed: {
-      backgroundColor: "#ffebee",
+      backgroundColor: errorChip.backgroundColor,
+      borderColor: errorChip.borderColor,
     },
     statusBadgeText: {
       fontSize: 11,
       fontWeight: "bold",
-      color: colors.textSecondary,
+      color: colors.text,
     },
     damageInputGroup: {
       flexDirection: "row",
@@ -1347,7 +1380,7 @@ const getStyles = (colors: any, isDark: boolean) =>
       color: colors.text,
     },
     damageInput: {
-      backgroundColor: colors.inputBg || (isDark ? "#333" : "#fff"),
+      backgroundColor: colors.surface,
       color: colors.text,
       borderWidth: 1,
       borderColor: colors.border,
@@ -1360,17 +1393,19 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontSize: 13,
     },
     summaryBox: {
-      backgroundColor: isDark ? "#1a2332" : "#e3f2fd",
+      backgroundColor: infoChip.backgroundColor,
       borderRadius: 8,
       padding: 12,
       marginVertical: 12,
+      borderWidth: 1,
+      borderColor: infoChip.borderColor,
       borderLeftWidth: 4,
-      borderLeftColor: colors.primary,
+      borderLeftColor: infoChip.borderColor,
     },
     summaryTitle: {
       fontSize: 12,
       fontWeight: "bold",
-      color: colors.primary,
+      color: infoChip.color,
       textTransform: "uppercase",
     },
     summaryText: {
@@ -1389,12 +1424,14 @@ const getStyles = (colors: any, isDark: boolean) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: "#b71c1c",
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 14,
       borderRadius: 8,
     },
     confirmBtnText: {
-      color: "#fff",
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 14,
     },
@@ -1407,3 +1444,4 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontSize: 12,
     },
   });
+};

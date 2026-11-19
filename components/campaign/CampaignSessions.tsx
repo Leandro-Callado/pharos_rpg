@@ -1,10 +1,11 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
+import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignSession, CampaignSessionInput, SessionStatus } from "@/services/campaignApi";
 import { DateTimePickerField } from "@/components/ui/DateTimePickerField";
 import { formatSessionDate } from "@/utils/sessionDate";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -94,13 +95,16 @@ export function CampaignSessions({
   };
   const statusChip = (st: SessionStatus) => chipFor(colors, STATUS_SEMANTIC[st]);
   const canSubmit = !busy && title.trim();
+  const accentColor = campaignAccentColor(colors, isGm);
+  const actionBtn = campaignButtonStyle(colors, isGm, "solid");
+  const submitBtn = campaignButtonStyle(colors, isGm, canSubmit ? "solid" : "disabled");
 
   return (
     <View style={styles.container}>
       {/* Cabeçalho da Seção */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderLeft}>
-          <MaterialCommunityIcons name="calendar-clock" size={20} color={colors.primary} />
+          <Ionicons name="calendar-outline" size={20} color={accentColor} />
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Linha do Tempo de Sessões</Text>
           <View style={[styles.countBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
             <Text style={[styles.countText, { color: colors.textSecondary }]}>{sessions.length}</Text>
@@ -114,10 +118,10 @@ export function CampaignSessions({
               setSessionNumber(String(sessions.length + 1));
               setShowForm(true);
             }}
-            style={[styles.addButton, { backgroundColor: colors.primary }, webPointer]}
+            style={[styles.addButton, { backgroundColor: actionBtn.backgroundColor, borderColor: actionBtn.borderColor, borderWidth: 1 }, webPointer]}
           >
-            <Ionicons name="add" size={16} color={colors.onPrimary} />
-            <Text style={styles.addButtonText}>Nova Sessão</Text>
+            <Ionicons name="add" size={16} color={actionBtn.color} />
+            <Text style={[styles.addButtonText, { color: actionBtn.color }]}>Nova Sessão</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -218,14 +222,11 @@ export function CampaignSessions({
               onPress={handleSubmit}
               style={[
                 styles.primaryButton,
-                // Estado desabilitado: fill, filete e tinta declarados, não opacity.
-                canSubmit
-                  ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                  : { backgroundColor: colors.inputBg, borderColor: colors.border, borderWidth: 1, borderStyle: "solid" },
+                { backgroundColor: submitBtn.backgroundColor, borderColor: submitBtn.borderColor, borderWidth: 1 },
                 webPointer,
               ]}
             >
-              <Text style={[styles.primaryButtonText, { color: canSubmit ? colors.onPrimary : colors.text }]}>
+              <Text style={[styles.primaryButtonText, { color: submitBtn.color }]}>
                 {editingId ? "Salvar Alterações" : "Criar Sessão"}
               </Text>
             </TouchableOpacity>
@@ -236,7 +237,7 @@ export function CampaignSessions({
       {/* Lista de Sessões */}
       {sessions.length === 0 ? (
         <View style={[styles.emptyContainer, { borderColor: colors.border }]}>
-          <MaterialCommunityIcons name="book-clock-outline" size={36} color={colors.textSecondary} />
+          <Ionicons name="calendar-outline" size={36} color={colors.textSecondary} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Nenhuma sessão registrada nesta campanha ainda.
           </Text>
@@ -255,8 +256,8 @@ export function CampaignSessions({
               >
                 <View style={styles.sessionHeaderRow}>
                   <View style={styles.sessionTitleGroup}>
-                    <View style={[styles.sessionBadge, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.sessionBadgeText}>#{sess.sessionNumber}</Text>
+                    <View style={[styles.sessionBadge, { backgroundColor: actionBtn.backgroundColor, borderColor: actionBtn.borderColor, borderWidth: 1 }]}>
+                      <Text style={[styles.sessionBadgeText, { color: actionBtn.color }]}>#{sess.sessionNumber}</Text>
                     </View>
                     <View>
                       <Text style={[styles.sessionItemTitle, { color: colors.text }]}>{sess.title}</Text>
@@ -282,7 +283,7 @@ export function CampaignSessions({
                           onPress={() => handleStartEdit(sess)}
                           style={[styles.iconBtn, webPointer]}
                         >
-                          <Ionicons name="pencil-outline" size={16} color={colors.primary} />
+                          <Ionicons name="pencil-outline" size={16} color={accentColor} />
                         </TouchableOpacity>
 
                         {onDeleteSession && (

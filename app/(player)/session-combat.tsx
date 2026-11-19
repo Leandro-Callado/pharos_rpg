@@ -21,15 +21,17 @@ import { generateSafeId } from "@/utils/stringUtils";
 import { SavingThrowSubmission } from "@/types/rpg";
 
 import { ActiveTurnInterface } from "@/components/session/ActiveTurnInterface";
+import { CampaignCombatGate } from "@/components/session/CampaignCombatGate";
 import { CombatNotification } from "@/components/session/CombatNotification";
-import { ConnectionForm } from "@/components/session/ConnectionForm";
 import { DamageEdgeOverlay } from "@/components/session/DamageEdgeOverlay";
 import { ReactionOverlay } from "@/components/session/ReactionOverlay";
 import { SpectatorCard } from "@/components/session/SpectatorCard";
 import { SavingThrowPromptModal } from "@/components/modals/SavingThrowPromptModal";
 import { ScalePressable } from "@/components/ui/ScalePressable";
+import type { CampaignSummary } from "@/services/campaignApi";
 import { triggerHaptic, useIsReducedMotion } from "@/utils/motion";
 import { shouldTriggerDamageFlash } from "@/utils/motionMath";
+import { useRouter } from "expo-router";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -43,10 +45,11 @@ export default function SessionCombatScreen() {
   const { character } = useCharacter();
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  const router = useRouter();
   const { showAlert } = useAlert();
 
   const {
-    joinSession,
+    connectToCampaign,
     disconnect,
     isConnected,
     connectionError,
@@ -65,11 +68,8 @@ export default function SessionCombatScreen() {
   const [saveModalVisible, setSaveModalVisible] = useState(false);
 
 
-  // Guardar temporariamente os dados de conexão para usar após rolar iniciativa
-  const [tempConnection, setTempConnection] = useState<{
-    ip: string;
-    code: string;
-  } | null>(null);
+  // Campanha escolhida enquanto o jogador informa a iniciativa
+  const [pendingCampaignId, setPendingCampaignId] = useState<string | null>(null);
 
   const [notification, setNotification] = useState<{
     visible: boolean;
@@ -133,23 +133,28 @@ export default function SessionCombatScreen() {
 
   // --- HANDLERS ---
 
-  const handleConnectRequest = (ip: string, code: string) => {
-    if (!ip || !code) {
-      showAlert("Atenção", "Preencha IP e Código da Sala.");
+  const handleSelectCampaign = (campaign: CampaignSummary) => {
+    if (!character.sheetId) {
+      showAlert(
+        "Ficha não vinculada",
+        "Vincule sua ficha na aba Campanhas antes de entrar no combate.",
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Ir para Campanhas", onPress: () => router.push("/(player)/my-campaigns") },
+        ],
+      );
       return;
     }
 
-    // Verifica se já está no combate (Reconexão rápida)
     const alreadyInCombat = combatants.find((c) => c.id === mySafeId);
-
     if (alreadyInCombat) {
-      joinSession(ip, code, alreadyInCombat.initiative);
-    } else {
-      // Se é novo, precisa rolar iniciativa
-      setTempConnection({ ip, code });
-      setInitValue("");
-      setShowInitModal(true);
+      connectToCampaign(campaign.id, "player", alreadyInCombat.initiative);
+      return;
     }
+
+    setPendingCampaignId(campaign.id);
+    setInitValue("");
+    setShowInitModal(true);
   };
 
   const rollInitiative = () => {
@@ -189,10 +194,10 @@ export default function SessionCombatScreen() {
       petInit = parsedPetInit;
     }
 
-    if (tempConnection) {
-      joinSession(tempConnection.ip, tempConnection.code, finalInit, petInit);
+    if (pendingCampaignId) {
+      connectToCampaign(pendingCampaignId, "player", finalInit, petInit);
       setShowInitModal(false);
-      setTempConnection(null);
+      setPendingCampaignId(null);
     }
   };
 
@@ -252,13 +257,13 @@ export default function SessionCombatScreen() {
   if (!isConnected) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {connectionError && <Text accessibilityRole="alert" style={{ color: colors.error, padding: 12 }}>
-          {connectionError}
-        </Text>}
-        <ConnectionForm
-          onConnect={handleConnectRequest}
-          title="Conectar à Sessão"
-          btnLabel="PRÓXIMO"
+        <CampaignCombatGate
+          role="player"
+          title="Combate ao Vivo"
+          subtitle="Selecione sua campanha para entrar ou reconectar na sala de turnos."
+          connectionError={connectionError}
+          onSelectCampaign={handleSelectCampaign}
+          onOpenCampaigns={() => router.push("/(player)/my-campaigns")}
         />
 
         {/* Modal de Iniciativa (Só aparece na primeira conexão) */}

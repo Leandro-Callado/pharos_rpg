@@ -128,7 +128,7 @@ export function EditCharacterModal({
                       <Ionicons
                         name="checkmark-circle"
                         size={16}
-                        color="#fff"
+                        color={colors.onPrimary}
                         style={{ marginLeft: 4 }}
                       />
                     )}
@@ -329,6 +329,7 @@ const getStyles = (colors: any) =>
       fontSize: 16,
       backgroundColor: colors.inputBg,
       color: colors.text,
+      minWidth: 0,
     },
     // Stepper
     stepper: {

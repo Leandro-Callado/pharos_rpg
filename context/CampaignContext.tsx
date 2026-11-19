@@ -2,6 +2,7 @@ import { useCampaignAuth } from "@/context/CampaignAuthContext";
 import { createCampaignApi } from "@/services/campaignApi";
 import { npcToCombatant, playerToCombatant } from "@/utils/combatantFactory";
 import { advanceCombatantPhase, advanceCombatTurn } from "@/utils/combatRules";
+import { buildMigratedCreaturePatch } from "@/utils/npcCompendiumMigration";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, {
     createContext,
@@ -59,6 +60,7 @@ export interface CampaignMetaContextType {
   saveNpcToLibrary: (npc: Omit<NpcTemplate, "id">) => void;
   deleteNpcFromLibrary: (id: string) => void;
   updateNpcInLibrary: (id: string, npc: Partial<NpcTemplate>) => void;
+  migrateNpcToCreature: (id: string, metadata?: Partial<NpcTemplate>) => void;
   syncNpcsWithServer: () => Promise<void>;
   addDiceRoll: (roll: string) => void;
 }
@@ -360,6 +362,15 @@ export const CampaignProvider = ({ children }: { children: ReactNode }) => {
     [session],
   );
 
+  const migrateNpcToCreature = useCallback(
+    (id: string, metadata?: Partial<NpcTemplate>) => {
+      const target = npcLibrary.find((item) => item.id === id);
+      if (!target) return;
+      updateNpcInLibrary(id, buildMigratedCreaturePatch(target, metadata));
+    },
+    [npcLibrary, updateNpcInLibrary],
+  );
+
   const saveNpcToLibrary = useCallback(
     (npcRaw: Omit<NpcTemplate, "id">) => {
       const id = Date.now().toString();
@@ -447,6 +458,7 @@ export const CampaignProvider = ({ children }: { children: ReactNode }) => {
       saveNpcToLibrary,
       deleteNpcFromLibrary,
       updateNpcInLibrary,
+      migrateNpcToCreature,
       syncNpcsWithServer,
       addDiceRoll,
     }),
@@ -460,6 +472,7 @@ export const CampaignProvider = ({ children }: { children: ReactNode }) => {
       saveNpcToLibrary,
       deleteNpcFromLibrary,
       updateNpcInLibrary,
+      migrateNpcToCreature,
       syncNpcsWithServer,
       addDiceRoll,
     ],

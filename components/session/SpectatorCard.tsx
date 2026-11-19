@@ -1,8 +1,10 @@
 import { Combatant } from "@/types/rpg";
-import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { resolveCombatantImage } from "@/utils/combatantImage";
+import React, { useMemo, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { ConditionBar } from "../rpg/ConditionBadges";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
+import { ImageLightboxModal } from "../ui/ImageLightboxModal";
 
 interface SpectatorCardProps {
   item: Combatant;
@@ -19,6 +21,8 @@ const SpectatorCardComponent = ({
 }: SpectatorCardProps) => {
   // Geramos os estilos locais usando as cores passadas
   const styles = useMemo(() => getStyles(colors), [colors]);
+  const [imageOpen, setImageOpen] = useState(false);
+  const imageSource = resolveCombatantImage(item);
 
   const isActive = item.id === activeTurnId;
   const isDead = item.hp.current <= 0;
@@ -41,15 +45,28 @@ const SpectatorCardComponent = ({
       {/* IMAGEM DO COMBATENTE */}
       <View style={styles.avatarWrapper}>
         {/* IMAGEM / FALLBACK */}
-        <View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={imageSource ? `Ampliar imagem de ${item.name}` : undefined}
+          disabled={!imageSource}
+          onPress={() => setImageOpen(true)}
+        >
           <AvatarPortrait
             imageUrl={item.image}
+            imageSource={imageSource}
             size={48}
             name={item.name}
             fallbackBgColor={isActive ? colors.primary : colors.inputBg}
             fallbackTextColor={isActive ? colors.onPrimary : colors.text}
           />
-        </View>
+        </TouchableOpacity>
+        <ImageLightboxModal
+          visible={imageOpen}
+          source={imageSource}
+          title={item.name}
+          colors={colors}
+          onClose={() => setImageOpen(false)}
+        />
 
         {/* BADGE DE INICIATIVA (Sobreposta) */}
         <View style={[styles.initBadge, { backgroundColor: colors.surface }]}>
@@ -89,7 +106,7 @@ const SpectatorCardComponent = ({
                   hpPercent < 30
                     ? colors.error
                     : hpPercent < 60
-                      ? "#fb8c00"
+                      ? colors.warning
                       : colors.success,
               },
             ]}

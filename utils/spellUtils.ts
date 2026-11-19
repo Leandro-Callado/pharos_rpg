@@ -1,25 +1,42 @@
-import { Spell, Character } from "@/types/rpg";
+import {
+  buttonStyle,
+  chipFor,
+  type ChipSemantic,
+  type Palette,
+} from "@/constants/design-tokens";
+import { Character, Spell } from "@/types/rpg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import type { ComponentType } from "react";
 
-export const getCircleTheme = (circle: number) => {
-  switch (circle) {
-    case 1:
-      return { primary: "#2e7d32", light: "#e8f5e9" }; // Verde
-    case 2:
-      return { primary: "#1565c0", light: "#e3f2fd" }; // Azul
-    case 3:
-      return { primary: "#6a1b9a", light: "#f3e5f5" }; // Roxo
-    case 4:
-      return { primary: "#c62828", light: "#ffebee" }; // Vermelho
-    case 5:
-      return { primary: "#ef6c00", light: "#fff3e0" }; // Laranja
-    default:
-      return { primary: "#455a64", light: "#eceff1" }; // Cinza
-  }
+type SchoolIconComponent = ComponentType<{ name: string; size?: number; color?: string }>;
+const IonIcon = Ionicons as unknown as SchoolIconComponent;
+const MciIcon = MaterialCommunityIcons as unknown as SchoolIconComponent;
+
+const CIRCLE_SEMANTICS: Record<number, ChipSemantic> = {
+  1: "success",
+  2: "info",
+  3: "primary",
+  4: "error",
+  5: "warning",
+};
+
+export const getCircleTheme = (circle: number, palette: Palette) => {
+  const semantic = CIRCLE_SEMANTICS[circle] ?? "textSecondary";
+  const chip = chipFor(palette, semantic);
+  const solid = buttonStyle(palette, semantic, "solid");
+  return {
+    primary: palette[semantic],
+    text: chip.color,
+    light: chip.backgroundColor,
+    border: chip.borderColor,
+    buttonBg: solid.backgroundColor,
+    buttonInk: solid.color,
+    buttonBorder: solid.borderColor,
+  };
 };
 
 /**
- Little filtro pra ver se pode aprender a maiga
+ * Little filtro pra ver se pode aprender a maiga
  */
 export const canLearnSpell = (character: Character, spell: Spell): boolean => {
   if (!spell.requiredRace) return true;
@@ -28,82 +45,82 @@ export const canLearnSpell = (character: Character, spell: Spell): boolean => {
 };
 
 /**
- Filtrozinho pra mostrar as magias disponiveis
+ * Filtrozinho pra mostrar as magias disponiveis
  */
 export const filterAvailableSpells = (character: Character, spells: Spell[]): Spell[] => {
-  return spells.filter(spell => canLearnSpell(character, spell));
+  return spells.filter((spell) => canLearnSpell(character, spell));
 };
 
-// Definição das cores para cada escola
+// Definição de ícone e semântica para cada escola de magia
 const SCHOOL_THEMES: Record<
   string,
-  { color: string; icon: string; iconLib: any }
+  { semantic: ChipSemantic; icon: string; iconLib: SchoolIconComponent }
 > = {
-  // Escolas Elementais
   Fogo: {
-    color: "#ef5350", // Vermelho
+    semantic: "error",
     icon: "fire",
-    iconLib: MaterialCommunityIcons,
+    iconLib: MciIcon,
   },
   Agua: {
-    color: "#29b6f6", // Azul Claro
+    semantic: "info",
     icon: "water-outline",
-    iconLib: Ionicons,
+    iconLib: IonIcon,
   },
   Terra: {
-    color: "#8d6e63", // Marrom
-    icon: "leaf", // Ou 'terrain'
-    iconLib: MaterialCommunityIcons,
+    semantic: "warning",
+    icon: "leaf",
+    iconLib: MciIcon,
   },
   Céu: {
-    color: "#81d4fa", // Azul Celeste / Ar
+    semantic: "secondary",
     icon: "weather-windy",
-    iconLib: MaterialCommunityIcons,
+    iconLib: MciIcon,
   },
-
-  // Escolas Conceituais
   Luz: {
-    color: "#fbc02d", // Dourado/Amarelo
+    semantic: "gold",
     icon: "sunny",
-    iconLib: Ionicons,
+    iconLib: IonIcon,
   },
   Energia: {
-    color: "#ab47bc", // Roxo/Violeta
+    semantic: "primary",
     icon: "flash",
-    iconLib: Ionicons,
+    iconLib: IonIcon,
   },
   Som: {
-    color: "#78909c", // Cinza Azulado
+    semantic: "textSecondary",
     icon: "music-note",
-    iconLib: MaterialCommunityIcons,
+    iconLib: MciIcon,
   },
   Natureza: {
-    color: "#66bb6a", // Verde
+    semantic: "success",
     icon: "flower",
-    iconLib: MaterialCommunityIcons,
+    iconLib: MciIcon,
   },
 };
 
-// Fallback para escolas desconhecidas ou genéricas
 const DEFAULT_THEME = {
-  color: "#bdbdbd",
+  semantic: "textSecondary" as ChipSemantic,
   icon: "auto-fix",
-  iconLib: MaterialCommunityIcons,
+  iconLib: MciIcon,
 };
 
 /**
- * Retorna a cor e o ícone baseados no nome da escola.
- * @param schoolName Nome da escola (ex: "Fogo", "Luz")
+ * Retorna a cor acessível da paleta ativa e o ícone baseados no nome da escola.
+ * @param schoolName Nome da escola (ex: "Fogo", "Agua")
+ * @param palette Paleta ativa do tema
  */
-export const getSchoolTheme = (schoolName?: string) => {
-  if (!schoolName) return DEFAULT_THEME;
-
-  // Normaliza para Capitalize (primeira letra maiúscula) caso venha bagunçado
-  // Mas tenta buscar direto primeiro
-  return SCHOOL_THEMES[schoolName] || DEFAULT_THEME;
+export const getSchoolTheme = (schoolName: string | undefined, palette: Palette) => {
+  const entry = (schoolName ? SCHOOL_THEMES[schoolName] : undefined) ?? DEFAULT_THEME;
+  const chip = chipFor(palette, entry.semantic);
+  return {
+    color: chip.color,
+    borderColor: chip.borderColor,
+    backgroundColor: chip.backgroundColor,
+    icon: entry.icon,
+    iconLib: entry.iconLib,
+  };
 };
 
-// Se quiser APENAS a cor simples:
-export const getSchoolColor = (schoolName?: string): string => {
-  return getSchoolTheme(schoolName).color;
+export const getSchoolColor = (schoolName: string | undefined, palette: Palette): string => {
+  return getSchoolTheme(schoolName, palette).color;
 };

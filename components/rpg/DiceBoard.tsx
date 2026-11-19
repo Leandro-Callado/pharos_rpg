@@ -1,6 +1,6 @@
 import { DiceRoller } from "@/components/rpg/DiceRoller";
 import { PolyhedralDieSvg } from "@/components/rpg/PolyhedralDieSvg";
-import { chipFor, MOTION, type Palette } from "@/constants/design-tokens";
+import { chipFor, type Palette } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import { useDiceAnimationMode } from "@/hooks/useDiceAnimationMode";
 import {
@@ -9,26 +9,26 @@ import {
   type DiceAnimationMode,
 } from "@/utils/diceVisuals";
 import {
-  reducedTransition,
   useRollFeedback,
   type RollOutcome,
 } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
 
-const DICE_RING_SIZE = 132;
-const SCRAMBLE_STEP_TIMES_MS = [70, 140, 210, 285, 365];
-const SCRAMBLE_SETTLE_MS = 445;
+const SCRAMBLE_STEP_TIMES_MS = [45, 95, 145];
+const SCRAMBLE_SETTLE_MS = 195;
 
 const ANIMATION_MODES: { id: DiceAnimationMode; label: string; a11y: string }[] = [
   { id: "all", label: "Ativo", a11y: "Animar todas as rolagens" },
@@ -55,6 +55,7 @@ export interface DiceBoardProps {
   historyTitle?: string;
   emptyText?: string;
   showStatusBar?: boolean;
+  embedded?: boolean;
 }
 
 /**
@@ -69,8 +70,12 @@ export function DiceBoard({
   historyTitle = "Histórico Recente",
   emptyText = "Role os dados para começar",
   showStatusBar = false,
+  embedded = false,
 }: DiceBoardProps) {
   const { colors, isDark } = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 900;
+  const dieSize = embedded ? 80 : isWide ? 116 : 108;
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { mode, setMode } = useDiceAnimationMode();
   const {
@@ -82,7 +87,6 @@ export function DiceBoard({
 
   const rollSeqRef = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const skipPendingRef = useRef<(() => void) | null>(null);
 
   const [history, setHistory] = useState<RollEntry[]>([]);
   const [lastSides, setLastSides] = useState<number>(20);
@@ -97,7 +101,6 @@ export function DiceBoard({
       clearTimeout(timer);
     }
     timersRef.current = [];
-    skipPendingRef.current = null;
   }, []);
 
   useEffect(() => clearPendingTimers, [clearPendingTimers]);
@@ -165,12 +168,6 @@ export function DiceBoard({
     setSpinKey((prev) => prev + 1);
     setLastRoll(sequence[0] ?? result);
 
-    skipPendingRef.current = () => {
-      if (rollSeqRef.current !== seq) return;
-      clearPendingTimers();
-      settleRoll(sides, result, decision.impactBurst, false);
-    };
-
     SCRAMBLE_STEP_TIMES_MS.forEach((delay, index) => {
       const value = sequence[index + 1];
       if (value === undefined) return;
@@ -189,10 +186,9 @@ export function DiceBoard({
     timersRef.current.push(settleTimer);
   };
 
-  const handleSkipRoll = () => {
-    if (isRolling && skipPendingRef.current) {
-      skipPendingRef.current();
-    }
+  const handleCenterDiePress = () => {
+    const result = Math.floor(Math.random() * lastSides) + 1;
+    handleRollResult(lastSides, result);
   };
 
   const outcomeChip =
@@ -211,15 +207,15 @@ export function DiceBoard({
         ? "1 NATURAL — FALHA CRÍTICA!"
         : "FALHA CRÍTICA!";
 
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+  const boardContent = (
+    <>
       {showStatusBar && (
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       )}
 
       {/* --- RESULTADO DESTAQUE --- */}
-      <View style={styles.resultContainer}>
-        <View style={styles.resultHeaderRow}>
+      <View style={[styles.resultContainer, embedded && styles.resultContainerCompact]}>
+        <View style={[styles.resultHeaderRow, embedded && styles.resultHeaderCompact]}>
           <Text style={styles.resultLabel}>
             {resultLabel} · D{lastSides}
           </Text>
@@ -259,15 +255,13 @@ export function DiceBoard({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            isRolling ? "Toque para pular a animação do dado" : `Resultado D${lastSides}`
-          }
-          onPress={handleSkipRoll}
+          accessibilityLabel={`Rolar novamente D${lastSides}`}
+          onPress={handleCenterDiePress}
         >
-          <Animated.View style={[styles.valueStage, resultAnimStyle]}>
+          <Animated.View style={[styles.valueStage, { width: dieSize, height: dieSize }, resultAnimStyle]}>
             <PolyhedralDieSvg
               sides={lastSides}
-              size={DICE_RING_SIZE}
+              size={dieSize}
               displayText={lastRoll !== null ? lastRoll : "?"}
               isRolling={isRolling}
               spinKey={spinKey}
@@ -280,74 +274,100 @@ export function DiceBoard({
         </Pressable>
 
         <View style={styles.outcomeSlot}>
-          {isRolling ? (
-            <Text style={styles.rollingHint}>Rolando d{lastSides}... (toque para pular)</Text>
+          {!isRolling && outcomeChip ? (
+            <View
+              style={[
+                styles.outcomeBadge,
+                {
+                  backgroundColor: outcomeChip.backgroundColor,
+                  borderColor: outcomeChip.borderColor,
+                },
+              ]}
+            >
+              <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
+                {criticalBadgeLabel}
+              </Text>
+            </View>
           ) : (
-            outcomeChip && (
-              <View
-                style={[
-                  styles.outcomeBadge,
-                  {
-                    backgroundColor: outcomeChip.backgroundColor,
-                    borderColor: outcomeChip.borderColor,
-                  },
-                ]}
-              >
-                <Text style={[styles.outcomeText, { color: outcomeChip.color }]}>
-                  {criticalBadgeLabel}
-                </Text>
-              </View>
+            lastRoll === null && !isRolling && (
+              <Text style={styles.rollingHint}>Toque no dado para rolar D{lastSides}</Text>
             )
           )}
         </View>
       </View>
 
-      <View style={styles.diceSection}>
-        <Text style={styles.sectionTitle}>Mesa de Dados</Text>
-        <DiceRoller
-          onRoll={handleRollResult}
-          color={buttonFillColor}
-          inkColor={buttonInkColor}
-        />
-      </View>
-
-      {/* --- HISTÓRICO --- */}
-      <View style={styles.historySection}>
-        <View style={styles.historyHeader}>
-          <MaterialCommunityIcons name="history" size={20} color={accentColor} />
-          <Text style={styles.historyTitle}>{historyTitle}</Text>
+      <View style={isWide && !embedded ? styles.desktopBottomRow : undefined}>
+        <View style={[styles.diceSection, embedded && styles.diceSectionCompact, isWide && !embedded && styles.desktopDiceCol]}>
+          <Text style={[styles.sectionTitle, embedded && styles.sectionTitleCompact]}>Mesa de Dados</Text>
+          <DiceRoller
+            onRoll={handleRollResult}
+            color={buttonFillColor}
+            inkColor={buttonInkColor}
+            compact={embedded}
+          />
         </View>
 
-        <View style={styles.historyList}>
-          {history.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons
-                name="dice-multiple-outline"
-                size={40}
-                color={colors.border}
-              />
-              <Text style={styles.emptyText}>{emptyText}</Text>
-            </View>
-          ) : (
-            history.map((h) => (
-              <Animated.View
-                key={h.id}
-                entering={historyRowEntering}
-                layout={reducedTransition(isReducedMotion, MOTION.press)}
-                style={styles.historyRow}
-              >
-                <View style={styles.diceIconBox}>
-                  <Text style={[styles.historyDice, { color: accentColor }]}>
-                    {h.dice}
-                  </Text>
-                </View>
-                <View style={styles.dots} />
-                <Text style={styles.historyValue}>{h.val}</Text>
-              </Animated.View>
-            ))
-          )}
+        {/* --- HISTÓRICO --- */}
+        <View style={[styles.historySection, embedded && styles.historySectionCompact, isWide && !embedded && styles.desktopHistoryCol]}>
+          <View style={[styles.historyHeader, embedded && styles.historyHeaderCompact]}>
+            <MaterialCommunityIcons name="history" size={20} color={accentColor} />
+            <Text style={styles.historyTitle}>{historyTitle}</Text>
+          </View>
+
+          <View style={styles.historyList}>
+            {history.length === 0 ? (
+              <View style={[styles.emptyContainer, embedded && styles.emptyContainerCompact]}>
+                <MaterialCommunityIcons
+                  name="dice-multiple-outline"
+                  size={40}
+                  color={colors.border}
+                />
+                <Text style={styles.emptyText}>{emptyText}</Text>
+              </View>
+            ) : (
+              history.map((h) => {
+                const rowContent = (
+                  <>
+                    <View style={styles.diceIconBox}>
+                      <Text style={[styles.historyDice, { color: accentColor }]}>
+                        {h.dice}
+                      </Text>
+                    </View>
+                    <View style={styles.dots} />
+                    <Text style={styles.historyValue}>{h.val}</Text>
+                  </>
+                );
+                if (Platform.OS === "web") {
+                  return (
+                    <View key={h.id} style={styles.historyRow}>
+                      {rowContent}
+                    </View>
+                  );
+                }
+                return (
+                  <Animated.View
+                    key={h.id}
+                    entering={historyRowEntering}
+                    style={styles.historyRow}
+                  >
+                    {rowContent}
+                  </Animated.View>
+                );
+              })
+            )}
+          </View>
         </View>
       </View>
+    </>
+  );
+
+  if (embedded) {
+    return <View style={styles.embeddedContainer}>{boardContent}</View>;
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {boardContent}
     </ScrollView>
   );
 }
@@ -355,14 +375,22 @@ export function DiceBoard({
 const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 20, paddingBottom: 40 },
+    embeddedContainer: { width: "100%" },
+    content: { padding: 16, paddingBottom: 40 },
+    desktopBottomRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 16,
+    },
+    desktopDiceCol: { flex: 1.25, marginBottom: 0 },
+    desktopHistoryCol: { flex: 1 },
 
     resultContainer: {
       backgroundColor: colors.surface,
-      borderRadius: 24,
-      padding: 24,
+      borderRadius: 20,
+      padding: 16,
       alignItems: "center",
-      marginBottom: 32,
+      marginBottom: 16,
       borderWidth: 1,
       borderColor: colors.border,
       elevation: 4,
@@ -370,6 +398,10 @@ const getStyles = (colors: Palette) =>
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.1,
       shadowRadius: 12,
+    },
+    resultContainerCompact: {
+      marginBottom: 14,
+      padding: 14,
     },
     resultHeaderRow: {
       width: "100%",
@@ -379,6 +411,9 @@ const getStyles = (colors: Palette) =>
       flexWrap: "wrap",
       gap: 8,
       marginBottom: 16,
+    },
+    resultHeaderCompact: {
+      marginBottom: 8,
     },
     resultLabel: {
       fontSize: 12,
@@ -410,8 +445,6 @@ const getStyles = (colors: Palette) =>
       letterSpacing: 0.4,
     },
     valueStage: {
-      width: DICE_RING_SIZE,
-      height: DICE_RING_SIZE,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -421,8 +454,8 @@ const getStyles = (colors: Palette) =>
       fontWeight: "600",
     },
     outcomeSlot: {
-      minHeight: 36,
-      marginTop: 10,
+      minHeight: 28,
+      marginTop: 6,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -439,7 +472,10 @@ const getStyles = (colors: Palette) =>
     },
 
     diceSection: {
-      marginBottom: 32,
+      marginBottom: 20,
+    },
+    diceSectionCompact: {
+      marginBottom: 12,
     },
     sectionTitle: {
       fontSize: 14,
@@ -448,6 +484,9 @@ const getStyles = (colors: Palette) =>
       textTransform: "uppercase",
       letterSpacing: 1.5,
       marginBottom: 16,
+    },
+    sectionTitleCompact: {
+      marginBottom: 8,
     },
 
     historySection: {
@@ -458,11 +497,18 @@ const getStyles = (colors: Palette) =>
       borderColor: colors.border,
       overflow: "hidden",
     },
+    historySectionCompact: {
+      padding: 14,
+      borderRadius: 16,
+    },
     historyHeader: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
       marginBottom: 20,
+    },
+    historyHeaderCompact: {
+      marginBottom: 10,
     },
     historyTitle: {
       fontSize: 16,
@@ -505,6 +551,10 @@ const getStyles = (colors: Palette) =>
       justifyContent: "center",
       paddingVertical: 40,
       gap: 12,
+    },
+    emptyContainerCompact: {
+      paddingVertical: 16,
+      gap: 8,
     },
     emptyText: {
       textAlign: "center",

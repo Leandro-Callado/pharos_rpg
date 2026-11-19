@@ -1,5 +1,6 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle, chipFor } from "@/constants/design-tokens";
+import { chipFor } from "@/constants/design-tokens";
+import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { JournalEntry, JournalEntryInput } from "@/services/campaignApi";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +10,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "r
 interface JournalListProps {
   colors: ThemeColors;
   entries: JournalEntry[];
+  isGm?: boolean;
   onEdit?: (entry: JournalEntry) => void;
   onDelete?: (entry: JournalEntry) => void;
 }
@@ -16,11 +18,12 @@ interface JournalListProps {
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
 
 /** Lista notas já filtradas pelo servidor de acordo com o papel do membro. */
-export function CampaignJournalList({ colors, entries, onEdit, onDelete }: JournalListProps) {
+export function CampaignJournalList({ colors, entries, isGm = false, onEdit, onDelete }: JournalListProps) {
+  const accentColor = campaignAccentColor(colors, isGm);
   return (
     <View style={styles.list}>
       <View style={styles.sectionHeader}>
-        <Ionicons name="book-outline" size={20} color={colors.primary} />
+        <Ionicons name="book-outline" size={20} color={accentColor} />
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Diário da Campanha</Text>
         <View style={[styles.countBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
           <Text style={[styles.countText, { color: colors.textSecondary }]}>{entries.length}</Text>
@@ -78,8 +81,8 @@ export function CampaignJournalList({ colors, entries, onEdit, onDelete }: Journ
                     onPress={() => onEdit(entry)}
                     style={[styles.editButton, webPointer]}
                   >
-                    <Ionicons name="pencil-outline" size={14} color={colors.primary} />
-                    <Text style={[styles.editText, { color: colors.primary }]}>Editar nota</Text>
+                    <Ionicons name="pencil-outline" size={14} color={accentColor} />
+                    <Text style={[styles.editText, { color: accentColor }]}>Editar nota</Text>
                   </TouchableOpacity>
                 )}
 
@@ -107,6 +110,7 @@ interface JournalEditorProps {
   draft: JournalEntryInput;
   editing: boolean;
   busy: boolean;
+  isGm?: boolean;
   onChange: (draft: JournalEntryInput) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -115,7 +119,10 @@ interface JournalEditorProps {
 
 /** Novas notas são privadas por padrão para evitar divulgação acidental. */
 export function CampaignJournalEditor(props: JournalEditorProps) {
-  const { colors, draft, busy } = props;
+  const { colors, draft, busy, isGm = false } = props;
+  const accentColor = campaignAccentColor(colors, isGm);
+  const gmActiveBtn = campaignButtonStyle(colors, isGm, "solid");
+  const saveBtn = campaignButtonStyle(colors, isGm, !busy && draft.title.trim().length > 0 && draft.body.trim().length > 0 ? "solid" : "disabled");
   const inputStyle = [
     styles.input,
     {
@@ -130,7 +137,7 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
   return (
     <View style={[styles.editorCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.sectionHeader}>
-        <Ionicons name={props.editing ? "pencil" : "add-circle-outline"} size={20} color={colors.primary} />
+        <Ionicons name={props.editing ? "pencil-outline" : "add-circle-outline"} size={20} color={accentColor} />
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           {props.editing ? "Editar Anotação" : "Nova Anotação no Diário"}
         </Text>
@@ -165,21 +172,21 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
             style={[
               styles.choice,
               {
-                borderColor: draft.visibility === "gm" ? colors.primary : colors.border,
-                backgroundColor: draft.visibility === "gm" ? colors.primary : colors.inputBg,
+                borderColor: draft.visibility === "gm" ? gmActiveBtn.borderColor : colors.border,
+                backgroundColor: draft.visibility === "gm" ? gmActiveBtn.backgroundColor : colors.inputBg,
               },
               webPointer,
             ]}
           >
             <Ionicons
-              name="lock-closed"
+              name="lock-closed-outline"
               size={14}
-              color={draft.visibility === "gm" ? "#fff" : colors.textSecondary}
+              color={draft.visibility === "gm" ? gmActiveBtn.color : colors.textSecondary}
             />
             <Text
               style={[
                 styles.choiceText,
-                { color: draft.visibility === "gm" ? "#fff" : colors.text },
+                { color: draft.visibility === "gm" ? gmActiveBtn.color : colors.text },
               ]}
             >
               Só Mestre
@@ -192,21 +199,21 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
             style={[
               styles.choice,
               {
-                borderColor: draft.visibility === "party" ? colors.primary : colors.border,
-                backgroundColor: draft.visibility === "party" ? colors.primary : colors.inputBg,
+                borderColor: draft.visibility === "party" ? gmActiveBtn.borderColor : colors.border,
+                backgroundColor: draft.visibility === "party" ? gmActiveBtn.backgroundColor : colors.inputBg,
               },
               webPointer,
             ]}
           >
             <Ionicons
-              name="people"
+              name="people-outline"
               size={14}
-              color={draft.visibility === "party" ? "#fff" : colors.textSecondary}
+              color={draft.visibility === "party" ? gmActiveBtn.color : colors.textSecondary}
             />
             <Text
               style={[
                 styles.choiceText,
-                { color: draft.visibility === "party" ? "#fff" : colors.text },
+                { color: draft.visibility === "party" ? gmActiveBtn.color : colors.text },
               ]}
             >
               Compartilhar com Grupo
@@ -223,16 +230,16 @@ export function CampaignJournalEditor(props: JournalEditorProps) {
           onPress={props.onSave}
           style={[
             styles.saveButton,
-            buttonStyle(colors, "primary", canSave ? "solid" : "disabled"),
+            saveBtn,
             webPointer,
           ]}
         >
           <Ionicons
             name="checkmark-outline"
             size={18}
-            color={canSave ? colors.onPrimary : colors.text}
+            color={saveBtn.color}
           />
-          <Text style={[styles.saveText, !canSave && { color: colors.text }]}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
+          <Text style={[styles.saveText, { color: saveBtn.color }]}>{props.editing ? "Salvar Alterações" : "Criar Anotação"}</Text>
         </TouchableOpacity>
 
         {props.editing && props.onDelete && (
@@ -436,7 +443,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   saveText: {
-    color: "#fff",
     fontWeight: "bold",
     fontSize: 14,
   },

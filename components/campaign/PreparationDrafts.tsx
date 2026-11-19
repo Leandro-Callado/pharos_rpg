@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle } from "@/constants/design-tokens";
+import { gmButton } from "@/constants/design-tokens";
 import {
   CampaignApiError, createCampaignApi, PreparationDraft, PreparationDraftSummary,
   PreparationSourceRef, PreparationSourceRevision,
@@ -129,7 +129,7 @@ export function PreparationDrafts({ campaignId, baseUrl, sessionToken, colors, o
       <Button label="Atualizar lista" colors={colors} disabled={busy} onPress={() => void run(() => loadPage())} />
       {!!error && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
       {!!notice && <Text accessibilityRole="alert" style={{ color: colors.text }}>{notice}</Text>}
-      {busy && <ActivityIndicator accessibilityLabel="Carregando rascunhos" color={colors.primary} />}
+      {busy && <ActivityIndicator accessibilityLabel="Carregando rascunhos" color={colors.gmAccent} />}
       {!draft && !busy && !items.length && !error && <Text style={{ color: colors.textSecondary }}>Nenhum rascunho nesta campanha.</Text>}
       {!draft && items.map((item) => (
         <TouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Revisar ${item.title}`}
@@ -140,7 +140,7 @@ export function PreparationDrafts({ campaignId, baseUrl, sessionToken, colors, o
       ))}
       {!draft && cursor && <Button label="Carregar mais" colors={colors} disabled={busy} onPress={() => void run(() => loadPage(cursor))} />}
       {draft && (
-        <View style={[styles.detail, { borderColor: colors.primary }]}>
+        <View style={[styles.detail, { borderColor: colors.gmAccent }]}>
           <Button label="Voltar à lista" colors={colors} disabled={busy} onPress={() => { setDraft(null); setSource(null); setNotice(""); setConfirming(false); setAcknowledged(false); }} />
           <Text style={[styles.title, { color: colors.text }]}>{draft.title}</Text>
           <Text style={{ color: colors.textSecondary }}>
@@ -230,8 +230,9 @@ function StringList({ title, items, colors }: { title: string; items: string[]; 
 }
 
 function Button({ label, onPress, colors, disabled = false, expanded }: { label: string; onPress: () => void; colors: ThemeColors; disabled?: boolean; expanded?: boolean }) {
+  const btn = gmButton(colors, disabled ? "disabled" : "solid");
   return <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress}
-    style={[styles.button, buttonStyle(colors, "primary", disabled ? "disabled" : "solid")]}><Text style={[styles.buttonText, { color: disabled ? colors.text : colors.onPrimary }]}>{label}</Text></TouchableOpacity>;
+    style={[styles.button, btn]}><Text style={[styles.buttonText, { color: btn.color }]}>{label}</Text></TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({

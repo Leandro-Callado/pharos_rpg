@@ -13,9 +13,13 @@ import {
     View,
 } from "react-native";
 
+import { ThemedModal } from "@/components/ui/ThemedModal";
+import { buttonStyle, type Palette } from "@/constants/design-tokens";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
-import { Attribute, AttributeName, Pet, Skill } from "@/types/rpg";
+import { Attribute, AttributeName, CombatWeaponData, Pet, Skill } from "@/types/rpg";
+
+const WEAPON_ATTRS: AttributeName[] = ["Força", "Destreza", "Sabedoria", "Carisma"];
 
 export default function PetScreen() {
   const { character, setPet, updatePet } = useCharacter();
@@ -47,6 +51,15 @@ export default function PetScreen() {
   const [skillDamage, setSkillDamage] = useState("");
   const [skillCost, setSkillCost] = useState("0");
   const [skillDesc, setSkillDesc] = useState("");
+
+  // Weapon form
+  const [showWeaponModal, setShowWeaponModal] = useState(false);
+  const [weaponSlot, setWeaponSlot] = useState<"melee" | "ranged">("melee");
+  const [weaponName, setWeaponName] = useState("");
+  const [weaponDamage, setWeaponDamage] = useState("1d6");
+  const [weaponRange, setWeaponRange] = useState("1.5m");
+  const [weaponBonus, setWeaponBonus] = useState("0");
+  const [weaponAttr, setWeaponAttr] = useState<AttributeName>("Força");
 
   const pet = character.pet;
 
@@ -177,6 +190,46 @@ export default function PetScreen() {
     updatePet({ skills: pet.skills.filter((s) => s.id !== skillId) });
   };
 
+  const openWeaponModal = (slot: "melee" | "ranged") => {
+    const existing = pet?.weapons?.[slot];
+    setWeaponSlot(slot);
+    setWeaponName(existing?.name || "");
+    setWeaponDamage(existing?.damage || "1d6");
+    setWeaponRange(existing?.range || (slot === "melee" ? "1.5m" : "9m"));
+    setWeaponBonus(String(existing?.attackBonus ?? 0));
+    setWeaponAttr(existing?.attribute || (slot === "melee" ? "Força" : "Destreza"));
+    setShowWeaponModal(true);
+  };
+
+  const handleSaveWeapon = () => {
+    if (!pet) return;
+    if (!weaponName.trim() || !weaponDamage.trim()) {
+      Alert.alert("Erro", "Informe o nome e o dano da arma.");
+      return;
+    }
+    const weapon: CombatWeaponData = {
+      name: weaponName.trim(),
+      damage: weaponDamage.trim(),
+      range: weaponRange.trim() || (weaponSlot === "melee" ? "1.5m" : "9m"),
+      attackBonus: parseInt(weaponBonus, 10) || 0,
+      attribute: weaponAttr,
+    };
+    updatePet({
+      weapons: {
+        ...pet.weapons,
+        [weaponSlot]: weapon,
+      },
+    });
+    setShowWeaponModal(false);
+  };
+
+  const handleRemoveWeapon = (slot: "melee" | "ranged") => {
+    if (!pet) return;
+    const nextWeapons = { ...pet.weapons };
+    delete nextWeapons[slot];
+    updatePet({ weapons: nextWeapons });
+  };
+
   const updateAttr = (attr: AttributeName, value: string) => {
     const num = parseInt(value) || 0;
     setPetAttributes((prev) => ({ ...prev, [attr]: Math.max(1, Math.min(30, num)) }));
@@ -286,33 +339,63 @@ export default function PetScreen() {
 
       {/* Armas */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Armas</Text>
-        {pet.weapons?.melee && (
-          <View style={styles.weaponItem}>
-            <Ionicons name="flash" size={16} color={colors.warning} />
-            <Text style={styles.weaponText}>
-              {pet.weapons.melee.name} — {pet.weapons.melee.damage} ({pet.weapons.melee.range})
-            </Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Armas</Text>
+          <TouchableOpacity onPress={() => openWeaponModal(pet.weapons?.melee ? "ranged" : "melee")}>
+            <Ionicons name="add-circle" size={24} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+        {!pet.weapons?.melee && !pet.weapons?.ranged ? (
+          <View style={styles.emptyWeaponsBox}>
+            <Text style={styles.emptyList}>Nenhuma arma cadastrada.</Text>
+            <TouchableOpacity style={styles.addWeaponGhostBtn} onPress={() => openWeaponModal("melee")}>
+              <Ionicons name="add" size={16} color={colors.primary} />
+              <Text style={styles.addWeaponGhostText}>Adicionar arma</Text>
+            </TouchableOpacity>
           </View>
-        )}
-        {pet.weapons?.ranged && (
-          <View style={styles.weaponItem}>
-            <Ionicons name="locate" size={16} color={colors.info} />
-            <Text style={styles.weaponText}>
-              {pet.weapons.ranged.name} — {pet.weapons.ranged.damage} ({pet.weapons.ranged.range})
-            </Text>
-          </View>
+        ) : (
+          <>
+            {pet.weapons?.melee && (
+              <View style={styles.weaponItem}>
+                <Ionicons name="flash" size={16} color={colors.warning} />
+                <Text style={styles.weaponText} numberOfLines={2}>
+                  {pet.weapons.melee.name} — {pet.weapons.melee.damage} ({pet.weapons.melee.range})
+                </Text>
+                <TouchableOpacity onPress={() => openWeaponModal("melee")} accessibilityLabel="Editar arma corpo a corpo">
+                  <Ionicons name="create-outline" size={18} color={colors.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => handleRemoveWeapon("melee")} accessibilityLabel="Remover arma corpo a corpo">
+                  <Ionicons name="trash-outline" size={18} color={colors.error} />
+                </TouchableOpacity>
+              </View>
+            )}
+            {pet.weapons?.ranged && (
+              <View style={styles.weaponItem}>
+                <Ionicons name="locate" size={16} color={colors.info} />
+                <Text style={styles.weaponText} numberOfLines={2}>
+                  {pet.weapons.ranged.name} — {pet.weapons.ranged.damage} ({pet.weapons.ranged.range})
+                </Text>
+                <TouchableOpacity onPress={() => openWeaponModal("ranged")} accessibilityLabel="Editar arma à distância">
+                  <Ionicons name="create-outline" size={18} color={colors.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => handleRemoveWeapon("ranged")} accessibilityLabel="Remover arma à distância">
+                  <Ionicons name="trash-outline" size={18} color={colors.error} />
+                </TouchableOpacity>
+              </View>
+            )}
+          </>
         )}
       </View>
 
       {/* Botão Remover */}
       <TouchableOpacity style={styles.removeBtn} onPress={handleRemovePet}>
-        <Ionicons name="trash" size={18} color={colors.onError} />
-        <Text style={styles.removeBtnText}>REMOVER COMPANHEIRO</Text>
+        <Ionicons name="trash-outline" size={18} color={buttonStyle(colors, "error", "ghost").color} />
+        <Text style={styles.removeBtnText}>Remover companheiro</Text>
       </TouchableOpacity>
 
       {renderCreateModal()}
       {renderSkillModal()}
+      {renderWeaponModal()}
     </ScrollView>
   );
 
@@ -424,10 +507,115 @@ export default function PetScreen() {
       </Modal>
     );
   }
+
+  function renderWeaponModal() {
+    const cancelChip = buttonStyle(colors, "primary", "ghost");
+    const saveChip = buttonStyle(colors, "success", "solid");
+    return (
+      <ThemedModal
+        visible={showWeaponModal}
+        onClose={() => setShowWeaponModal(false)}
+        title={weaponSlot === "melee" ? "Arma Corpo a Corpo" : "Arma à Distância"}
+      >
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+          {(["melee", "ranged"] as const).map((slot) => {
+            const active = weaponSlot === slot;
+            const chip = buttonStyle(colors, "primary", active ? "solid" : "ghost");
+            return (
+              <TouchableOpacity
+                key={slot}
+                style={[styles.slotToggleBtn, { backgroundColor: chip.backgroundColor, borderColor: chip.borderColor }]}
+                onPress={() => setWeaponSlot(slot)}
+              >
+                <Text style={{ color: chip.color, fontWeight: "700", fontSize: 12 }}>
+                  {slot === "melee" ? "Corpo a corpo" : "À distância"}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <Text style={styles.label}>Nome</Text>
+        <TextInput
+          style={styles.input}
+          value={weaponName}
+          onChangeText={setWeaponName}
+          placeholder="Ex: Mordida ou Espinho"
+          placeholderTextColor={colors.textSecondary}
+        />
+
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.label}>Dano</Text>
+            <TextInput
+              style={styles.input}
+              value={weaponDamage}
+              onChangeText={setWeaponDamage}
+              placeholder="1d6"
+              placeholderTextColor={colors.textSecondary}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.label}>Alcance</Text>
+            <TextInput
+              style={styles.input}
+              value={weaponRange}
+              onChangeText={setWeaponRange}
+              placeholder="1.5m"
+              placeholderTextColor={colors.textSecondary}
+            />
+          </View>
+          <View style={{ width: 78 }}>
+            <Text style={styles.label}>Bônus</Text>
+            <TextInput
+              style={styles.input}
+              value={weaponBonus}
+              onChangeText={setWeaponBonus}
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
+
+        <Text style={styles.label}>Atributo</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+          {WEAPON_ATTRS.map((attr) => {
+            const active = weaponAttr === attr;
+            const chip = buttonStyle(colors, "primary", active ? "solid" : "ghost");
+            return (
+              <TouchableOpacity
+                key={attr}
+                style={[styles.attrPillBtn, { backgroundColor: chip.backgroundColor, borderColor: chip.borderColor }]}
+                onPress={() => setWeaponAttr(attr)}
+              >
+                <Text style={{ color: chip.color, fontSize: 12, fontWeight: "700" }}>{attr}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+          <TouchableOpacity
+            style={[styles.modalBtn, { backgroundColor: cancelChip.backgroundColor, borderWidth: 1, borderColor: cancelChip.borderColor }]}
+            onPress={() => setShowWeaponModal(false)}
+          >
+            <Text style={{ color: cancelChip.color, fontWeight: "600" }}>Cancelar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.modalBtn, { backgroundColor: saveChip.backgroundColor, flex: 1 }]}
+            onPress={handleSaveWeapon}
+          >
+            <Text style={{ color: saveChip.color, fontWeight: "bold" }}>Salvar arma</Text>
+          </TouchableOpacity>
+        </View>
+      </ThemedModal>
+    );
+  }
 }
 
-const getStyles = (colors: any) =>
-  StyleSheet.create({
+const getStyles = (colors: Palette) => {
+  const removeGhost = buttonStyle(colors, "error", "ghost");
+  const primaryGhost = buttonStyle(colors, "primary", "ghost");
+  return StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     
     // Empty State
@@ -468,19 +656,45 @@ const getStyles = (colors: any) =>
     skillDetail: { fontSize: 12, color: colors.textSecondary },
 
     // Weapons
-    weaponItem: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
-    weaponText: { fontSize: 14, color: colors.text },
+    emptyWeaponsBox: { alignItems: "center", gap: 8, paddingVertical: 6 },
+    addWeaponGhostBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 8,
+      backgroundColor: primaryGhost.backgroundColor,
+      borderColor: primaryGhost.borderColor,
+      borderWidth: 1,
+    },
+    addWeaponGhostText: { color: primaryGhost.color, fontWeight: "700", fontSize: 13 },
+    weaponItem: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.border },
+    weaponText: { flex: 1, fontSize: 14, color: colors.text },
+    slotToggleBtn: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
+    attrPillBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
 
     // Remove
-    removeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.error, padding: 14, borderRadius: 10, marginTop: 10 },
-    removeBtnText: { color: colors.onError, fontWeight: "bold" },
+    removeBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: removeGhost.backgroundColor,
+      borderColor: removeGhost.borderColor,
+      borderWidth: 1,
+      padding: 14,
+      borderRadius: 10,
+      marginTop: 10,
+    },
+    removeBtnText: { color: removeGhost.color, fontWeight: "700" },
 
     // Modal
     modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 },
     modalCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: colors.border },
     modalTitle: { fontSize: 18, fontWeight: "bold", color: colors.text, textAlign: "center", marginBottom: 16 },
     label: { fontSize: 12, fontWeight: "bold", color: colors.textSecondary, marginBottom: 4, textTransform: "uppercase" },
-    input: { backgroundColor: colors.inputBg, padding: 12, borderRadius: 8, marginBottom: 12, color: colors.text, borderWidth: 1, borderColor: colors.border, fontSize: 15 },
+    input: { backgroundColor: colors.inputBg, padding: 12, borderRadius: 8, marginBottom: 12, color: colors.text, borderWidth: 1, borderColor: colors.border, fontSize: 15, minWidth: 0 },
     modalBtn: { padding: 14, borderRadius: 8, alignItems: "center", justifyContent: "center" },
 
     // Attr Edit
@@ -489,3 +703,4 @@ const getStyles = (colors: any) =>
     attrEditLabel: { fontSize: 11, fontWeight: "bold", color: colors.textSecondary, marginBottom: 2 },
     attrEditInput: { backgroundColor: colors.inputBg, padding: 8, borderRadius: 6, width: "100%", textAlign: "center", color: colors.text, borderWidth: 1, borderColor: colors.border },
   });
+};

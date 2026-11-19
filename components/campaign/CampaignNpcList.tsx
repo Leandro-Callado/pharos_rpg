@@ -1,5 +1,6 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle, chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
+import { chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
+import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import {
   CampaignMember,
@@ -15,7 +16,7 @@ import {
   playerMembersFromCampaign,
   toggleMemberSelection,
 } from "@/utils/npcVisibility";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -156,14 +157,14 @@ export function CampaignNpcList({
             onPress={() => setAttitudeFilter("all")}
             style={[
               styles.filterChip,
-              attitudeFilter === "all" && chipFor(colors),
+              attitudeFilter === "all" && chipWith(colors, campaignAccentColor(colors, isGm)),
               webPointer,
             ]}
           >
             <Text
               style={[
                 styles.filterText,
-                { color: attitudeFilter === "all" ? chipFor(colors).color : colors.text },
+                { color: attitudeFilter === "all" ? chipWith(colors, campaignAccentColor(colors, isGm)).color : colors.text },
               ]}
             >
               Todos ({npcs.length})
@@ -202,10 +203,10 @@ export function CampaignNpcList({
               resetForm();
               setShowForm(true);
             }}
-            style={[styles.createButton, { backgroundColor: colors.primary }, webPointer]}
+            style={[styles.createButton, campaignButtonStyle(colors, isGm, "solid"), { borderWidth: 1 }, webPointer]}
           >
-            <Ionicons name="person-add" size={16} color={colors.onPrimary} />
-            <Text style={styles.createButtonText}>Novo NPC</Text>
+            <Ionicons name="person-add-outline" size={16} color={campaignButtonStyle(colors, isGm, "solid").color} />
+            <Text style={[styles.createButtonText, { color: campaignButtonStyle(colors, isGm, "solid").color }]}>Novo NPC</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -374,9 +375,9 @@ export function CampaignNpcList({
               onPress={handleSubmit}
               style={[
                 styles.saveBtn,
-                buttonStyle(
+                campaignButtonStyle(
                   colors,
-                  "primary",
+                  isGm,
                   !name.trim() || busy || !canSaveNpcVisibility(visibility, visibleToMemberIds)
                     ? "disabled"
                     : "solid",
@@ -386,10 +387,13 @@ export function CampaignNpcList({
             >
               <Text
                 style={{
-                  color:
+                  color: campaignButtonStyle(
+                    colors,
+                    isGm,
                     !name.trim() || busy || !canSaveNpcVisibility(visibility, visibleToMemberIds)
-                      ? colors.text
-                      : colors.onPrimary,
+                      ? "disabled"
+                      : "solid",
+                  ).color,
                   fontWeight: "bold",
                 }}
               >
@@ -403,7 +407,7 @@ export function CampaignNpcList({
       {/* Lista de NPCs */}
       {filtered.length === 0 ? (
         <View style={[styles.emptyContainer, { borderColor: colors.border }]}>
-          <MaterialCommunityIcons name="account-group" size={40} color={colors.textSecondary} />
+          <Ionicons name="people-outline" size={40} color={colors.textSecondary} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Nenhum personagem registrado nesta categoria.
           </Text>
@@ -419,7 +423,7 @@ export function CampaignNpcList({
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>{npc.name}</Text>
                   {!!npc.role && (
-                    <Text style={[styles.cardRole, { color: colors.primary }]}>{npc.role}</Text>
+                    <Text style={[styles.cardRole, { color: campaignAccentColor(colors, isGm) }]}>{npc.role}</Text>
                   )}
                 </View>
                 <View style={styles.badgesCol}>
@@ -508,10 +512,10 @@ export function CampaignNpcList({
                     <TouchableOpacity
                       disabled={busy}
                       onPress={() => handleQuickReveal(npc)}
-                      style={[styles.revealBtn, { borderColor: colors.primary }, webPointer]}
+                      style={[styles.revealBtn, { borderColor: campaignAccentColor(colors, isGm) }, webPointer]}
                     >
-                      <Ionicons name="eye-outline" size={14} color={colors.primary} />
-                      <Text style={[styles.revealBtnText, { color: colors.primary }]}>
+                      <Ionicons name="eye-outline" size={14} color={campaignAccentColor(colors, isGm)} />
+                      <Text style={[styles.revealBtnText, { color: campaignAccentColor(colors, isGm) }]}>
                         Revelar para a Party
                       </Text>
                     </TouchableOpacity>
@@ -526,7 +530,7 @@ export function CampaignNpcList({
                         onPress={() => handleStartEdit(npc)}
                         style={[styles.iconBtn, { borderColor: colors.border }, webPointer]}
                       >
-                        <Ionicons name="pencil" size={16} color={colors.primary} />
+                        <Ionicons name="pencil-outline" size={16} color={campaignAccentColor(colors, isGm)} />
                       </TouchableOpacity>
                     )}
                     {onDeleteNpc && (

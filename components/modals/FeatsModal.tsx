@@ -278,7 +278,7 @@ export const FeatsModal = ({ visible, onClose }: Props) => {
                         : "lock-closed"
                   }
                   size={24}
-                  color={slot.feat ? "#FFD700" : colors.textSecondary}
+                  color={slot.feat ? colors.gold : colors.textSecondary}
                 />
               </View>
 

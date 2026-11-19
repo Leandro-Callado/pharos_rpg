@@ -77,6 +77,32 @@ export interface JournalEntry extends JournalEntryInput {
   updatedAt: string;
 }
 
+export type CompendiumVisibility = "gm" | "party" | "selected";
+
+export interface CampaignCompendiumInput {
+  slug?: string;
+  kind: "fauna" | "flora";
+  name: string;
+  subtitle?: string;
+  region?: string;
+  subtype?: string;
+  dangerLabel?: string;
+  materialLabel?: string;
+  lore?: string;
+  image?: string | null;
+  visibility?: CompendiumVisibility;
+  visibleToMemberIds?: string[];
+  combatTemplateId?: string | null;
+}
+
+export interface CampaignCompendiumEntry extends CampaignCompendiumInput {
+  id: string;
+  campaignId: string;
+  visibility: CompendiumVisibility;
+  playerNote: string;
+  updatedAt: string;
+}
+
 export type SessionStatus = "planned" | "active" | "completed";
 
 export interface CampaignSessionInput {
@@ -413,6 +439,30 @@ export function createCampaignApi({ baseUrl, getAccessToken, fetcher = fetch }: 
     syncNpcTemplates: (templates: NpcTemplateInput[]) => request<NpcTemplateItem[]>(
       "/npc-library/sync", "POST", { templates },
     ),
+    listCompendium: (campaignId: string) => request<CampaignCompendiumEntry[]>(
+      `${campaignPath(campaignId)}/compendium`,
+    ),
+    saveCompendiumEntry: (campaignId: string, input: CampaignCompendiumInput) =>
+      request<CampaignCompendiumEntry>(`${campaignPath(campaignId)}/compendium`, "POST", input),
+    updateCompendiumEntry: (
+      campaignId: string,
+      entryId: string,
+      input: CampaignCompendiumInput,
+    ) => request<CampaignCompendiumEntry>(
+      `${campaignPath(campaignId)}/compendium/${encodeURIComponent(requiredText(entryId, "ID do Compêndio"))}`,
+      "PATCH",
+      input,
+    ),
+    deleteCompendiumEntry: (campaignId: string, entryId: string) => request<void>(
+      `${campaignPath(campaignId)}/compendium/${encodeURIComponent(requiredText(entryId, "ID do Compêndio"))}`,
+      "DELETE",
+    ),
+    saveCompendiumNote: (campaignId: string, entryId: string, note: string) =>
+      request<{ entryId: string; note: string; updatedAt: string }>(
+        `${campaignPath(campaignId)}/compendium/${encodeURIComponent(requiredText(entryId, "ID do Compêndio"))}/notes`,
+        "PUT",
+        { note },
+      ),
   };
 }
 
