@@ -1,10 +1,11 @@
 import { AccountAuthForm } from "@/components/campaign/AccountAuthForm";
-import { gmButton } from "@/constants/design-tokens";
 import { CampaignAuthForm } from "@/components/campaign/CampaignAuthForm";
+import { chipWith, gmButton, RADIUS, SPACE, TYPE } from "@/constants/design-tokens";
 import { ThemeColors } from "@/constants/theme";
 import { AccountCredential } from "@/services/sessionSignIn";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
 type SignInMode = "table" | "account";
 
@@ -24,29 +25,75 @@ const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {}
  */
 export function GmSignInPanel({ colors, busy, onTableSignIn, onAccountSignIn }: GmSignInPanelProps) {
   const [mode, setMode] = useState<SignInMode>("table");
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 920;
+  const infoChip = chipWith(colors, colors.gmAccent);
 
   return (
-    <View style={styles.wrapper}>
-      <View style={styles.tabs}>
-        <ModeTab
-          colors={colors}
-          label="Identidade da mesa"
-          selected={mode === "table"}
-          onPress={() => setMode("table")}
-        />
-        <ModeTab
-          colors={colors}
-          label="Minha conta"
-          selected={mode === "account"}
-          onPress={() => setMode("account")}
-        />
-      </View>
-
-      {mode === "table" ? (
-        <CampaignAuthForm colors={colors} role="gm" busy={busy} onSubmit={onTableSignIn} />
-      ) : (
-        <AccountAuthForm colors={colors} busy={busy} onSubmit={onAccountSignIn} />
+    <View style={[styles.outer, isDesktop && styles.outerDesktop]}>
+      {isDesktop && (
+        <View
+          style={[
+            styles.introCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <View
+            style={[
+              styles.introPill,
+              { backgroundColor: infoChip.backgroundColor, borderColor: infoChip.borderColor },
+            ]}
+          >
+            <Ionicons name="shield-half" size={14} color={infoChip.color} />
+            <Text style={[styles.introPillText, { color: infoChip.color }]}>
+              Mesa Pharos · Mestre
+            </Text>
+          </View>
+          <Text style={[styles.introTitle, { color: colors.text }]}>
+            Conecte sua campanha
+          </Text>
+          <Text style={[styles.introBody, { color: colors.textSecondary }]}>
+            Escolha entre entrar diretamente na mesa com nome e PIN ou autenticar com sua conta de criador para gerenciar rascunhos, sessões e credenciais.
+          </Text>
+          <View style={styles.introHints}>
+            <View style={styles.hintRow}>
+              <Ionicons name="key-outline" size={16} color={colors.gmAccent} />
+              <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+                Identidade da mesa: ideal para conduzir combate e diário ao vivo.
+              </Text>
+            </View>
+            <View style={styles.hintRow}>
+              <Ionicons name="person-outline" size={16} color={colors.gmAccent} />
+              <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+                Minha conta: cria campanhas e emite tokens de acesso.
+              </Text>
+            </View>
+          </View>
+        </View>
       )}
+
+      <View style={[styles.wrapper, isDesktop && styles.wrapperDesktop]}>
+        <View style={styles.tabs}>
+          <ModeTab
+            colors={colors}
+            label="Identidade da mesa"
+            selected={mode === "table"}
+            onPress={() => setMode("table")}
+          />
+          <ModeTab
+            colors={colors}
+            label="Minha conta"
+            selected={mode === "account"}
+            onPress={() => setMode("account")}
+          />
+        </View>
+
+        {mode === "table" ? (
+          <CampaignAuthForm colors={colors} role="gm" busy={busy} onSubmit={onTableSignIn} />
+        ) : (
+          <AccountAuthForm colors={colors} busy={busy} onSubmit={onAccountSignIn} />
+        )}
+      </View>
     </View>
   );
 }
@@ -80,7 +127,40 @@ function ModeTab({ colors, label, selected, onPress }: ModeTabProps) {
 }
 
 const styles = StyleSheet.create({
+  outer: { width: "100%", alignItems: "center" },
+  outerDesktop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: SPACE.lg,
+    maxWidth: 940,
+    alignSelf: "center",
+  },
+  introCard: {
+    flex: 0.9,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    padding: SPACE.lg,
+    gap: SPACE.sm,
+  },
+  introPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    alignSelf: "flex-start",
+  },
+  introPillText: { fontSize: TYPE.label, fontWeight: "700" },
+  introTitle: { fontSize: TYPE.h1, fontWeight: "800", marginTop: 4 },
+  introBody: { fontSize: TYPE.body, lineHeight: 20 },
+  introHints: { gap: SPACE.xs, marginTop: SPACE.xs },
+  hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  hintText: { flex: 1, fontSize: TYPE.label, lineHeight: 18 },
   wrapper: { width: "100%", alignItems: "center", gap: 12 },
+  wrapperDesktop: { flex: 1.1 },
   tabs: { flexDirection: "row", gap: 8, marginBottom: 4 },
   tab: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   tabText: { fontSize: 14, fontWeight: "600" },
