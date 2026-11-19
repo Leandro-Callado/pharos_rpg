@@ -40,11 +40,13 @@ function buildReleaseApkFilename(slugOrName, version) {
 /**
  * Produces a new `app.json` payload with bumped `expo.version` and `expo.android.versionCode`.
  */
-function applyReleaseVersionBump(appJson) {
+function applyReleaseVersionBump(appJson, explicitVersion) {
   if (!appJson || !appJson.expo) {
     throw new Error("Invalid app.json payload: missing expo object");
   }
-  const nextVersion = bumpPatchVersion(appJson.expo.version);
+  const nextVersion = explicitVersion
+    ? explicitVersion.trim()
+    : bumpPatchVersion(appJson.expo.version);
   const nextVersionCode = bumpAndroidVersionCode(appJson.expo.android?.versionCode);
   return {
     ...appJson,
@@ -78,7 +80,7 @@ function main() {
   const appJsonPath = path.join(rootDir, "app.json");
   const originalAppJsonText = fs.readFileSync(appJsonPath, "utf8");
   const parsed = JSON.parse(originalAppJsonText);
-  const updated = applyReleaseVersionBump(parsed);
+  const updated = applyReleaseVersionBump(parsed, process.env.RELEASE_VERSION);
   const nextVersion = updated.expo.version;
   const nextVersionCode = updated.expo.android.versionCode;
 
