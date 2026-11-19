@@ -284,7 +284,7 @@ export function AnimatedTabBar({
 const styles = StyleSheet.create({
   container: {
     borderTopWidth: 1,
-    paddingTop: 6,
+    paddingTop: 8,
   },
   row: {
     position: "relative",
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   },
   activePill: {
     position: "absolute",
-    top: 1,
+    top: 3,
     left: 0,
     height: PILL_HEIGHT,
     borderRadius: PILL_HEIGHT / 2,

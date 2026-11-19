@@ -3,8 +3,9 @@ import { AnimatedTabBar } from "@/components/ui/AnimatedTabBar";
 import { HeaderThemeControls } from "@/components/ui/HeaderThemeControls";
 import { TabScreenTransition } from "@/components/ui/TabScreenTransition";
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import React from "react";
+import { TouchableOpacity } from "react-native";
 
 // Contextos
 import { useCampaign } from "@/context/CampaignContext";
@@ -16,9 +17,24 @@ import { generateSafeId } from "@/utils/stringUtils";
 export default function TabLayout() {
   // Pegamos as cores aqui no Layout
   const { colors } = useTheme();
+  const router = useRouter();
   const { isConnected } = useWebSocket();
   const { combatants, activeTurnId } = useCampaign();
   const { character } = useCharacter();
+
+  const renderBackButton = () => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Voltar"
+      onPress={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace("/(player)/home");
+      }}
+      style={{ marginLeft: 12, padding: 6 }}
+    >
+      <Ionicons name="arrow-back" size={22} color={colors.text} />
+    </TouchableOpacity>
+  );
 
   const mySafeId = generateSafeId(character.name);
   const myPetSafeId = character.pet
@@ -32,12 +48,9 @@ export default function TabLayout() {
         combatants.some((c) => c.id === activeTurnId),
     );
 
-  // Lógica para esconder Grimório (mantida)
-  // const canUseMagic = MAGIC_CLASSES.includes(character.class);
-  const canUseMagic = true;
-
   return (
     <Tabs
+      backBehavior="history"
       tabBar={(props) => (
         <AnimatedTabBar
           {...props}
@@ -80,13 +93,12 @@ export default function TabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: "Geral",
+          title: "Ficha",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" size={size} color={color} />
           ),
         }}
       />
-      <Tabs.Screen name="my-campaigns" options={{ href: null, title: "Campanhas" }} />
       <Tabs.Screen
         name="sheet-combat"
         options={{
@@ -106,49 +118,63 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="biography"
-        options={{
-          title: "Biografia",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-text" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="grimoire"
-        options={{
-          title: "Grimório",
-          href: canUseMagic ? "/grimoire" : null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="book" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="dices"
-        options={{
-          title: "Dados",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="dice" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="session-combat"
         options={{
-          title: "Turnos",
+          title: "Sessão",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="wifi" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
+        name="more"
+        options={{
+          title: "Mais",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="ellipsis-horizontal" size={size} color={color} />
+          ),
+        }}
+      />
+
+      {/* Sub-telas acessadas por atalhos em Ficha, Combate, Sessão e Mais */}
+      <Tabs.Screen
+        name="biography"
+        options={{
+          href: null,
+          title: "Perícias & Biografia",
+          headerLeft: renderBackButton,
+        }}
+      />
+      <Tabs.Screen
+        name="grimoire"
+        options={{
+          href: null,
+          title: "Grimório",
+          headerLeft: renderBackButton,
+        }}
+      />
+      <Tabs.Screen
+        name="dices"
+        options={{
+          href: null,
+          title: "Dados",
+          headerLeft: renderBackButton,
+        }}
+      />
+      <Tabs.Screen
         name="pet"
         options={{
-          title: "Pet",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="paw" size={size} color={color} />
-          ),
+          href: null,
+          title: "Companheiro",
+          headerLeft: renderBackButton,
+        }}
+      />
+      <Tabs.Screen
+        name="my-campaigns"
+        options={{
+          href: null,
+          title: "Campanhas",
+          headerLeft: renderBackButton,
         }}
       />
     </Tabs>

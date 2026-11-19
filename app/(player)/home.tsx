@@ -10,14 +10,13 @@ import { ResourceControl } from "@/components/rpg/ResourceControl";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { ScalePressable } from "@/components/ui/ScalePressable";
 import { ThemeColors } from "@/constants/theme";
-import { chipFor } from "@/constants/design-tokens";
+import { chipFor, RADIUS, SPACE, TYPE } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
 import { isRemoteHttpUrl, toPickerDataUri, validateAvatarUrl } from "@/utils/avatarImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import React, { useMemo, useState } from "react";
 import {
@@ -40,7 +39,6 @@ export default function HomeScreen() {
     performShortRest,
     performLongRest,
     updateDeathSave,
-    importCharacter,
   } = useCharacter();
 
   const { colors } = useTheme();
@@ -61,19 +59,6 @@ export default function HomeScreen() {
 
   const canSpecialize =
     (character.level || 1) >= 5 && !character.specialization;
-
-  const handleExport = async () => {
-    try {
-      const dataStr = JSON.stringify(character);
-      await Clipboard.setStringAsync(dataStr);
-      showAlert(
-        "Ficha Copiada!",
-        "Os dados do personagem foram copiados para a área de transferência.\n\nAgora abra o aplicativo novo (Mestre) e use o botão de Importar.",
-      );
-    } catch {
-      showAlert("Erro", "Falha ao copiar dados para a área de transferência.");
-    }
-  };
 
   const openMoneyModal = () => setMoneyModalVisible(true);
 
@@ -145,45 +130,6 @@ export default function HomeScreen() {
     updateImage("");
     setTempImageUrl("");
     setImageModalVisible(false);
-  };
-
-  const handleImport = async () => {
-    try {
-      const content = await Clipboard.getStringAsync();
-
-      if (!content) {
-        showAlert("Erro", "Área de transferência vazia.");
-        return;
-      }
-
-      const parsedData = JSON.parse(content);
-
-      if (!parsedData.name || !parsedData.stats) {
-        showAlert(
-          "Inválido",
-          "O texto copiado não parece ser uma ficha de personagem válida.",
-        );
-        return;
-      }
-
-      showAlert(
-        "Importar Ficha",
-        `Deseja substituir o personagem atual por "${parsedData.name}"?\n\nIsso apagará os dados atuais deste app.`,
-        [
-          { text: "Cancelar", style: "cancel" },
-          {
-            text: "Sim, Substituir",
-            style: "destructive",
-            onPress: () => importCharacter(parsedData),
-          },
-        ],
-      );
-    } catch {
-      showAlert(
-        "Erro",
-        "Falha ao ler ou processar a ficha. O formato está correto?",
-      );
-    }
   };
 
   const handleOfflineDeathSave = (manualRoll?: number) => {
@@ -262,39 +208,19 @@ export default function HomeScreen() {
       >
         {/* --- HEADER --- */}
         <View style={styles.topBar}>
-          <Text style={styles.screenTitle}>Ficha</Text>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Minhas campanhas"
-              onPress={() => router.push("/(player)/my-campaigns")} style={styles.iconBtn}>
-              <Ionicons name="map-outline" size={24} color={colors.primary} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleImport} style={styles.iconBtn}>
-              <Ionicons
-                name="download-outline"
-                size={24}
-                color={colors.primary}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={handleExport} style={styles.iconBtn}>
-              <Ionicons
-                name="share-social-outline"
-                size={24}
-                color={colors.primary}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setEditModalVisible(true)}
-              style={styles.iconBtn}
-            >
-              <Ionicons
-                name="settings-sharp"
-                size={24}
-                color={colors.primary}
-              />
-            </TouchableOpacity>
+          <View>
+            <Text style={styles.screenTitle}>Ficha</Text>
+            <Text style={styles.screenSubtitle}>{character.name}</Text>
           </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Editar ficha do personagem"
+            onPress={() => setEditModalVisible(true)}
+            style={styles.editHeaderBtn}
+          >
+            <Ionicons name="create-outline" size={18} color={colors.primary} />
+            <Text style={styles.editHeaderText}>Editar</Text>
+          </TouchableOpacity>
         </View>
 
         {/* --- AVATAR E INFO --- */}
@@ -332,9 +258,73 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        {/* --- ATALHOS RÁPIDOS DE FICHA --- */}
+        <View style={styles.shortcutRow}>
+          <ScalePressable
+            haptic="light"
+            style={styles.shortcutCard}
+            onPress={() => router.push("/(player)/biography")}
+          >
+            <Ionicons name="school-outline" size={20} color={colors.primary} />
+            <Text style={styles.shortcutLabel}>Perícias & Bio</Text>
+          </ScalePressable>
+          <ScalePressable
+            haptic="light"
+            style={styles.shortcutCard}
+            onPress={() => router.push("/(player)/grimoire")}
+          >
+            <Ionicons name="book-outline" size={20} color={colors.primary} />
+            <Text style={styles.shortcutLabel}>Grimório</Text>
+          </ScalePressable>
+          <ScalePressable
+            haptic="light"
+            style={styles.shortcutCard}
+            onPress={() => router.push("/(player)/dices")}
+          >
+            <Ionicons name="dice-outline" size={20} color={colors.primary} />
+            <Text style={styles.shortcutLabel}>Dados</Text>
+          </ScalePressable>
+        </View>
+
+        {/* --- RECURSOS (HP/FOCO) --- */}
+        <ResourceControl
+          label="Vida"
+          current={character.stats.hp.current}
+          max={character.stats.hp.max}
+          color={colors.hp}
+          onIncrement={() => updateStat("hp", 1)}
+          onDecrement={() => updateStat("hp", -1)}
+        />
+
+        <ResourceControl
+          label="Foco"
+          current={character.stats.focus.current}
+          max={character.stats.focus.max}
+          color={colors.focus}
+          onIncrement={() => updateStat("focus", 1)}
+          onDecrement={() => updateStat("focus", -1)}
+        />
+
+        {character.stats.hp.current <= 0 && (
+          <DeathSaveMonitor
+            successes={character.deathSaves.successes}
+            failures={character.deathSaves.failures}
+            onUpdateSave={(type, val) => {
+              updateDeathSave(type, val);
+            }}
+            onRoll={handleOfflineDeathSave}
+            onEndTurn={() => null}
+          />
+        )}
+
         <View style={styles.divider} />
 
-        {/* --- CARTEIRA --- */}
+        {/* --- ATRIBUTOS NA PRIMEIRA DOBRA --- */}
+        <AttributeGrid attributes={character.attributes} />
+
+        <View style={styles.divider} />
+
+        {/* --- CARTEIRA E COMPANHEIRO --- */}
         <View style={styles.walletContainer}>
           <View style={styles.walletHeader}>
             <View style={styles.walletLabelBox}>
@@ -346,6 +336,27 @@ export default function HomeScreen() {
             </ScalePressable>
           </View>
         </View>
+
+        <ScalePressable
+          haptic="light"
+          style={styles.petShortcutCard}
+          onPress={() => router.push("/(player)/pet")}
+        >
+          <View style={styles.petShortcutLeft}>
+            <Ionicons name="paw-outline" size={22} color={colors.primary} />
+            <View>
+              <Text style={styles.btnTitle}>
+                {character.pet ? character.pet.name : "Companheiro"}
+              </Text>
+              <Text style={styles.btnSub}>
+                {character.pet
+                  ? `Companheiro • ${character.pet.species}`
+                  : "Toque para adicionar um companheiro"}
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </ScalePressable>
 
         <View style={styles.divider} />
 
@@ -531,46 +542,6 @@ export default function HomeScreen() {
             )}
         </ScalePressable>
 
-        {/* --- RECURSOS (HP/FOCO) --- */}
-        <ResourceControl
-          label="Vida"
-          current={character.stats.hp.current}
-          max={character.stats.hp.max}
-          color={colors.hp}
-          onIncrement={() => updateStat("hp", 1)}
-          onDecrement={() => updateStat("hp", -1)}
-        />
-
-        <ResourceControl
-          label="Foco"
-          current={character.stats.focus.current}
-          max={character.stats.focus.max}
-          color={colors.focus}
-          onIncrement={() => updateStat("focus", 1)}
-          onDecrement={() => updateStat("focus", -1)}
-        />
-
-        {character.stats.hp.current <= 0 && (
-          <DeathSaveMonitor
-            successes={character.deathSaves.successes}
-            failures={character.deathSaves.failures}
-            onUpdateSave={(type, val) => {
-              // Quando o jogador clica manualmente nas bolinhas pela Home
-              // Você já deve ter uma função no context que seta diretamente.
-              updateDeathSave(type, val);
-            }}
-            onRoll={handleOfflineDeathSave}
-            onEndTurn={() => null} // Na ficha, não tem botão de encerrar turno
-          />
-        )}
-
-        <View style={styles.divider} />
-
-        {/* --- ATRIBUTOS --- */}
-        <AttributeGrid attributes={character.attributes} />
-
-        <View style={styles.divider} />
-
         {/* --- DESCANSO --- */}
         <Text style={styles.sectionLabel}>Recuperação</Text>
         <View style={styles.restContainer}>
@@ -732,7 +703,60 @@ const getStyles = (colors: ThemeColors) =>
       marginBottom: 16,
     },
     screenTitle: { fontSize: 28, fontWeight: "bold", color: colors.text },
+    screenSubtitle: { fontSize: TYPE.label, color: colors.textSecondary, marginTop: 2 },
+    editHeaderBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: SPACE.xs,
+      backgroundColor: colors.chipFill,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      borderRadius: RADIUS.pill,
+      paddingHorizontal: SPACE.md,
+      paddingVertical: 6,
+    },
+    editHeaderText: { fontSize: TYPE.label, fontWeight: "700", color: colors.chipText },
     iconBtn: { padding: 8 },
+    shortcutRow: {
+      flexDirection: "row",
+      gap: SPACE.sm,
+      marginBottom: SPACE.lg,
+    },
+    shortcutCard: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: RADIUS.lg,
+      paddingVertical: SPACE.md,
+      paddingHorizontal: SPACE.sm,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+    },
+    shortcutLabel: {
+      fontSize: TYPE.label,
+      fontWeight: "600",
+      color: colors.text,
+      textAlign: "center",
+    },
+    petShortcutCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: RADIUS.lg,
+      padding: SPACE.md,
+      marginTop: SPACE.sm,
+    },
+    petShortcutLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: SPACE.md,
+      flex: 1,
+    },
 
     // Header e Avatar
     headerContainer: {

@@ -11,8 +11,10 @@ import {
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
+import { chipFor, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
 import { Skill } from "@/types/rpg";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 import { ActionTracker } from "@/components/rpg/ActionTracker";
 import { CombatHud } from "@/components/rpg/CombatHud";
@@ -20,6 +22,7 @@ import { SkillCard } from "@/components/rpg/SkillCard";
 import { StanceSelector } from "@/components/rpg/StanceSelector";
 
 export default function CombatScreen() {
+  const router = useRouter();
   const { character, setStanceIndex, updateStat, toggleAction, endTurn } =
     useCharacter();
   const { colors } = useTheme();
@@ -118,6 +121,24 @@ export default function CombatScreen() {
           <TouchableOpacity style={styles.endTurnBtn} onPress={endTurn}>
             <Text style={styles.endTurnText}>ENCERRAR TURNO ↻</Text>
           </TouchableOpacity>
+          <View style={styles.quickNavRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.quickNavBtn}
+              onPress={() => router.push("/(player)/grimoire")}
+            >
+              <Ionicons name="book-outline" size={18} color={colors.primary} />
+              <Text style={styles.quickNavText}>Magias</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.quickNavBtn}
+              onPress={() => router.push("/(player)/dices")}
+            >
+              <Ionicons name="dice-outline" size={18} color={colors.primary} />
+              <Text style={styles.quickNavText}>Rolar dados</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* LISTA DE HABILIDADES */}
@@ -156,7 +177,7 @@ export default function CombatScreen() {
 }
 
 // Styles reduzidos mantendo os específicos de layout
-const getStyles = (colors: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     // HUD
@@ -302,6 +323,28 @@ const getStyles = (colors: any) =>
       fontSize: 14,
       textTransform: "uppercase",
       letterSpacing: 1,
+    },
+    quickNavRow: {
+      flexDirection: "row",
+      gap: SPACE.sm,
+      marginTop: SPACE.md,
+    },
+    quickNavBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: SPACE.sm,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: RADIUS.md,
+      paddingVertical: SPACE.md,
+    },
+    quickNavText: {
+      color: colors.text,
+      fontSize: TYPE.body,
+      fontWeight: "600",
     },
     // Skill List
     section: { borderRadius: 12, marginBottom: 24, borderColor: colors.border },
