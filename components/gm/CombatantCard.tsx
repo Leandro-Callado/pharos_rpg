@@ -12,14 +12,26 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
-import { actionStyle, chipFor, MOTION, type Palette } from "@/constants/design-tokens";
+import { actionStyle, chipFor, chipWith, MOTION, type Palette } from "@/constants/design-tokens";
 import { Combatant, Skill } from "@/types/rpg";
+import { resolveCombatantImage } from "@/utils/combatantImage";
 import { useIsReducedMotion } from "@/utils/motion";
 import { getActionKey } from "@/utils/rpgUtils";
+import { AvatarPortrait } from "../ui/AvatarPortrait";
+import { ImageLightboxModal } from "../ui/ImageLightboxModal";
 
 export const CombatantCard = ({ item }: { item: Combatant }) => {
   const [expanded, setExpanded] = useState(false);
+  const [hpEditorOpen, setHpEditorOpen] = useState(false);
+  const [hpDelta, setHpDelta] = useState("5");
+  const [imageOpen, setImageOpen] = useState(false);
+  const imageSource = resolveCombatantImage(item);
   const { removeCombatant, updateCombatant, sortCombat } = useCampaign();
+
+  const applyHpDelta = (delta: number) => {
+    const clamped = Math.max(0, Math.min(item.hp.max, item.hp.current + delta));
+    updateCombatant(item.id, "hp", clamped);
+  };
 
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -43,7 +55,7 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   const stanceBonus = activeStance?.acBonus || 0;
   const totalAC = (item.armorClass || 10) + stanceBonus;
   // Chips calculados uma vez: chipFor devolve fill, ink e filete já validados.
-  const acChip = chipFor(colors);
+  const acChip = chipWith(colors, colors.gmAccent);
   const focusChip = chipFor(colors, "focus");
 
   const toggleAction = (type: "standard" | "bonus" | "reaction") => {
@@ -54,6 +66,22 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
   const handleUseSkill = (skill: Skill) => {
     if (item.focus.current < skill.cost) {
       showAlert("Sem Foco", `${item.name} precisa de ${skill.cost} foco.`);
+      return;
+    }
+
+    if (skill.actionType === "Ação Lendária") {
+      const needed = skill.legendaryCost ?? 1;
+      const rem = item.legendaryActionsRemaining ?? 0;
+      if (rem < needed) {
+        showAlert("Sem Ações Lendárias", `${item.name} não possui ações lendárias suficientes.`);
+        return;
+      }
+      updateCombatant(item.id, "focus", item.focus.current - skill.cost);
+      updateCombatant(item.id, "legendaryActionsRemaining", rem - needed);
+      showAlert(
+        "Ação Lendária Usada",
+        `${item.name} usou ${skill.name}!\n\n${skill.buffEffect ? `Buff: ${skill.buffEffect}\n` : ""}${skill.description}`,
+      );
       return;
     }
 
@@ -75,8 +103,8 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
     }
 
     showAlert(
-      "Habilidade Usada",
-      `${item.name} usou ${skill.name}!\n\n${skill.description}`,
+      skill.isBuff ? "Buff Ativado" : "Habilidade Usada",
+      `${item.name} usou ${skill.name}!\n\n${skill.buffEffect ? `Buff: ${skill.buffEffect}\n` : ""}${skill.description}`,
     );
   };
 
@@ -128,6 +156,17 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
           <Text style={styles.tinyLabel}>INI</Text>
         </View>
 
+        {imageSource && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Ampliar imagem de ${item.name}`}
+            onPress={() => setImageOpen(true)}
+            style={{ marginLeft: 8 }}
+          >
+            <AvatarPortrait imageSource={imageSource} size={38} name={item.name} />
+          </TouchableOpacity>
+        )}
+
         <View style={styles.infoCol}>
           <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
           <View style={styles.badgeRow}>
@@ -147,24 +186,78 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
 
         <View style={styles.hpCtrl}>
           <TouchableOpacity
-            style={styles.hpBtn}
-            onPress={() => updateCombatant(item.id, "hp", item.hp.current - 1)}
+            accessibilityLabel={`Aplicar 5 de dano em ${item.name}`}
+            style={styles.hpStepBtn}
+            onPress={() => applyHpDelta(-5)}
           >
-            <Ionicons name="remove" size={20} color={colors.error} />
+            <Text style={[styles.hpStepText, { color: colors.error }]}>-5</Text>
           </TouchableOpacity>
-          <View style={styles.hpDisplay}>
+          <TouchableOpacity
+            accessibilityLabel={`Aplicar 1 de dano em ${item.name}`}
+            style={styles.hpBtn}
+            onPress={() => applyHpDelta(-1)}
+          >
+            <Ionicons name="remove" size={18} color={colors.error} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityLabel={`Ajustar PV exato de ${item.name}`}
+            style={styles.hpDisplay}
+            onPress={() => setHpEditorOpen((prev) => !prev)}
+          >
             <Text style={[styles.hpVal, item.hp.current <= 0 && { color: colors.error }]}>
               {item.hp.current}
             </Text>
-          </View>
+          </TouchableOpacity>
           <TouchableOpacity
+            accessibilityLabel={`Curar 1 PV em ${item.name}`}
             style={styles.hpBtn}
-            onPress={() => updateCombatant(item.id, "hp", item.hp.current + 1)}
+            onPress={() => applyHpDelta(1)}
           >
-            <Ionicons name="add" size={20} color={colors.success} />
+            <Ionicons name="add" size={18} color={colors.success} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityLabel={`Curar 5 PV em ${item.name}`}
+            style={styles.hpStepBtn}
+            onPress={() => applyHpDelta(5)}
+          >
+            <Text style={[styles.hpStepText, { color: colors.success }]}>+5</Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
+
+      {hpEditorOpen && (
+        <View style={[styles.hpQuickBar, { borderTopColor: colors.border, backgroundColor: colors.inputBg }]}>
+          <Text style={{ fontSize: 12, color: colors.textSecondary, fontWeight: "700" }}>PV:</Text>
+          <TextInput
+            accessibilityLabel="Quantidade de dano ou cura"
+            style={[styles.hpDeltaInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}
+            keyboardType="numeric"
+            value={hpDelta}
+            onChangeText={setHpDelta}
+            selectTextOnFocus
+          />
+          <TouchableOpacity
+            style={[styles.hpQuickBtn, { backgroundColor: colors.error }]}
+            onPress={() => {
+              const amount = Math.max(0, parseInt(hpDelta, 10) || 0);
+              if (amount > 0) applyHpDelta(-amount);
+              setHpEditorOpen(false);
+            }}
+          >
+            <Text style={{ color: colors.onError, fontWeight: "700", fontSize: 12 }}>Dano</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.hpQuickBtn, { backgroundColor: colors.success }]}
+            onPress={() => {
+              const amount = Math.max(0, parseInt(hpDelta, 10) || 0);
+              if (amount > 0) applyHpDelta(amount);
+              setHpEditorOpen(false);
+            }}
+          >
+            <Text style={{ color: colors.onSuccess, fontWeight: "700", fontSize: 12 }}>Cura</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {expanded && (
         <View style={styles.detailsBody}>
@@ -188,9 +281,21 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
               <Text style={[styles.miniActionText, { color: actionTiles.reaction.color }]}>R</Text>
             </TouchableOpacity>
             
+            {(item.legendaryActionsMax ?? 0) > 0 && (
+              <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: colors.chipFill, borderWidth: 1, borderColor: colors.gmAccent }}>
+                <Text style={{ fontSize: 11, fontWeight: "700", color: colors.gmAccent }}>
+                  Lendárias: {item.legendaryActionsRemaining ?? 0}/{item.legendaryActionsMax}
+                </Text>
+              </View>
+            )}
             <TouchableOpacity
               style={styles.resetTurnBtn}
-              onPress={() => updateCombatant(item.id, "turnActions", { standard: true, bonus: true, reaction: true })}
+              onPress={() => {
+                updateCombatant(item.id, "turnActions", { standard: true, bonus: true, reaction: true });
+                if ((item.legendaryActionsMax ?? 0) > 0) {
+                  updateCombatant(item.id, "legendaryActionsRemaining", item.legendaryActionsMax);
+                }
+              }}
             >
               <Ionicons name="refresh" size={14} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -231,8 +336,12 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
             <View style={styles.detailSection}>
               <Text style={styles.sectionHeader}>Habilidades</Text>
               {item.skills.map((skill) => {
-                const actionKey = getActionKey(skill.actionType);
-                const canUse = item.focus.current >= skill.cost && (!actionKey || actions[actionKey]);
+                const isLegendary = skill.actionType === "Ação Lendária";
+                const actionKey = isLegendary ? null : getActionKey(skill.actionType);
+                const hasAction = isLegendary
+                  ? (item.legendaryActionsRemaining ?? 0) >= (skill.legendaryCost ?? 1)
+                  : !actionKey || actions[actionKey];
+                const canUse = item.focus.current >= skill.cost && hasAction;
                 return (
                   <TouchableOpacity
                     key={skill.id}
@@ -241,8 +350,12 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
                     disabled={!canUse}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.skillName}>{skill.name}</Text>
-                      <Text style={styles.skillDesc} numberOfLines={1}>{skill.description}</Text>
+                      <Text style={styles.skillName}>
+                        {skill.name}{isLegendary ? " (Lendária)" : skill.isBuff ? " (Buff)" : ""}
+                      </Text>
+                      <Text style={styles.skillDesc} numberOfLines={1}>
+                        {skill.buffEffect ? `${skill.buffEffect} · ` : ""}{skill.description}
+                      </Text>
                     </View>
                     <View style={styles.skillCostBadge}>
                       <Text style={styles.skillCostText}>{skill.cost}</Text>
@@ -261,6 +374,13 @@ export const CombatantCard = ({ item }: { item: Combatant }) => {
           </View>
         </View>
       )}
+      <ImageLightboxModal
+        visible={imageOpen}
+        source={imageSource}
+        title={item.name}
+        colors={colors}
+        onClose={() => setImageOpen(false)}
+      />
     </Animated.View>
   );
 };
@@ -297,6 +417,11 @@ const getStyles = (colors: Palette) =>
     badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     miniBadge: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, gap: 2, borderWidth: 1, borderStyle: "solid" },
     miniBadgeText: { fontSize: 11, fontWeight: "bold" },
+    hpStepBtn: { paddingHorizontal: 5, paddingVertical: 4 },
+    hpStepText: { fontSize: 12, fontWeight: "800" },
+    hpQuickBar: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1 },
+    hpDeltaInput: { width: 56, borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, textAlign: "center", fontWeight: "700", fontSize: 13 },
+    hpQuickBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
     typeLabel: { fontSize: 9, color: colors.textSecondary, fontWeight: "900", marginLeft: 4 },
     hpCtrl: { flexDirection: "row", alignItems: "center", backgroundColor: colors.inputBg, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
     hpBtn: { padding: 8 },

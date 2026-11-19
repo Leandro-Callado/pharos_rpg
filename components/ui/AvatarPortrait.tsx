@@ -2,10 +2,11 @@
 import { useTheme } from "@/context/ThemeContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { type ImageSourcePropType, StyleSheet, Text, View } from "react-native";
 
 interface AvatarPortraitProps {
   imageUrl?: string | null;
+  imageSource?: ImageSourcePropType;
   size?: number;
   name?: string; // NOVO: Para pegar a inicial do nome
   fallbackBgColor?: string; // NOVO: Cor de fundo customizada
@@ -14,18 +15,20 @@ interface AvatarPortraitProps {
 
 export const AvatarPortrait = ({
   imageUrl,
+  imageSource,
   size = 80,
   name,
   fallbackBgColor,
   fallbackTextColor,
 }: AvatarPortraitProps) => {
   const { colors } = useTheme();
+  const resolvedSource = imageSource ?? (imageUrl ? { uri: imageUrl } : undefined);
 
-  // 1. Se tem URL, carrega a imagem da nuvem
-  if (imageUrl) {
+  // 1. Se tem imagem (URL ou asset local), exibe
+  if (resolvedSource) {
     return (
       <Image
-        source={{ uri: imageUrl }}
+        source={resolvedSource}
         style={{ width: size, height: size, borderRadius: size / 2 }}
         contentFit="cover"
         transition={200}
