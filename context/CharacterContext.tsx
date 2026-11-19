@@ -2,6 +2,7 @@
 import { SKILL_GROUPS } from "@/data/expertiseData";
 import { migrateSpecialization } from "@/utils/specializationMigration";
 import { ensureCharacterId } from "@/utils/characterIdentity";
+import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
 import { addCharacterFeat, migrateFeats, reconcileFeatBenefits, removeCharacterFeat, setFeatAttributeValue } from "@/utils/featRules";
 import { ANCESTRIES, CULTURAL_ORIGINS } from "@/data/origins";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -127,7 +128,7 @@ interface CharacterContextType {
   updateAncestry: (ancestryId: string) => void;
   updateOrigin: (originId: string) => void;
   updateSilver: (value: number) => void;
-  performShortRest: () => void;
+  performShortRest: () => ShortRestSummary;
   performLongRest: () => void;
   updateBackstory: (text: string) => void;
   updateSkillLevel: (skillName: string, newLevel: ProficiencyLevel) => void;
@@ -379,24 +380,23 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     setCharacter((prev) => ({ ...prev, silver: Math.max(0, value) }));
   }, []);
 
-  const performShortRest = useCallback(() => {
-    setCharacter((prev) => {
-      const hpMax = prev.stats.hp.max;
-      const focusMax = prev.stats.focus.max;
-      const hpHeal = Math.floor(hpMax / 2);
-      const focusHeal = Math.floor(focusMax / 2);
-      const newHp = Math.min(hpMax, prev.stats.hp.current + hpHeal);
-      const newFocus = Math.min(focusMax, prev.stats.focus.current + focusHeal);
-
-      return {
-        ...prev,
-        stats: {
-          hp: { ...prev.stats.hp, current: newHp },
-          focus: { ...prev.stats.focus, current: newFocus },
+  const performShortRest = useCallback((): ShortRestSummary => {
+    const summary = rollShortRestRecovery(character);
+    setCharacter((prev) => ({
+      ...prev,
+      stats: {
+        hp: {
+          ...prev.stats.hp,
+          current: Math.min(prev.stats.hp.max, prev.stats.hp.current + summary.hpRolled),
         },
-      };
-    });
-  }, []);
+        focus: {
+          ...prev.stats.focus,
+          current: Math.min(prev.stats.focus.max, prev.stats.focus.current + summary.focusRolled),
+        },
+      },
+    }));
+    return summary;
+  }, [character]);
 
   const performLongRest = useCallback(() => {
     setCharacter((prev) => ({

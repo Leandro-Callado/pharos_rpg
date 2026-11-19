@@ -2,14 +2,34 @@
 import { CharacterClass, Skill, Stance } from "../types/rpg";
 import { DEXTERITY_SKILLS, MARTIAL_SKILLS, ORATORY_SKILLS } from "./skillsData";
 
+export type ClassHitDie = 6 | 8 | 10;
+
+export const CLASS_HIT_DIE: Record<CharacterClass, ClassHitDie> = {
+  Guerreiro: 10,
+  Vanguarda: 10,
+  Corsário: 8,
+  Orador: 8,
+  Atirador: 8,
+  Mago: 6,
+  Apóstata: 6,
+};
+
+/** Retorna o Dado de Vida da classe conforme Pharos - Livro de Regras (padrão d8). */
+export function getClassHitDie(characterClass?: CharacterClass): ClassHitDie {
+  if (!characterClass) return 8;
+  return CLASS_HIT_DIE[characterClass] ?? 8;
+}
+
 // Define a estrutura dos dados padrão de uma classe
 interface ClassDefaultData {
+  hitDie: ClassHitDie;
   skills: Skill[];
   stances: [Stance, Stance]; // Sempre 2 posturas
 }
 
 export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   Guerreiro: {
+    hitDie: 10,
     stances: [
       {
         id: "gue_defensor",
@@ -37,6 +57,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Vanguarda: {
+    hitDie: 10,
     stances: [
       {
         id: "van_lanceiro",
@@ -65,6 +86,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Mago: {
+    hitDie: 6,
     stances: [
       {
         id: "mag_canalizador",
@@ -89,6 +111,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Apóstata: {
+    hitDie: 6,
     stances: [
       {
         id: "apo_caos",
@@ -115,6 +138,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Atirador: {
+    hitDie: 8,
     stances: [
       {
         id: "ati_franco",
@@ -141,6 +165,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Orador: {
+    hitDie: 8,
     stances: [
       {
         id: "ora_inspiracao",
@@ -169,6 +194,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
   },
 
   Corsário: {
+    hitDie: 8,
     stances: [
       {
         id: "cor_danca",

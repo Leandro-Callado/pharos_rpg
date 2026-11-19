@@ -14,6 +14,7 @@ import { chipFor, RADIUS, SPACE, TYPE } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
+import { getClassHitDie } from "@/data/classData";
 import { isRemoteHttpUrl, toPickerDataUri, validateAvatarUrl } from "@/utils/avatarImage";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -63,12 +64,23 @@ export default function HomeScreen() {
   const openMoneyModal = () => setMoneyModalVisible(true);
 
   const handleShortRest = () => {
+    const hitDie = getClassHitDie(character.class);
+    const level = Math.max(1, character.level || 1);
     showAlert(
       "Descanso Curto",
-      "Deseja gastar algumas horas para descansar? Isso recuperará metade da sua Vida e Foco máximos.",
+      `Deseja descansar por 1 hora? Você rolará ${level}×d${hitDie} com Vantagem + CON para Vida e 2d4 + CON para Foco.`,
       [
         { text: "Cancelar", style: "cancel" },
-        { text: "Confirmar", onPress: performShortRest },
+        {
+          text: "Confirmar",
+          onPress: () => {
+            const summary = performShortRest();
+            showAlert(
+              "Descanso Curto Concluído",
+              `Recuperou +${summary.hpHealed} PV (${summary.level}×d${summary.hitDie} c/ Vantagem + CON) e +${summary.focusHealed} Foco (2d4 + CON).`,
+            );
+          },
+        },
       ],
     );
   };
