@@ -186,6 +186,7 @@ export const npcToCombatant = (
     id: generateSafeId(uniqueName),
     name: uniqueName,
     image: npc.image,
+    compendiumSlug: npc.compendiumSlug,
     baseName: npc.name,
     feats: npc.feats ?? [],
     factionFeat: npc.factionFeat,
@@ -212,6 +213,8 @@ export const npcToCombatant = (
 
     turnActions: { standard: true, bonus: true, reaction: true },
     deathSaves: { successes: 0, failures: 0 },
+    legendaryActionsMax: npc.legendaryActionsMax ?? 0,
+    legendaryActionsRemaining: npc.legendaryActionsMax ?? 0,
     weapons: finalWeapons || {
       melee: {
         name: "Ataque Corpo-a-Corpo",

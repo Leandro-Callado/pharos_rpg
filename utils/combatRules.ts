@@ -58,6 +58,10 @@ export function advanceCombatTurn(combatants: Combatant[], activeTurnId: string 
         bonus: !blocked && actor.hp.current > 0,
         reaction: !blocked && actor.hp.current > 0,
       },
+      legendaryActionsRemaining:
+        !blocked && actor.hp.current > 0
+          ? (actor.legendaryActionsMax ?? actor.legendaryActionsRemaining ?? 0)
+          : 0,
     };
     return { combatants: remaining.map((c) => c.id === actor.id ? updated : c), activeTurnId: actor.id };
   }

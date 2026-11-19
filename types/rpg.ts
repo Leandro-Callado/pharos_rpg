@@ -43,7 +43,8 @@ export type ActionType =
   | "Reação"
   | "Completa"
   | "Livre"
-  | "Ação Bônus";
+  | "Ação Bônus"
+  | "Ação Lendária";
 
 export interface Skill {
   id: string;
@@ -60,6 +61,10 @@ export interface Skill {
 
   isHealing?: boolean;
   healFormula?: string;
+
+  isBuff?: boolean;
+  buffEffect?: string;
+  legendaryCost?: number;
 
   saveRequest?: {
     attribute: string;
@@ -255,6 +260,8 @@ export interface Character {
     successes: number;
     failures: number;
   };
+  legendaryActionsMax?: number;
+  legendaryActionsRemaining?: number;
 
   turnActions: {
     standard: boolean;
@@ -337,6 +344,7 @@ export interface Combatant {
   type: "player" | "npc" | "gm" | "pet";
   ownerId?: string; // ID do player dono (para pets)
   image?: string; // Útil para o avatar no combate
+  compendiumSlug?: string;
 
   // Suporte a Bosses de Múltiplas Fases
   phases?: NpcPhase[];
@@ -360,6 +368,8 @@ export interface Combatant {
     successes: number;
     failures: number;
   };
+  legendaryActionsMax?: number;
+  legendaryActionsRemaining?: number;
 
   // Dados de Combate
   attributes: Record<AttributeName, Attribute>;
@@ -427,6 +437,14 @@ export interface NpcTemplate {
   equipment?: string;
   actions?: string;
   phases?: NpcPhase[];
+  legendaryActionsMax?: number;
+  entryKind?: "npc" | "creature";
+  region?: string;
+  subtype?: string;
+  dangerLabel?: string;
+  materialLabel?: string;
+  lore?: string;
+  compendiumSlug?: string;
 }
 
 // Exemplo de tipos para o futuro WebSocket
