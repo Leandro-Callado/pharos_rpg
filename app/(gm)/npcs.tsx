@@ -3,15 +3,18 @@ import React, { useMemo, useState } from "react";
 import {
   FlatList,
   Modal,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 
+import { NpcDetailPanel } from "@/components/gm/NpcDetailPanel";
 import { AddNpcModal } from "@/components/modals/AddNpcModal";
-import { gmButton } from "@/constants/design-tokens";
+import { gmButton, type Palette } from "@/constants/design-tokens";
 import { NpcCard } from "@/components/rpg/NpcCard";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
@@ -97,6 +100,27 @@ export default function NpcScreen() {
     setEditingNpc(null);
     setModalVisible(true);
   };
+
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 920;
+  const [searchQuery, setSearchQuery] = useState("");
+  const [focusedNpcId, setFocusedNpcId] = useState<string | null>(null);
+
+  const filteredNpcs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return npcLibrary;
+    return npcLibrary.filter(
+      (n) =>
+        n.name.toLowerCase().includes(q) ||
+        (n.ancestry || "").toLowerCase().includes(q) ||
+        String(n.class || "").toLowerCase().includes(q),
+    );
+  }, [npcLibrary, searchQuery]);
+
+  const focusedNpc = useMemo(() => {
+    if (!filteredNpcs.length) return null;
+    return filteredNpcs.find((n) => n.id === focusedNpcId) ?? filteredNpcs[0];
+  }, [filteredNpcs, focusedNpcId]);
 
   const handleEdit = (npc: NpcTemplate) => {
     setEditingNpc(npc);
@@ -191,6 +215,36 @@ export default function NpcScreen() {
     setQtyModalVisible(false);
   };
 
+  const renderNpcList = () => (
+    <FlatList
+      data={filteredNpcs}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+      renderItem={({ item }) => {
+        const isFocused = isDesktop && focusedNpc?.id === item.id;
+        return (
+          <Pressable onPress={isDesktop ? () => setFocusedNpcId(item.id) : undefined}>
+            <NpcCard
+              item={item}
+              focused={isFocused}
+              onEdit={handleEdit}
+              onDelete={deleteNpcFromLibrary}
+              onCombat={openCombatModal}
+              onDuplicate={handleDuplicate}
+            />
+          </Pressable>
+        );
+      }}
+      ListEmptyComponent={
+        <Text style={styles.empty}>
+          {searchQuery.trim()
+            ? "Nenhum NPC encontrado para a busca."
+            : "Nenhum NPC no Bestiário."}
+        </Text>
+      }
+    />
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
@@ -212,6 +266,17 @@ export default function NpcScreen() {
           </Text>
         </TouchableOpacity>
 
+        <View style={styles.searchWrap}>
+          <Ionicons name="search-outline" size={16} color={colors.textSecondary} />
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Buscar criatura..."
+            placeholderTextColor={colors.textSecondary}
+          />
+        </View>
+
         <TouchableOpacity
           onPress={handleImportPlayerAsNpc}
           style={styles.iconBtn}
@@ -222,23 +287,23 @@ export default function NpcScreen() {
           </Text>
         </TouchableOpacity>
       </View>
-      <FlatList
-        data={npcLibrary}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-        renderItem={({ item }) => (
-          <NpcCard
-            item={item}
-            onEdit={handleEdit}
-            onDelete={deleteNpcFromLibrary}
-            onCombat={openCombatModal}
-            onDuplicate={handleDuplicate}
-          />
-        )}
-        ListEmptyComponent={
-          <Text style={styles.empty}>Nenhum NPC no Bestiário.</Text>
-        }
-      />
+
+      {isDesktop ? (
+        <View style={styles.desktopSplit}>
+          <View style={styles.desktopListCol}>{renderNpcList()}</View>
+          <View style={styles.desktopDetailCol}>
+            <NpcDetailPanel
+              npc={focusedNpc}
+              colors={colors}
+              onAddToCombat={openCombatModal}
+              onEdit={handleEdit}
+              onDuplicate={handleDuplicate}
+            />
+          </View>
+        </View>
+      ) : (
+        renderNpcList()
+      )}
 
       <TouchableOpacity style={styles.fab} onPress={handleCreate}>
         <Ionicons name="add" size={30} color={colors.onGmFill} />
@@ -295,19 +360,48 @@ export default function NpcScreen() {
   );
 }
 
-const getStyles = (colors: any) =>
+const getStyles = (colors: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     empty: { textAlign: "center", marginTop: 50, color: colors.textSecondary },
     topBar: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 16,
       paddingVertical: 12,
-      // borderBottomWidth: 1,
-      // borderBottomColor: colors.border,
     },
+    searchWrap: {
+      flex: 1,
+      minWidth: 160,
+      maxWidth: 320,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: colors.inputBg,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    searchInput: {
+      flex: 1,
+      color: colors.text,
+      fontSize: 13,
+      paddingVertical: 2,
+    },
+    desktopSplit: {
+      flex: 1,
+      flexDirection: "row",
+      gap: 16,
+      paddingRight: 16,
+      paddingBottom: 16,
+    },
+    desktopListCol: { flex: 1 },
+    desktopDetailCol: { flex: 1.05, paddingTop: 16 },
     screenTitle: { fontSize: 20, fontWeight: "bold", color: colors.text },
     // O chip do botão (ghost/disabled) só parece um chip se tiver raio e respiro:
     // sem isto o filete de 1 px virava um retângulo colado no ícone.

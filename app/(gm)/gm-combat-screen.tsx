@@ -5,11 +5,12 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 
 // Contextos
-import { gmButton, RADIUS, SPACE, type Palette } from "@/constants/design-tokens";
+import { gmButton, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -40,6 +41,8 @@ export default function GMCombatScreen() {
   } = useCampaign();
   const { colors } = useTheme();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 920;
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
 
@@ -154,6 +157,33 @@ export default function GMCombatScreen() {
     );
   }
 
+  const rosterList = (
+    <FlatList
+      data={combatants}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={{ padding: isDesktop ? SPACE.sm : 16, paddingBottom: isDesktop ? 24 : 100 }}
+      renderItem={({ item }) => (
+        <GMCombatantCard
+          item={item}
+          isActive={item.id === activeTurnId}
+          colors={colors}
+          onUpdate={handleUpdateStat}
+          onRemove={handleRemoveCombatant}
+          onAdvancePhase={handleAdvancePhase}
+          onManageConditions={(c) => {
+            setSelectedConditionCombatant(c);
+            setConditionModalOpen(true);
+          }}
+        />
+      )}
+      ListEmptyComponent={
+        <Text style={styles.empty}>Nenhum combatente.</Text>
+      }
+    />
+  );
+
+  const endCombatGhost = gmButton(colors, "ghost");
+
   // 2. TELA DE CONTROLE
   return (
     <View style={styles.container}>
@@ -165,7 +195,7 @@ export default function GMCombatScreen() {
           </Text>
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          {isNpcTurn && (
+          {!isDesktop && isNpcTurn && (
             <TouchableOpacity onPress={() => setShowRoster((prev) => !prev)} style={styles.iconBtn}
               accessibilityLabel={showRoster ? "Controlar NPC" : "Gerenciar combatentes"}>
               <Ionicons name={showRoster ? "game-controller" : "list"} size={24} color={colors.gmAccent} />
@@ -187,67 +217,99 @@ export default function GMCombatScreen() {
         </View>
       </View>
 
-      <CombatLog logs={logs} colors={colors} />
-
-      {isNpcTurn && !showRoster ? (
-        // VEZ DO NPC (Controlador Ativo)
-        <View
-          style={{ flex: 1, borderTopWidth: 1, borderColor: colors.gmAccent }}
-        >
-          <View
-            style={{
-              padding: 8,
-              backgroundColor: colors.chipFill,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.chipBorder,
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: colors.chipText, fontWeight: "bold" }}>
-              🎮 CONTROLANDO: {activeCombatant.name}
-            </Text>
-            {(activeCombatant.currentPhaseIndex ?? 0) < (activeCombatant.phases?.length ?? 0) && (
-              <TouchableOpacity onPress={() => handleAdvancePhase(activeCombatant.id)} style={styles.nextTurnBtn}>
-                <Text style={styles.nextTurnText}>AVANÇAR FASE</Text>
+      {isDesktop ? (
+        <View style={styles.hudGrid}>
+          {/* Coluna 1: Iniciativa */}
+          <View style={[styles.hudPanel, styles.hudInitCol]}>
+            <View style={styles.hudPanelHeader}>
+              <Text style={styles.hudPanelTitle}>Iniciativa ({combatants.length})</Text>
+              <TouchableOpacity
+                onPress={handleEndCombat}
+                style={[styles.endChipBtn, { backgroundColor: endCombatGhost.backgroundColor, borderColor: endCombatGhost.borderColor }]}
+              >
+                <Ionicons name="flag-outline" size={14} color={endCombatGhost.color} />
+                <Text style={[styles.endChipText, { color: endCombatGhost.color }]}>Encerrar</Text>
               </TouchableOpacity>
+            </View>
+            {rosterList}
+          </View>
+
+          {/* Coluna 2: Turno Ativo */}
+          <View style={[styles.hudPanel, styles.hudActiveCol]}>
+            {activeCombatant ? (
+              <>
+                <View style={styles.hudPanelHeader}>
+                  <Text style={styles.hudPanelTitle} numberOfLines={1}>
+                    Controlando: {activeCombatant.name}
+                  </Text>
+                  {(activeCombatant.currentPhaseIndex ?? 0) < (activeCombatant.phases?.length ?? 0) && (
+                    <TouchableOpacity onPress={() => handleAdvancePhase(activeCombatant.id)} style={styles.nextTurnBtn}>
+                      <Text style={styles.nextTurnText}>AVANÇAR FASE</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <ActiveTurnInterface combatant={activeCombatant} isGm={true} />
+              </>
+            ) : (
+              <View style={styles.hudEmptyBox}>
+                <Text style={styles.empty}>Nenhum combatente ativo.</Text>
+              </View>
             )}
           </View>
-          <ActiveTurnInterface combatant={activeCombatant} isGm={true} />
+
+          {/* Coluna 3: Histórico da Sessão */}
+          <View style={[styles.hudPanel, styles.hudLogCol]}>
+            <View style={styles.hudPanelHeader}>
+              <Text style={styles.hudPanelTitle}>Histórico da Sessão</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <CombatLog logs={logs} colors={colors} expanded />
+            </View>
+          </View>
         </View>
       ) : (
-        // VEZ DO PLAYER (Lista Passiva)
-        <FlatList
-          data={combatants}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-          renderItem={({ item }) => (
-            <GMCombatantCard
-              item={item}
-              isActive={item.id === activeTurnId}
-              colors={colors}
-              onUpdate={handleUpdateStat}
-              onRemove={handleRemoveCombatant}
-              onAdvancePhase={handleAdvancePhase}
-              onManageConditions={(c) => {
-                setSelectedConditionCombatant(c);
-                setConditionModalOpen(true);
-              }}
-            />
-          )}
-          ListEmptyComponent={
-            <Text style={styles.empty}>Nenhum combatente.</Text>
-          }
-        />
-      )}
+        <>
+          <CombatLog logs={logs} colors={colors} />
 
-      {(!isNpcTurn || showRoster) && (
-        <TouchableOpacity
-          onPress={handleEndCombat}
-          style={styles.fab}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="flag" size={20} color={colors.onGmFill} />
-        </TouchableOpacity>
+          {isNpcTurn && !showRoster ? (
+            // VEZ DO NPC (Controlador Ativo)
+            <View
+              style={{ flex: 1, borderTopWidth: 1, borderColor: colors.gmAccent }}
+            >
+              <View
+                style={{
+                  padding: 8,
+                  backgroundColor: colors.chipFill,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.chipBorder,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: colors.chipText, fontWeight: "bold" }}>
+                  🎮 CONTROLANDO: {activeCombatant.name}
+                </Text>
+                {(activeCombatant.currentPhaseIndex ?? 0) < (activeCombatant.phases?.length ?? 0) && (
+                  <TouchableOpacity onPress={() => handleAdvancePhase(activeCombatant.id)} style={styles.nextTurnBtn}>
+                    <Text style={styles.nextTurnText}>AVANÇAR FASE</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <ActiveTurnInterface combatant={activeCombatant} isGm={true} />
+            </View>
+          ) : (
+            rosterList
+          )}
+
+          {(!isNpcTurn || showRoster) && (
+            <TouchableOpacity
+              onPress={handleEndCombat}
+              style={styles.fab}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="flag" size={20} color={colors.onGmFill} />
+            </TouchableOpacity>
+          )}
+        </>
       )}
 
       {/* Modal Gerenciar Condições */}
@@ -303,6 +365,49 @@ const getStyles = (colors: Palette) =>
       borderColor: colors.gmAccent,
     },
     empty: { textAlign: "center", marginTop: 50, color: colors.textSecondary },
+    hudGrid: {
+      flex: 1,
+      flexDirection: "row",
+      gap: SPACE.md,
+      padding: SPACE.md,
+    },
+    hudPanel: {
+      backgroundColor: colors.surface,
+      borderRadius: RADIUS.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: "hidden",
+    },
+    hudInitCol: { flex: 0.26, minWidth: 230 },
+    hudActiveCol: { flex: 0.46 },
+    hudLogCol: { flex: 0.28, minWidth: 250 },
+    hudPanelHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: SPACE.xs,
+      paddingHorizontal: SPACE.sm,
+      paddingVertical: SPACE.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    hudPanelTitle: {
+      flex: 1,
+      color: colors.text,
+      fontSize: TYPE.body,
+      fontWeight: "800",
+    },
+    endChipBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: RADIUS.pill,
+      borderWidth: 1,
+    },
+    endChipText: { fontSize: TYPE.label, fontWeight: "700" },
+    hudEmptyBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: SPACE.lg },
     modalOverlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.7)",

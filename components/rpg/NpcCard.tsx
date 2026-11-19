@@ -7,6 +7,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface NpcCardProps {
   item: NpcTemplate;
+  focused?: boolean;
   onEdit: (item: NpcTemplate) => void;
   onDelete: (id: string) => void;
   onCombat: (item: NpcTemplate) => void;
@@ -15,6 +16,7 @@ interface NpcCardProps {
 
 export const NpcCard = ({
   item,
+  focused = false,
   onEdit,
   onDelete,
   onCombat,
@@ -39,7 +41,7 @@ export const NpcCard = ({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, focused && { borderColor: colors.gmAccent, borderWidth: 2 }]}>
       <TouchableOpacity
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.8}

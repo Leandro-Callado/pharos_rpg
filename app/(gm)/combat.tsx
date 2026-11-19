@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
@@ -7,10 +8,12 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 
 // Contextos e Hooks
+import { gmButton, RADIUS, SPACE, TYPE } from "@/constants/design-tokens";
 import { useAlert } from "@/context/AlertContext";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -26,6 +29,9 @@ export default function GMCombatScreen() {
   const { colors } = useTheme();
   const { showAlert } = useAlert();
   const { isConnected, sendMessage, submittedSavingThrows, clearSubmittedSavingThrows } = useWebSocket();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 920;
+  const router = useRouter();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -123,6 +129,24 @@ export default function GMCombatScreen() {
     conditions: [],
   };
 
+  const combatantList = (
+    <FlatList
+      data={combatants}
+      renderItem={({ item }) => <CombatantCard item={item} />}
+      keyExtractor={(i) => i.id}
+      contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+      ListEmptyComponent={
+        <Text style={styles.empty}>
+          A mesa está vazia.{"\n"}Adicione combatentes pelo Bestiário ou botão
+          abaixo.
+        </Text>
+      }
+    />
+  );
+
+  const solidBtn = gmButton(colors, "solid");
+  const ghostBtn = gmButton(colors, "ghost");
+
   return (
     <View style={styles.container}>
       {/* Header do Mestre */}
@@ -157,18 +181,53 @@ export default function GMCombatScreen() {
       </View>
 
       {/* Lista de Combatentes */}
-      <FlatList
-        data={combatants}
-        renderItem={({ item }) => <CombatantCard item={item} />}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-        ListEmptyComponent={
-          <Text style={styles.empty}>
-            A mesa está vazia.{"\n"}Adicione combatentes pelo Bestiário ou botão
-            abaixo.
-          </Text>
-        }
-      />
+      {isDesktop ? (
+        <View style={styles.desktopSplit}>
+          <View style={styles.desktopListCol}>{combatantList}</View>
+          <View style={styles.desktopSideCol}>
+            <View style={styles.prepCard}>
+              <Text style={styles.prepEyebrow}>Preparação de Combate</Text>
+              <Text style={styles.prepTitle}>
+                {combatants.length} {combatants.length === 1 ? "combatente" : "combatentes"}
+              </Text>
+              <Text style={styles.prepBody}>
+                {isConnected
+                  ? "Mesa conectada: combatentes sincronizam com os jogadores."
+                  : "Modo local: organize a ordem de iniciativa antes de iniciar os turnos."}
+              </Text>
+              <TouchableOpacity
+                style={[styles.prepBtn, { backgroundColor: solidBtn.backgroundColor, borderColor: solidBtn.borderColor }]}
+                onPress={() => router.push("/(gm)/gm-combat-screen")}
+              >
+                <Ionicons name="shield-outline" size={16} color={solidBtn.color} />
+                <Text style={[styles.prepBtnText, { color: solidBtn.color }]}>
+                  Abrir HUD de Turnos
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.prepBtn, { backgroundColor: ghostBtn.backgroundColor, borderColor: ghostBtn.borderColor }]}
+                onPress={() => setModalVisible(true)}
+              >
+                <Ionicons name="person-add-outline" size={16} color={ghostBtn.color} />
+                <Text style={[styles.prepBtnText, { color: ghostBtn.color }]}>
+                  Adicionar Manual
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.prepBtn, { backgroundColor: ghostBtn.backgroundColor, borderColor: ghostBtn.borderColor }]}
+                onPress={sortCombat}
+              >
+                <Ionicons name="filter-outline" size={16} color={ghostBtn.color} />
+                <Text style={[styles.prepBtnText, { color: ghostBtn.color }]}>
+                  Ordenar Iniciativa
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : (
+        combatantList
+      )}
 
       {/* Botão Flutuante (Add Manual) */}
       <TouchableOpacity
@@ -200,7 +259,7 @@ export default function GMCombatScreen() {
 
             <View style={{ flexDirection: "row", gap: 10 }}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, styles.rowInput]}
                 placeholder="HP"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
@@ -208,7 +267,7 @@ export default function GMCombatScreen() {
                 onChangeText={setManualHp}
               />
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, styles.rowInput]}
                 placeholder="Init"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
@@ -216,7 +275,7 @@ export default function GMCombatScreen() {
                 onChangeText={setManualInit}
               />
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, styles.rowInput]}
                 placeholder="CA"
                 placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
@@ -290,6 +349,41 @@ const getStyles = (colors: any) =>
       color: colors.textSecondary,
       lineHeight: 24,
     },
+    desktopSplit: {
+      flex: 1,
+      flexDirection: "row",
+      gap: SPACE.md,
+      paddingRight: SPACE.md,
+    },
+    desktopListCol: { flex: 1.35 },
+    desktopSideCol: { width: 320, paddingTop: SPACE.md },
+    prepCard: {
+      backgroundColor: colors.surface,
+      borderRadius: RADIUS.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: SPACE.md,
+      gap: SPACE.sm,
+    },
+    prepEyebrow: {
+      color: colors.gmAccent,
+      fontSize: TYPE.label,
+      fontWeight: "800",
+      textTransform: "uppercase",
+      letterSpacing: 0.8,
+    },
+    prepTitle: { color: colors.text, fontSize: TYPE.h2, fontWeight: "800" },
+    prepBody: { color: colors.textSecondary, fontSize: TYPE.body, lineHeight: 20 },
+    prepBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: SPACE.xs,
+      paddingVertical: 11,
+      borderRadius: RADIUS.md,
+      borderWidth: 1,
+    },
+    prepBtnText: { fontSize: TYPE.body, fontWeight: "700" },
 
     // FAB e Modal (Estilos mantidos para consistência visual)
     fab: {
@@ -323,6 +417,8 @@ const getStyles = (colors: any) =>
       backgroundColor: colors.surface,
       padding: 24,
       borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
       width: "100%",
       maxWidth: 400,
       elevation: 10,
@@ -342,9 +438,16 @@ const getStyles = (colors: any) =>
       color: colors.text,
       borderWidth: 1,
       borderColor: colors.border,
+      minWidth: 0,
+    },
+    rowInput: {
+      flex: 1,
+      minWidth: 0,
     },
     addBtn: {
       backgroundColor: colors.gmFill,
+      borderWidth: 1,
+      borderColor: colors.gmAccent,
       padding: 14,
       borderRadius: 8,
       alignItems: "center",

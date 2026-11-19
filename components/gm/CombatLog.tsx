@@ -4,9 +4,10 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 interface CombatLogProps {
   logs: string[];
   colors: any; // Poderia usar useTheme internamente, mas aqui recebe props
+  expanded?: boolean;
 }
 
-const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
+const CombatLogComponent = ({ logs, colors, expanded = false }: CombatLogProps) => {
   const flatListRef = useRef<FlatList>(null);
   const styles = getStyles(colors);
 
@@ -20,6 +21,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
     <View
       style={[
         styles.logContainer,
+        expanded && styles.logContainerExpanded,
         { backgroundColor: colors.background, borderColor: colors.gmAccent },
       ]}
     >
@@ -30,7 +32,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
         ref={flatListRef}
         data={logs}
         keyExtractor={(_, index) => index.toString()}
-        style={{ maxHeight: 120 }}
+        style={expanded ? { flex: 1 } : { maxHeight: 120 }}
         contentContainerStyle={{ padding: 8 }}
         renderItem={({ item }) => (
           <Text style={[styles.logText, { color: colors.text }]}>
@@ -51,6 +53,7 @@ const CombatLogComponent = ({ logs, colors }: CombatLogProps) => {
 export const CombatLog = React.memo(CombatLogComponent, (prev, next) => {
   return (
     prev.colors === next.colors &&
+    prev.expanded === next.expanded &&
     prev.logs.length === next.logs.length &&
     (prev.logs.length === 0 ||
       prev.logs[prev.logs.length - 1] === next.logs[next.logs.length - 1])
@@ -65,6 +68,10 @@ const getStyles = (colors: any) => StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     overflow: "hidden",
+  },
+  logContainerExpanded: {
+    flex: 1,
+    margin: 12,
   },
   // Banda do terminal: fill declarado da paleta, não tint translúcido.
   logHeader: {
