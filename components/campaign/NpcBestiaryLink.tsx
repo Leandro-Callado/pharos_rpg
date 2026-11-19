@@ -58,7 +58,7 @@ export function NpcBestiaryLink({ campaignId, npcId, baseUrl, sessionToken, colo
 
   const button = (label: string, action: () => void, disabled = false) => (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={action} style={[touchTarget, webPointer]}>
-      <Text style={{ color: disabled ? colors.textSecondary : colors.primary }}>{label}</Text>
+      <Text style={{ color: disabled ? colors.textSecondary : colors.gmAccent }}>{label}</Text>
     </TouchableOpacity>
   );
 

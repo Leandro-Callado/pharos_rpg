@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle } from "@/constants/design-tokens";
+import { gmButton } from "@/constants/design-tokens";
 import { CampaignApiError, createCampaignApi, PreparationToken } from "@/services/campaignApi";
 import * as Clipboard from "expo-clipboard";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -121,7 +121,7 @@ export function PreparationCredentials({ campaignId, baseUrl, sessionToken, colo
         style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.inputBg }]} />
       <Button label="Gerar credencial" disabled={busy || !!secret} colors={colors} onPress={issue} />
       {!!secret && (
-        <View style={[styles.secret, { borderColor: colors.primary }]}>
+        <View style={[styles.secret, { borderColor: colors.gmAccent }]}>
           <Text style={{ color: colors.text, fontWeight: "700" }}>Copie agora: o valor não será exibido novamente.</Text>
           <Text selectable accessibilityLabel="Credencial gerada" style={{ color: colors.text }}>{secret}</Text>
           <Button label="Copiar credencial" colors={colors} onPress={copySecret} />
@@ -130,7 +130,7 @@ export function PreparationCredentials({ campaignId, baseUrl, sessionToken, colo
       )}
       {!!error && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
       {!!notice && <Text accessibilityRole="alert" style={{ color: colors.text }}>{notice}</Text>}
-      {busy && <ActivityIndicator accessibilityLabel="Carregando credenciais" color={colors.primary} />}
+      {busy && <ActivityIndicator accessibilityLabel="Carregando credenciais" color={colors.gmAccent} />}
       <Button label="Atualizar lista" disabled={busy} colors={colors} onPress={refresh} />
       {!busy && items.length === 0 && <Text style={{ color: colors.textSecondary }}>Nenhuma credencial criada.</Text>}
       {items.map((item) => (
@@ -159,10 +159,11 @@ export function PreparationCredentials({ campaignId, baseUrl, sessionToken, colo
 function Button({ label, onPress, colors, disabled = false }: {
   label: string; onPress: () => void; colors: ThemeColors; disabled?: boolean;
 }) {
+  const btn = gmButton(colors, disabled ? "disabled" : "solid");
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
-      onPress={onPress} style={[styles.button, buttonStyle(colors, "primary", disabled ? "disabled" : "solid")]}>
-      <Text style={[styles.buttonText, { color: disabled ? colors.text : colors.onPrimary }]}>{label}</Text>
+      onPress={onPress} style={[styles.button, btn]}>
+      <Text style={[styles.buttonText, { color: btn.color }]}>{label}</Text>
     </TouchableOpacity>
   );
 }

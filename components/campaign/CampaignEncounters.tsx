@@ -1,5 +1,5 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle, chipFor, type ChipSemantic } from "@/constants/design-tokens";
+import { chipFor, chipWith, gmButton, type ChipSemantic } from "@/constants/design-tokens";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { EncounterBestiaryPicker } from "./EncounterBestiaryPicker";
 import {
@@ -8,7 +8,7 @@ import {
   CampaignEncounterMonster,
   EncounterStatus,
 } from "@/services/campaignApi";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -153,14 +153,14 @@ export function CampaignEncounters({
             onPress={() => setFilter("all")}
             style={[
               styles.filterChip,
-              filter === "all" && chipFor(colors),
+              filter === "all" && chipWith(colors, colors.gmAccent),
               webPointer,
             ]}
           >
             <Text
               style={[
                 styles.filterText,
-                { color: filter === "all" ? chipFor(colors).color : colors.text },
+                { color: filter === "all" ? chipWith(colors, colors.gmAccent).color : colors.text },
               ]}
             >
               Todos ({encounters.length})
@@ -201,12 +201,13 @@ export function CampaignEncounters({
             }}
             style={[
               styles.createButton,
-              { backgroundColor: colors.primary },
+              gmButton(colors, "solid"),
+              { borderWidth: 1 },
               webPointer,
             ]}
           >
-            <Ionicons name="add" size={18} color={colors.onPrimary} />
-            <Text style={styles.createButtonText}>Novo Encontro</Text>
+            <Ionicons name="add" size={18} color={gmButton(colors, "solid").color} />
+            <Text style={[styles.createButtonText, { color: gmButton(colors, "solid").color }]}>Novo Encontro</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -334,10 +335,10 @@ export function CampaignEncounters({
               />
               <TouchableOpacity
                 onPress={handleAddMonster}
-                style={[styles.addMonsterBtn, { backgroundColor: colors.primary }, webPointer]}
+                style={[styles.addMonsterBtn, gmButton(colors, "solid"), { borderWidth: 1 }, webPointer]}
               >
-                <Ionicons name="add" size={16} color={colors.onPrimary} />
-                <Text style={{ color: colors.onPrimary, fontWeight: "600", fontSize: 12 }}>Add</Text>
+                <Ionicons name="add" size={16} color={gmButton(colors, "solid").color} />
+                <Text style={{ color: gmButton(colors, "solid").color, fontWeight: "600", fontSize: 12 }}>Add</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -354,13 +355,13 @@ export function CampaignEncounters({
               onPress={handleSubmit}
               style={[
                 styles.saveBtn,
-                buttonStyle(colors, "primary", !name.trim() || busy ? "disabled" : "solid"),
+                gmButton(colors, !name.trim() || busy ? "disabled" : "solid"),
                 webPointer,
               ]}
             >
               <Text
                 style={{
-                  color: !name.trim() || busy ? colors.text : colors.onPrimary,
+                  color: gmButton(colors, !name.trim() || busy ? "disabled" : "solid").color,
                   fontWeight: "bold",
                 }}
               >
@@ -374,7 +375,7 @@ export function CampaignEncounters({
       {/* Lista de Encontros */}
       {filtered.length === 0 ? (
         <View style={[styles.emptyContainer, { borderColor: colors.border }]}>
-          <MaterialCommunityIcons name="sword-cross" size={40} color={colors.textSecondary} />
+          <Ionicons name="flash-outline" size={40} color={colors.textSecondary} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Nenhum encontro pré-montado encontrado neste filtro.
           </Text>
@@ -472,7 +473,7 @@ export function CampaignEncounters({
                         webPointer,
                       ]}
                     >
-                      <MaterialCommunityIcons name="sword-cross" size={16} color={launchChip.color} />
+                      <Ionicons name="flash-outline" size={16} color={launchChip.color} />
                       <Text style={[styles.launchButtonText, { color: launchChip.color }]}>Lançar no Combate</Text>
                     </TouchableOpacity>
                   )}
@@ -484,7 +485,7 @@ export function CampaignEncounters({
                         onPress={() => handleStartEdit(encounter)}
                         style={[styles.iconBtn, { borderColor: colors.border }, webPointer]}
                       >
-                        <Ionicons name="pencil" size={16} color={colors.primary} />
+                        <Ionicons name="pencil-outline" size={16} color={colors.gmAccent} />
                       </TouchableOpacity>
                     )}
                     {onDeleteEncounter && (

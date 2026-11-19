@@ -1,8 +1,9 @@
 import { ThemeColors } from "@/constants/theme";
-import { buttonStyle, chipFor, type ChipSemantic } from "@/constants/design-tokens";
+import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
+import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { CampaignQuest, CampaignQuestInput, QuestStatus, QuestVisibility } from "@/services/campaignApi";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -100,12 +101,15 @@ export function CampaignQuests({
     return q.status === filter;
   });
 
+  const accentColor = campaignAccentColor(colors, isGm);
+  const actionBtn = campaignButtonStyle(colors, isGm, "solid");
+
   return (
     <View style={styles.container}>
       {/* Cabeçalho da Seção */}
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderLeft}>
-          <MaterialCommunityIcons name="target" size={20} color={colors.primary} />
+          <Ionicons name="flag-outline" size={20} color={accentColor} />
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Quadro de Missões (Quests)</Text>
           <View style={[styles.countBadge, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
             <Text style={[styles.countText, { color: colors.textSecondary }]}>{quests.length}</Text>
@@ -116,10 +120,10 @@ export function CampaignQuests({
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => setShowForm(true)}
-            style={[styles.addButton, { backgroundColor: colors.primary }, webPointer]}
+            style={[styles.addButton, { backgroundColor: actionBtn.backgroundColor, borderColor: actionBtn.borderColor, borderWidth: 1 }, webPointer]}
           >
-            <Ionicons name="add" size={16} color={colors.onPrimary} />
-            <Text style={styles.addButtonText}>Nova Missão</Text>
+            <Ionicons name="add" size={16} color={actionBtn.color} />
+            <Text style={[styles.addButtonText, { color: actionBtn.color }]}>Nova Missão</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -128,6 +132,7 @@ export function CampaignQuests({
       <View style={styles.filterRow}>
         {(["all", "active", "completed", "failed"] as const).map((opt) => {
           const isSelected = filter === opt;
+          const pillStyle = campaignButtonStyle(colors, isGm, isSelected ? "solid" : "ghost");
           return (
             <TouchableOpacity
               key={opt}
@@ -135,8 +140,8 @@ export function CampaignQuests({
               style={[
                 styles.filterPill,
                 {
-                  backgroundColor: isSelected ? colors.primary : colors.inputBg,
-                  borderColor: isSelected ? colors.primary : colors.border,
+                  backgroundColor: isSelected ? pillStyle.backgroundColor : colors.inputBg,
+                  borderColor: isSelected ? pillStyle.borderColor : colors.border,
                 },
                 webPointer,
               ]}
@@ -144,7 +149,7 @@ export function CampaignQuests({
               <Text
                 style={[
                   styles.filterPillText,
-                  { color: isSelected ? colors.onPrimary : colors.text },
+                  { color: isSelected ? pillStyle.color : colors.text },
                 ]}
               >
                 {opt === "all" ? "Todas" : STATUS_LABELS[opt]}
@@ -275,14 +280,14 @@ export function CampaignQuests({
               onPress={handleSubmit}
               style={[
                 styles.primaryButton,
-                buttonStyle(colors, "primary", busy || !title.trim() ? "disabled" : "solid"),
+                campaignButtonStyle(colors, isGm, busy || !title.trim() ? "disabled" : "solid"),
                 webPointer,
               ]}
             >
               <Text
                 style={[
                   styles.primaryButtonText,
-                  (busy || !title.trim()) && { color: colors.text },
+                  { color: campaignButtonStyle(colors, isGm, busy || !title.trim() ? "disabled" : "solid").color },
                 ]}>
                 {editingId ? "Salvar Alterações" : "Criar Missão"}
               </Text>
@@ -294,7 +299,7 @@ export function CampaignQuests({
       {/* Lista de Quests */}
       {filteredQuests.length === 0 ? (
         <View style={[styles.emptyContainer, { borderColor: colors.border }]}>
-          <MaterialCommunityIcons name="flag-checkered" size={36} color={colors.textSecondary} />
+          <Ionicons name="flag-outline" size={36} color={colors.textSecondary} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Nenhuma missão encontrada neste filtro.
           </Text>
@@ -348,7 +353,7 @@ export function CampaignQuests({
                         onPress={() => handleStartEdit(quest)}
                         style={[styles.iconBtn, webPointer]}
                       >
-                        <Ionicons name="pencil-outline" size={16} color={colors.primary} />
+                        <Ionicons name="pencil-outline" size={16} color={accentColor} />
                       </TouchableOpacity>
                       {onDeleteQuest && (
                         <TouchableOpacity
@@ -371,7 +376,7 @@ export function CampaignQuests({
 
                 {quest.reward ? (
                   <View style={styles.rewardRow}>
-                    <MaterialCommunityIcons name="gift-outline" size={16} color={colors.gold} />
+                    <Ionicons name="gift-outline" size={16} color={colors.gold} />
                     <Text style={[styles.rewardText, { color: colors.text }]}>
                       Recompensa: <Text style={{ fontWeight: "bold" }}>{quest.reward}</Text>
                     </Text>

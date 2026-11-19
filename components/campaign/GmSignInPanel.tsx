@@ -127,21 +127,23 @@ function ModeTab({ colors, label, selected, onPress }: ModeTabProps) {
 }
 
 const styles = StyleSheet.create({
-  outer: { width: "100%", alignItems: "center" },
+  outer: { width: "100%", alignItems: "center", paddingTop: SPACE.md },
   outerDesktop: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "stretch",
     justifyContent: "center",
     gap: SPACE.lg,
-    maxWidth: 940,
+    maxWidth: 960,
     alignSelf: "center",
+    paddingTop: SPACE.xl,
   },
   introCard: {
     flex: 0.9,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    padding: SPACE.lg,
-    gap: SPACE.sm,
+    padding: SPACE.xl,
+    gap: SPACE.md,
+    justifyContent: "center",
   },
   introPill: {
     flexDirection: "row",
@@ -155,13 +157,13 @@ const styles = StyleSheet.create({
   },
   introPillText: { fontSize: TYPE.label, fontWeight: "700" },
   introTitle: { fontSize: TYPE.h1, fontWeight: "800", marginTop: 4 },
-  introBody: { fontSize: TYPE.body, lineHeight: 20 },
-  introHints: { gap: SPACE.xs, marginTop: SPACE.xs },
+  introBody: { fontSize: TYPE.body, lineHeight: 22 },
+  introHints: { gap: SPACE.sm, marginTop: SPACE.xs },
   hintRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   hintText: { flex: 1, fontSize: TYPE.label, lineHeight: 18 },
-  wrapper: { width: "100%", alignItems: "center", gap: 12 },
+  wrapper: { width: "100%", alignItems: "stretch", gap: 12 },
   wrapperDesktop: { flex: 1.1 },
-  tabs: { flexDirection: "row", gap: 8, marginBottom: 4 },
-  tab: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
+  tabs: { flexDirection: "row", gap: 8, marginBottom: 4, width: "100%", maxWidth: 440, alignSelf: "center" },
+  tab: { flex: 1, alignItems: "center", borderWidth: 1, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   tabText: { fontSize: 14, fontWeight: "600" },
 });

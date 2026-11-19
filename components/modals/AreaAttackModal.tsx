@@ -108,7 +108,9 @@ export const AreaAttackModal = ({
   incomingSubmissions,
 }: AreaAttackModalProps) => {
   const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const styles = useMemo(() => getStyles(colors, isGm), [colors, isGm]);
+  const accentText = isGm ? colors.gmAccent : colors.primary;
+  const accentInk = isGm ? colors.onGmFill : colors.onPrimary;
   const warningChip = chipFor(colors, "warning");
   const successChip = chipFor(colors, "success");
   const errorChip = chipFor(colors, "error");
@@ -488,7 +490,7 @@ export const AreaAttackModal = ({
               <MaterialCommunityIcons
                 name="image-filter-vintage"
                 size={22}
-                color={colors.primary}
+                color={accentText}
               />
               <Text style={styles.title}>
                 {step === 1 ? "Ataque em Área: Alvos" : "Ataque em Área: Resolução"}
@@ -548,7 +550,7 @@ export const AreaAttackModal = ({
                         ]}
                       >
                         {isSelected && (
-                          <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
+                          <Ionicons name="checkmark" size={16} color={accentInk} />
                         )}
                       </View>
 
@@ -565,7 +567,7 @@ export const AreaAttackModal = ({
                             {isGm ? `HP ${item.hp.current}/${item.hp.max}` : status}
                           </Text>
                           {" • "}
-                          <Text style={{ color: colors.primary }}>
+                          <Text style={{ color: accentText }}>
                             {saveAttribute.substring(0, 3).toUpperCase()}: {mod >= 0 ? `+${mod}` : mod}
                           </Text>
                         </Text>
@@ -798,7 +800,7 @@ export const AreaAttackModal = ({
                     style={styles.rollAllBtn}
                     onPress={handleRollAllSaves}
                   >
-                    <MaterialCommunityIcons name="dice-multiple" size={15} color={colors.onPrimary} />
+                    <MaterialCommunityIcons name="dice-multiple" size={15} color={isGm ? colors.gmAccent : colors.onWarning} />
                     <Text style={styles.rollAllBtnText}>ROLAR TODAS</Text>
                   </TouchableOpacity>
                 </View>
@@ -850,7 +852,7 @@ export const AreaAttackModal = ({
                         style={styles.singleRollBtn}
                         onPress={() => handleRollTargetSave(target)}
                       >
-                        <MaterialCommunityIcons name="dice-d20" size={16} color={colors.primary} />
+                        <MaterialCommunityIcons name="dice-d20" size={16} color={accentText} />
                         <Text style={styles.singleRollText}>
                           {hasRolled ? `${state.roll} (${state.total})` : "Rolar d20"}
                         </Text>
@@ -921,7 +923,7 @@ export const AreaAttackModal = ({
                 <MaterialCommunityIcons
                   name="flash"
                   size={20}
-                  color={parseInt(baseDamage, 10) === 0 ? colors.text : colors.onPrimary}
+                  color={parseInt(baseDamage, 10) === 0 ? colors.text : accentInk}
                 />
                 <Text
                   style={[
@@ -948,7 +950,10 @@ export const AreaAttackModal = ({
   );
 };
 
-const getStyles = (colors: Palette) => {
+const getStyles = (colors: Palette, isGm: boolean) => {
+  const accentBg = isGm ? colors.gmFill : colors.primary;
+  const accentInk = isGm ? colors.onGmFill : colors.onPrimary;
+  const accentBorder = isGm ? colors.gmAccent : colors.primary;
   const warningChip = chipFor(colors, "warning");
   const successChip = chipFor(colors, "success");
   const errorChip = chipFor(colors, "error");
@@ -1014,7 +1019,7 @@ const getStyles = (colors: Palette) => {
     targetRowSelected: {
       backgroundColor: colors.chipFill,
       borderLeftWidth: 3,
-      borderLeftColor: colors.primary,
+      borderLeftColor: accentBorder,
     },
     checkbox: {
       width: 22,
@@ -1027,8 +1032,8 @@ const getStyles = (colors: Palette) => {
       justifyContent: "center",
     },
     checkboxSelected: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      backgroundColor: accentBg,
+      borderColor: accentBorder,
     },
     targetName: {
       fontSize: 14,
@@ -1053,12 +1058,14 @@ const getStyles = (colors: Palette) => {
     selectedCount: {
       fontSize: 13,
       fontWeight: "600",
-      color: colors.primary,
+      color: accentBorder,
       marginBottom: 8,
       textAlign: "center",
     },
     continueBtn: {
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 12,
       borderRadius: 8,
       alignItems: "center",
@@ -1071,7 +1078,7 @@ const getStyles = (colors: Palette) => {
       borderStyle: "solid",
     },
     continueBtnText: {
-      color: colors.onPrimary,
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 14,
     },
@@ -1109,8 +1116,8 @@ const getStyles = (colors: Palette) => {
       backgroundColor: colors.inputBg,
     },
     attrPillSelected: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
+      backgroundColor: accentBg,
+      borderColor: accentBorder,
     },
     attrPillText: {
       fontSize: 12,
@@ -1118,7 +1125,7 @@ const getStyles = (colors: Palette) => {
       color: colors.text,
     },
     attrPillTextSelected: {
-      color: colors.onPrimary,
+      color: accentInk,
     },
     row: {
       flexDirection: "row",
@@ -1139,7 +1146,7 @@ const getStyles = (colors: Palette) => {
       alignItems: "center",
     },
     toggleBtnActive: {
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
     },
     toggleBtnText: {
       fontSize: 12,
@@ -1147,20 +1154,22 @@ const getStyles = (colors: Palette) => {
       color: colors.text,
     },
     toggleBtnTextActive: {
-      color: colors.onPrimary,
+      color: accentInk,
     },
     rollDamageBtn: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: colors.warning,
+      backgroundColor: isGm ? colors.chipFill : colors.warning,
+      borderWidth: 1,
+      borderColor: isGm ? colors.gmAccent : colors.warning,
       paddingVertical: 11,
       borderRadius: 8,
       marginTop: 4,
     },
     rollDamageBtnText: {
-      color: colors.onWarning,
+      color: isGm ? colors.gmAccent : colors.onWarning,
       fontWeight: "bold",
       fontSize: 13,
     },
@@ -1189,13 +1198,15 @@ const getStyles = (colors: Palette) => {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      backgroundColor: colors.primary,
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 8,
     },
     rollAllBtnText: {
-      color: colors.onPrimary,
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 12,
     },
@@ -1203,7 +1214,9 @@ const getStyles = (colors: Palette) => {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: colors.secondary,
+      backgroundColor: isGm ? colors.chipFill : colors.secondary,
+      borderWidth: 1,
+      borderColor: isGm ? colors.gmAccent : colors.secondary,
       paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: 8,
@@ -1216,7 +1229,7 @@ const getStyles = (colors: Palette) => {
       borderStyle: "solid",
     },
     requestPlayersBtnText: {
-      color: colors.onSecondary,
+      color: isGm ? colors.gmAccent : colors.onSecondary,
       fontWeight: "bold",
       fontSize: 11,
     },
@@ -1411,12 +1424,14 @@ const getStyles = (colors: Palette) => {
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: colors.error,
+      backgroundColor: accentBg,
+      borderWidth: 1,
+      borderColor: accentBorder,
       paddingVertical: 14,
       borderRadius: 8,
     },
     confirmBtnText: {
-      color: colors.onError,
+      color: accentInk,
       fontWeight: "bold",
       fontSize: 14,
     },

@@ -22,7 +22,7 @@ import { CampaignSessions } from "./CampaignSessions";
 import { CampaignQuests } from "./CampaignQuests";
 import { CampaignEncounters } from "./CampaignEncounters";
 import { CampaignNpcList } from "./CampaignNpcList";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
@@ -95,7 +95,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <View style={styles.topBarLeft}>
           <View style={[styles.roleBadge, gmChip]}>
-            <MaterialCommunityIcons name="shield-crown" size={20} color={gmChip.color} />
+            <Ionicons name="shield-half-outline" size={20} color={gmChip.color} />
             <Text style={[styles.roleBadgeText, { color: gmChip.color }]}>Mestre</Text>
           </View>
           <Text style={[styles.topBarTitle, { color: colors.text }]}>
@@ -264,7 +264,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <MaterialCommunityIcons name="compass-outline" size={54} color={colors.textSecondary} />
+              <Ionicons name="compass-outline" size={54} color={colors.textSecondary} />
               <Text style={[styles.placeholderTitle, { color: colors.text }]}>
                 Selecione uma Campanha
               </Text>
@@ -375,8 +375,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="calendar-clock"
+                  <Ionicons
+                    name="calendar-outline"
                     size={16}
                     color={tab === "sessions" ? colors.gmAccent : colors.textSecondary}
                   />
@@ -400,8 +400,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="target"
+                  <Ionicons
+                    name="flag-outline"
                     size={16}
                     color={tab === "quests" ? colors.gmAccent : colors.textSecondary}
                   />
@@ -425,8 +425,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="sword-cross"
+                  <Ionicons
+                    name="flash-outline"
                     size={16}
                     color={tab === "encounters" ? colors.gmAccent : colors.textSecondary}
                   />
@@ -450,8 +450,8 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="account-group-outline"
+                  <Ionicons
+                    name="person-add-outline"
                     size={16}
                     color={tab === "npcs" ? colors.gmAccent : colors.textSecondary}
                   />
@@ -668,6 +668,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                 <>
                   <CampaignJournalEditor
                     colors={colors}
+                    isGm={true}
                     draft={props.draft}
                     editing={props.editingEntry}
                     busy={busy}
@@ -679,6 +680,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
 
                   <CampaignJournalList
                     colors={colors}
+                    isGm={true}
                     entries={props.entries}
                     onEdit={props.onEditEntry}
                     onDelete={props.onDeleteEntry}
