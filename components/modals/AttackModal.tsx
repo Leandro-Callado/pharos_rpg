@@ -721,6 +721,7 @@ const getStyles = (colors: any) =>
       textAlign: "center",
       fontSize: 18,
       fontWeight: "bold",
+      minWidth: 0,
     },
     divider: { height: 1, backgroundColor: colors.border, marginBottom: 16 },
 

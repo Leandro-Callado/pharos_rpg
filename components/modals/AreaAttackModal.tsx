@@ -1093,6 +1093,7 @@ const getStyles = (colors: Palette) => {
       fontSize: 14,
       borderWidth: 1,
       borderColor: colors.border,
+      minWidth: 0,
     },
     attrScroll: {
       flexDirection: "row",

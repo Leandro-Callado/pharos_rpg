@@ -329,6 +329,7 @@ const getStyles = (colors: any) =>
       fontSize: 16,
       backgroundColor: colors.inputBg,
       color: colors.text,
+      minWidth: 0,
     },
     // Stepper
     stepper: {

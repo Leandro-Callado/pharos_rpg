@@ -1587,6 +1587,7 @@ const getStyles = (colors: any) =>
       padding: 12,
       color: colors.text,
       fontSize: 16,
+      minWidth: 0,
     },
     textArea: { minHeight: 150, textAlignVertical: "top" },
     row: { flexDirection: "row", gap: 0 },

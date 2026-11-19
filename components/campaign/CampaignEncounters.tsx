@@ -622,6 +622,7 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   addMonsterRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
     alignItems: "center",
   },
@@ -631,6 +632,7 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
     fontSize: 12,
+    minWidth: 0,
   },
   addMonsterBtn: {
     flexDirection: "row",
