@@ -3,8 +3,8 @@ import { MOTION } from "@/constants/design-tokens";
 import { useTheme } from "@/context/ThemeContext";
 import { motionDuration, useIsReducedMotion } from "@/utils/motion";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -12,18 +12,22 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-const DICES = [4, 6, 8, 10, 12, 20, 100];
+const DICES_TOP_ROW = [4, 6, 8, 10];
+const DICES_BOTTOM_ROW = [12, 20, 100];
 
 interface DiceRollerProps {
   onRoll: (sides: number, result: number) => void;
   color?: string;
   inkColor?: string;
+  compact?: boolean;
 }
 
 interface DiceButtonProps {
   sides: number;
   btnColor: string;
   textColor: string;
+  singleRow: boolean;
+  compact: boolean;
   onRoll: (sides: number, result: number) => void;
   styles: ReturnType<typeof getStyles>;
 }
@@ -32,6 +36,8 @@ const DiceButton = ({
   sides,
   btnColor,
   textColor,
+  singleRow,
+  compact,
   onRoll,
   styles,
 }: DiceButtonProps) => {
@@ -67,48 +73,77 @@ const DiceButton = ({
       <Animated.View style={iconAnimStyle}>
         <MaterialCommunityIcons
           name={sides === 100 ? "decagram-outline" : (`dice-d${sides}` as any)}
-          size={32}
+          size={singleRow && compact ? 22 : 26}
           color={textColor}
         />
       </Animated.View>
-      <Text style={[styles.diceText, { color: textColor }]}>D{sides}</Text>
+      <Text
+        style={[
+          styles.diceText,
+          singleRow && compact && styles.diceTextCompact,
+          { color: textColor },
+        ]}
+      >
+        D{sides}
+      </Text>
     </ScalePressable>
   );
 };
 
-export const DiceRoller = ({ onRoll, color, inkColor }: DiceRollerProps) => {
+export const DiceRoller = ({ onRoll, color, inkColor, compact = false }: DiceRollerProps) => {
   const { colors } = useTheme();
-  const styles = useMemo(() => getStyles(), []);
+  const { width } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(0);
+  const singleRow = containerWidth > 0 ? containerWidth >= 420 : width >= 1120;
+  const styles = useMemo(() => getStyles(singleRow, compact), [singleRow, compact]);
   const btnColor = color || colors.primary;
   const textColor = inkColor || colors.onPrimary;
 
+  const renderTile = (d: number) => (
+    <DiceButton
+      key={d}
+      sides={d}
+      btnColor={btnColor}
+      textColor={textColor}
+      singleRow={singleRow}
+      compact={compact}
+      onRoll={onRoll}
+      styles={styles}
+    />
+  );
+
   return (
-    <View style={styles.grid}>
-      {DICES.map((d) => (
-        <DiceButton
-          key={d}
-          sides={d}
-          btnColor={btnColor}
-          textColor={textColor}
-          onRoll={onRoll}
-          styles={styles}
-        />
-      ))}
+    <View
+      style={styles.stack}
+      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+    >
+      {singleRow ? (
+        <View style={styles.row}>{[...DICES_TOP_ROW, ...DICES_BOTTOM_ROW].map(renderTile)}</View>
+      ) : (
+        <>
+          <View style={styles.row}>{DICES_TOP_ROW.map(renderTile)}</View>
+          <View style={styles.row}>{DICES_BOTTOM_ROW.map(renderTile)}</View>
+        </>
+      )}
     </View>
   );
 };
 
-const getStyles = () =>
+const getStyles = (singleRow: boolean, compact: boolean) =>
   StyleSheet.create({
-    grid: {
+    stack: {
+      gap: compact ? 8 : 10,
+    },
+    row: {
       flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 12,
-      justifyContent: "center", // Centraliza os dados
+      gap: singleRow ? (compact ? 6 : 8) : 10,
+      justifyContent: "center",
     },
     diceBtn: {
-      width: "30%", // 3 por linha aproximadamente
-      aspectRatio: 1, // Mantém quadrado
+      flex: singleRow ? 1 : 0,
+      width: singleRow ? undefined : "22%",
+      minWidth: singleRow ? 0 : 72,
+      height: singleRow ? (compact ? 64 : 76) : 74,
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
@@ -122,5 +157,9 @@ const getStyles = () =>
       fontWeight: "bold",
       marginTop: 4,
       fontSize: 14,
+    },
+    diceTextCompact: {
+      marginTop: 3,
+      fontSize: 12,
     },
   });

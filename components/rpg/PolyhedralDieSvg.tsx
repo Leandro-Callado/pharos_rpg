@@ -76,7 +76,7 @@ export function PolyhedralDieSvg({
   useEffect(() => {
     if (spinKey === 0) return;
 
-    const totalMs = motionDuration(460, isReducedMotion);
+    const totalMs = motionDuration(200, isReducedMotion);
     if (totalMs === 0) {
       dieRotate.value = 0;
       dieScaleX.value = 1;
@@ -135,7 +135,7 @@ export function PolyhedralDieSvg({
   useEffect(() => {
     if (impactKey === 0) return;
 
-    const burstMs = motionDuration(420, isReducedMotion);
+    const burstMs = motionDuration(280, isReducedMotion);
     if (burstMs === 0) {
       ringDashOffset.value = 0;
       burstOpacity.value = 0;
