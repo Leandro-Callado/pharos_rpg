@@ -1,5 +1,6 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor } from "@/constants/design-tokens";
+import { extractMemberPetSummary } from "@/utils/memberPetSummary";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -35,6 +36,7 @@ export function MemberSheetModal({
   const attributes = sheet?.attributes || {};
   const equipment = sheet?.equipment || {};
   const silver = sheet?.silver ?? 0;
+  const petSummary = extractMemberPetSummary(sheet);
   // Badges do kit: fill neutro opaco, ink e filete resolvidos por paleta.
   const styles = getStyles(colors);
   const classChip = chipFor(colors, "primary");
@@ -236,6 +238,85 @@ export function MemberSheetModal({
                     </View>
                   )}
                 </View>
+
+                {petSummary && (
+                  <View style={[styles.petSection, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
+                    <View style={styles.petHeader}>
+                      <View style={styles.petTitleRow}>
+                        <Ionicons name="paw" size={16} color={colors.gmAccent} />
+                        <Text style={[styles.petTitle, { color: colors.text }]}>
+                          Companheiro / Pet: {petSummary.name}
+                        </Text>
+                      </View>
+                      <View style={[styles.badge, chipFor(colors, "secondary")]}>
+                        <Text style={[styles.badgeText, { color: chipFor(colors, "secondary").color }]}>
+                          {petSummary.species} • Nv {petSummary.level}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.petStatsRow}>
+                      <Text style={[styles.petStatPill, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}>
+                        PV {petSummary.maxHp}
+                      </Text>
+                      <Text style={[styles.petStatPill, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}>
+                        CA {petSummary.armorClass}
+                      </Text>
+                      <Text style={[styles.petStatPill, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}>
+                        Foco {petSummary.maxFocus}
+                      </Text>
+                      <Text style={[styles.petStatPill, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]}>
+                        Desl. {petSummary.speed}
+                      </Text>
+                    </View>
+
+                    <View style={styles.attributeGrid}>
+                      {petSummary.attributes.map((attr) => (
+                        <View
+                          key={`pet-${attr.key}`}
+                          style={[styles.attrCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                        >
+                          <Text style={[styles.attrLabel, { color: colors.textSecondary }]}>{attr.label}</Text>
+                          <Text style={[styles.attrValue, { color: colors.text }]}>{attr.value}</Text>
+                          <View style={[styles.modPill, { backgroundColor: colors.primary }]}>
+                            <Text style={styles.modText}>{attr.modText}</Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+
+                    {(petSummary.meleeLabel || petSummary.rangedLabel) && (
+                      <View style={styles.petMetaGroup}>
+                        {petSummary.meleeLabel && (
+                          <Text style={[styles.petMetaLine, { color: colors.text }]}>
+                            Corpo a corpo: <Text style={{ fontWeight: "600" }}>{petSummary.meleeLabel}</Text>
+                          </Text>
+                        )}
+                        {petSummary.rangedLabel && (
+                          <Text style={[styles.petMetaLine, { color: colors.text }]}>
+                            À distância: <Text style={{ fontWeight: "600" }}>{petSummary.rangedLabel}</Text>
+                          </Text>
+                        )}
+                      </View>
+                    )}
+
+                    {petSummary.stanceNames.length > 0 && (
+                      <Text style={[styles.petMetaLine, { color: colors.textSecondary }]}>
+                        Posturas: {petSummary.stanceNames.join(", ")}
+                      </Text>
+                    )}
+                    {petSummary.skillNames.length > 0 && (
+                      <Text style={[styles.petMetaLine, { color: colors.textSecondary }]}>
+                        Habilidades: {petSummary.skillNames.join(", ")}
+                      </Text>
+                    )}
+                    {petSummary.spellNames.length > 0 && (
+                      <Text style={[styles.petMetaLine, { color: colors.textSecondary }]}>
+                        Magias: {petSummary.spellNames.join(", ")}
+                      </Text>
+                    )}
+                  </View>
+                )}
               </>
             )}
           </ScrollView>
@@ -438,5 +519,48 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   resourceText: {
     fontSize: 13,
+  },
+  petSection: {
+    marginTop: 16,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+  },
+  petHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  petTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  petTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  petStatsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  petStatPill: {
+    fontSize: 12,
+    fontWeight: "700",
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  petMetaGroup: {
+    gap: 4,
+  },
+  petMetaLine: {
+    fontSize: 12,
+    lineHeight: 17,
   },
 });
