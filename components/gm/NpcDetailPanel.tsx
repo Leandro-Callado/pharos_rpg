@@ -16,6 +16,7 @@ interface NpcDetailPanelProps {
   onAddToCombat: (npc: NpcTemplate) => void;
   onEdit: (npc: NpcTemplate) => void;
   onDuplicate: (npc: NpcTemplate) => void;
+  onMigrateToCreature?: (npc: NpcTemplate) => void;
 }
 
 /**
@@ -27,6 +28,7 @@ export function NpcDetailPanel({
   onAddToCombat,
   onEdit,
   onDuplicate,
+  onMigrateToCreature,
 }: NpcDetailPanelProps) {
   const styles = useMemo(() => getStyles(colors), [colors]);
   const primaryChip = gmButton(colors, "solid");
@@ -107,6 +109,18 @@ export function NpcDetailPanel({
           <Ionicons name="copy-outline" size={15} color={ghostChip.color} />
           <Text style={[styles.ghostBtnText, { color: ghostChip.color }]}>Duplicar</Text>
         </TouchableOpacity>
+        {onMigrateToCreature && (
+          <TouchableOpacity
+            style={[
+              styles.ghostBtn,
+              { backgroundColor: ghostChip.backgroundColor, borderColor: ghostChip.borderColor },
+            ]}
+            onPress={() => onMigrateToCreature(npc)}
+          >
+            <Ionicons name="paw-outline" size={15} color={ghostChip.color} />
+            <Text style={[styles.ghostBtnText, { color: ghostChip.color }]}>Migrar para Fauna</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {(npc.weapons?.melee || npc.weapons?.ranged) && (

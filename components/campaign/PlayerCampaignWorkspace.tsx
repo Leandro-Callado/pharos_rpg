@@ -6,7 +6,8 @@ import { CampaignJournalList } from "./CampaignJournal";
 import { CampaignSessions } from "./CampaignSessions";
 import { CampaignQuests } from "./CampaignQuests";
 import { CampaignNpcList } from "./CampaignNpcList";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
@@ -40,6 +41,7 @@ const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {}
 /** Entrada e vínculo explícito: uma falha no vínculo não exige novo convite. */
 export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
   const { colors, campaigns, selected, busy } = props;
+  const router = useRouter();
   const styles = getStyles(colors);
   const playerChip = chipFor(colors, "secondary");
   const { width } = useWindowDimensions();
@@ -70,6 +72,15 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
         </View>
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {selected && (
+            <ActionButton
+              label="Descobertas"
+              icon="compass-outline"
+              palette={colors}
+              semantic="secondary"
+              onPress={() => router.push("/(player)/discoveries")}
+            />
+          )}
           {selected && (
             <ActionButton
               label={showCampaignSwitcher ? "Focar na Mesa" : "Outras Mesas"}
@@ -285,8 +296,8 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="calendar-clock"
+                  <Ionicons
+                    name="calendar-outline"
                     size={16}
                     color={tab === "sessions" ? colors.primary : colors.textSecondary}
                   />
@@ -310,8 +321,8 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="target"
+                  <Ionicons
+                    name="flag-outline"
                     size={16}
                     color={tab === "quests" ? colors.primary : colors.textSecondary}
                   />
@@ -335,8 +346,8 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                     webPointer,
                   ]}
                 >
-                  <MaterialCommunityIcons
-                    name="account-group-outline"
+                  <Ionicons
+                    name="person-add-outline"
                     size={16}
                     color={tab === "npcs" ? colors.primary : colors.textSecondary}
                   />

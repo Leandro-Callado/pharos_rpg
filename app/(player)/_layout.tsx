@@ -177,6 +177,14 @@ export default function TabLayout() {
           headerLeft: renderBackButton,
         }}
       />
+      <Tabs.Screen
+        name="discoveries"
+        options={{
+          href: null,
+          title: "Descobertas",
+          headerLeft: renderBackButton,
+        }}
+      />
     </Tabs>
   );
 }

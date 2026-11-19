@@ -71,6 +71,7 @@ export const AddNpcModal = ({
   const [speed, setSpeed] = useState("");
   const [init, setInit] = useState("");
   const [focus, setFocus] = useState("");
+  const [legendaryActionsMax, setLegendaryActionsMax] = useState("");
   const [attrs, setAttrs] = useState<Record<AttributeName, Attribute>>({
     Força: { name: "Força", value: 10, modifier: 0 },
     Destreza: { name: "Destreza", value: 10, modifier: 0 },
@@ -140,6 +141,7 @@ export const AddNpcModal = ({
         setSpeed(initialData.speed || "9m");
         setInit(String(initialData.initiativeBonus || "0"));
         setFocus(String(initialData.maxFocus || "0"));
+        setLegendaryActionsMax(String(initialData.legendaryActionsMax || "0"));
 
         // Atributos: Se não existir, usa o padrão 10
         setAttrs(
@@ -189,6 +191,7 @@ export const AddNpcModal = ({
         setSpeed("9m");
         setInit("");
         setFocus("");
+        setLegendaryActionsMax("0");
         setAttrs({
           Força: { name: "Força", value: 10, modifier: 0 },
           Destreza: { name: "Destreza", value: 10, modifier: 0 },
@@ -326,6 +329,14 @@ export const AddNpcModal = ({
       speed: speed || "9m",
       initiativeBonus: parseInt(init) || 0,
       maxFocus: parseInt(focus) || 0,
+      legendaryActionsMax: Math.max(0, parseInt(legendaryActionsMax) || 0),
+      entryKind: initialData?.entryKind,
+      region: initialData?.region,
+      subtype: initialData?.subtype,
+      dangerLabel: initialData?.dangerLabel,
+      materialLabel: initialData?.materialLabel,
+      lore: initialData?.lore,
+      compendiumSlug: initialData?.compendiumSlug,
       attributes: attrs,
       equipment: equip,
       actions,
@@ -418,6 +429,8 @@ export const AddNpcModal = ({
   // Cura
   const [tempIsHealing, setTempIsHealing] = useState(false);
   const [tempHealFormula, setTempHealFormula] = useState("");
+  const [tempIsBuff, setTempIsBuff] = useState(false);
+  const [tempBuffEffect, setTempBuffEffect] = useState("");
 
   const handleAddNewSkill = () => {
     if (!tempSkillName.trim()) {
@@ -441,6 +454,9 @@ export const AddNpcModal = ({
       // Lógica de Cura
       isHealing: tempIsHealing,
       healFormula: tempHealFormula.trim() || undefined,
+      isBuff: tempIsBuff,
+      buffEffect: tempIsBuff ? tempBuffEffect.trim() || tempSkillDesc.trim() : undefined,
+      legendaryCost: tempSkillAction === "Ação Lendária" ? 1 : undefined,
     };
 
     setNpcSkills((prev) => [...prev, novaSkill]);
@@ -451,8 +467,10 @@ export const AddNpcModal = ({
     setTempSkillCost("0");
     setTempBonusDmg("");
     setTempHealFormula("");
+    setTempBuffEffect("");
     setTempUsesWeapon(true);
     setTempIsHealing(false);
+    setTempIsBuff(false);
 
     setSkillModalVisible(false);
   };
@@ -709,6 +727,17 @@ export const AddNpcModal = ({
                     value={focus}
                     onChangeText={setFocus}
                     keyboardType="numeric"
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                </View>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.label}>Ações Lendárias</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={legendaryActionsMax}
+                    onChangeText={setLegendaryActionsMax}
+                    keyboardType="numeric"
+                    placeholder="0"
                     placeholderTextColor={colors.textSecondary}
                   />
                 </View>
@@ -1200,7 +1229,7 @@ export const AddNpcModal = ({
                         }}
                       >
                         {(
-                          ["Padrão", "Ação Bônus", "Reação", "Livre"] as const
+                          ["Padrão", "Ação Bônus", "Reação", "Livre", "Ação Lendária"] as const
                         ).map((act) => (
                           <TouchableOpacity
                             key={act}
@@ -1251,23 +1280,23 @@ export const AddNpcModal = ({
 
                 {/* MECÂNICAS: DANO OU CURA */}
                 <View
-                  style={{ flexDirection: "row", gap: 10, marginBottom: 15 }}
+                  style={{ flexDirection: "row", gap: 8, marginBottom: 15 }}
                 >
                   <TouchableOpacity
                     style={[
                       styles.chip,
-                      !tempIsHealing && styles.chipActive,
+                      !tempIsHealing && !tempIsBuff && styles.chipActive,
                       { flex: 1, alignItems: "center" },
                     ]}
-                    onPress={() => setTempIsHealing(false)}
+                    onPress={() => { setTempIsHealing(false); setTempIsBuff(false); }}
                   >
                     <Text
                       style={[
                         styles.chipText,
-                        !tempIsHealing && styles.chipTextActive,
+                        !tempIsHealing && !tempIsBuff && styles.chipTextActive,
                       ]}
                     >
-                      É um Ataque
+                      Ataque
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -1285,7 +1314,7 @@ export const AddNpcModal = ({
                           : colors.border,
                       },
                     ]}
-                    onPress={() => setTempIsHealing(true)}
+                    onPress={() => { setTempIsHealing(true); setTempIsBuff(false); }}
                   >
                     <Text
                       style={[
@@ -1293,12 +1322,51 @@ export const AddNpcModal = ({
                         tempIsHealing && styles.chipTextActive,
                       ]}
                     >
-                      É uma Cura
+                      Cura
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.chip,
+                      tempIsBuff && styles.chipActive,
+                      {
+                        flex: 1,
+                        alignItems: "center",
+                        backgroundColor: tempIsBuff
+                          ? colors.gmFill
+                          : colors.inputBg,
+                        borderColor: tempIsBuff
+                          ? colors.gmFill
+                          : colors.border,
+                      },
+                    ]}
+                    onPress={() => { setTempIsHealing(false); setTempIsBuff(true); }}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        tempIsBuff && styles.chipTextActive,
+                      ]}
+                    >
+                      Buff
                     </Text>
                   </TouchableOpacity>
                 </View>
 
-                {tempIsHealing ? (
+                {tempIsBuff ? (
+                  <View>
+                    <Text style={styles.label}>
+                      Efeito do Buff / Fortalecimento
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Ex: +3 CA e resistência a perfurante"
+                      placeholderTextColor={colors.textSecondary}
+                      value={tempBuffEffect}
+                      onChangeText={setTempBuffEffect}
+                    />
+                  </View>
+                ) : tempIsHealing ? (
                   // FORMULÁRIO DE CURA
                   <View>
                     <Text style={styles.label}>

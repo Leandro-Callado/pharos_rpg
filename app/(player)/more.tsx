@@ -146,6 +146,15 @@ export default function PlayerMoreScreen() {
           showDivider
         />
         <MenuRow
+          icon="compass-outline"
+          label="Descobertas"
+          subtitle="Bestiário, Herbário e anotações de campo"
+          onPress={() => router.push("/(player)/discoveries")}
+          colors={colors}
+          styles={styles}
+          showDivider
+        />
+        <MenuRow
           icon="book-outline"
           label="Grimório"
           subtitle={`${character.grimoire?.length || 0} magias aprendidas`}
