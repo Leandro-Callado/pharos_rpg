@@ -72,12 +72,21 @@ export interface Skill {
   };
 }
 
+export interface StanceManeuverConfig {
+  activatable: boolean;
+  focusCost: number;
+  actionType: ActionType;
+  opensAttackModal?: boolean;
+  weaponType?: "melee" | "ranged" | "any";
+}
+
 export interface Stance {
   id: string;
   name: string;
   benefit: string; // Benefício
   restriction: string; // Restrição
   maneuver: string; // Manobra de Postura
+  maneuverConfig?: StanceManeuverConfig;
   recovery?: string; // Recuperação (Opcional)
   acBonus?: number;
   acAttribute?: AttributeName;

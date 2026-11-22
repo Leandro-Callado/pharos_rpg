@@ -24,8 +24,16 @@ import {
   ResolveActionPayload,
   Skill,
   Spell,
+  Stance,
+  StanceManeuverConfig,
 } from "@/types/rpg";
 import { getActionKey } from "@/utils/rpgUtils";
+import {
+  buildStanceAttackPreset,
+  canUseStanceManeuver,
+  maneuverActionKey,
+  maneuverCostType,
+} from "@/utils/stanceManeuver";
 
 import { AreaAttackModal } from "../modals/AreaAttackModal";
 import { AttackModal } from "../modals/AttackModal";
@@ -61,7 +69,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     damage: string;
     name: string;
     cost: number;
-    actionKey: keyof Combatant["turnActions"];
+    actionKey: keyof Combatant["turnActions"] | null;
   } | null>(null);
 
   const [healModalOpen, setHealModalOpen] = useState(false);
@@ -498,6 +506,62 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     }
   };
 
+  const handleUseStanceManeuver = (
+    stance: Stance,
+    config: StanceManeuverConfig,
+  ) => {
+    const check = canUseStanceManeuver(
+      config,
+      combatant.focus.current,
+      turnActions,
+      incapacitated,
+    );
+    if (!check.ok) {
+      showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
+      return;
+    }
+
+    const actionKey = maneuverActionKey(config.actionType);
+    if (config.opensAttackModal) {
+      const preset = buildStanceAttackPreset(combatant, config);
+      setSpellAttackConfig({
+        name: `Manobra: ${stance.name}`,
+        cost: config.focusCost,
+        bonus: preset.bonus,
+        damage: preset.damage,
+        actionKey,
+      });
+      setAttackModalOpen(true);
+      return;
+    }
+
+    updateCombatant(combatant.id, "focus", {
+      ...combatant.focus,
+      current: Math.max(0, combatant.focus.current - config.focusCost),
+    });
+    if (actionKey) {
+      updateCombatant(combatant.id, "turnActions", {
+        ...turnActions,
+        [actionKey]: false,
+      });
+    }
+
+    const payload: ResolveActionPayload = {
+      attackerId: combatant.id,
+      targetId: null,
+      actionName: `Manobra: ${stance.name}`,
+      costType: maneuverCostType(config.actionType),
+      focusCost: config.focusCost,
+      damageAmount: 0,
+      healingAmount: 0,
+    };
+
+    if (!isOfflineMode) {
+      sendMessage("RESOLVE_ACTION", payload);
+    }
+    showAlert("Manobra Ativada", `${stance.name}: ${stance.maneuver}`);
+  };
+
   const handleCloseModal = () => {
     setAttackModalOpen(false);
     setSpellAttackConfig(null);
@@ -519,8 +583,8 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     if (isCrit) baseActionName += " (Crítico!)";
 
     const focusCost = isSpecialAction ? spellAttackConfig.cost : 0;
-    const actionSpent = spellAttackConfig?.actionKey ?? "standard";
-    if (incapacitated || !turnActions[actionSpent] || combatant.focus.current < focusCost) {
+    const actionSpent = isSpecialAction ? spellAttackConfig.actionKey : "standard";
+    if (incapacitated || (actionSpent && !turnActions[actionSpent]) || combatant.focus.current < focusCost) {
       showAlert("Ação indisponível", "Confira as ações e o foco disponíveis antes de confirmar o ataque.");
       return;
     }
@@ -555,7 +619,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       targetId: targetIds.length === 1 ? targetIds[0] : null,
       targets: targets,
       actionName: actionName,
-      costType: actionSpent,
+      costType: actionSpent ?? "free",
       focusCost: focusCost,
       damageAmount: targetIds.length === 1 ? targets[0]?.damageAmount ?? 0 : 0,
       healingAmount: 0,
@@ -581,7 +645,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     });
 
     // Consome o mesmo tipo de ação enviado ao servidor.
-    if (turnActions[actionSpent]) {
+    if (actionSpent && turnActions[actionSpent]) {
       updateCombatant(combatant.id, {
         turnActions: { ...turnActions, [actionSpent]: false },
       });
@@ -671,7 +735,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       targetId: null,
       targets: targets,
       actionName: actionName,
-      costType: actionSpent,
+      costType: actionSpent ?? "free",
       focusCost: focusCost,
       damageAmount: 0,
       healingAmount: 0,
@@ -771,7 +835,10 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
             stances={combatant.stances}
             activeStanceId={combatant.activeStanceId}
             turnActions={turnActions}
+            currentFocus={combatant.focus.current}
+            incapacitated={incapacitated}
             onStanceChange={handleStanceChange}
+            onUseManeuver={handleUseStanceManeuver}
           />
         )}
 

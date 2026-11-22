@@ -5,6 +5,11 @@ import { chipWith, MOTION, type Palette } from "@/constants/design-tokens";
 import { useWebSocket } from "@/context/WebSocketContext";
 import { Combatant, ResolveActionPayload, Skill } from "@/types/rpg";
 import { motionDuration, SPRING_MODAL, useIsReducedMotion } from "@/utils/motion";
+import {
+  buildStanceAttackPreset,
+  canUseStanceManeuver,
+  resolveStanceManeuver,
+} from "@/utils/stanceManeuver";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -35,6 +40,12 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   const { updateCombatant, combatants } = useCampaign(); // Necessário para alvos do ataque
 
   const [attackModalOpen, setAttackModalOpen] = useState(false);
+  const [pendingManeuver, setPendingManeuver] = useState<{
+    name: string;
+    focusCost: number;
+    bonus: string;
+    damage: string;
+  } | null>(null);
   const isReducedMotion = useIsReducedMotion();
   const hasReaction = !!combatant.turnActions?.reaction;
   const translateY = useSharedValue(isReducedMotion ? 0 : 28);
@@ -67,12 +78,22 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     });
   }, [combatant.skills]);
 
+  const reactionStanceManeuver = useMemo(() => {
+    const activeStance = combatant.stances?.find(
+      (s) => s.id === combatant.activeStanceId,
+    );
+    if (!activeStance) return null;
+    const config = resolveStanceManeuver(activeStance);
+    if (!config.activatable || config.actionType !== "Reação") return null;
+    return { stance: activeStance, config };
+  }, [combatant.stances, combatant.activeStanceId]);
+
   // Se já gastou a reação, não mostra nada
   if (!hasReaction) return null;
 
   // --- HANDLERS ---
 
-  // 1. Ataque de Oportunidade
+  // 1. Ataque de Oportunidade ou Manobra Ofensiva de Reação
   const handleOpportunityAttack = (
     targetIds: string[],
     hitTotal: number,
@@ -90,27 +111,79 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     // Lógica de Acerto
     const isHit = isCrit || hitTotal >= target.armorClass;
     const finalDamage = isHit ? damageTotal : 0;
+    const baseName = pendingManeuver?.name ?? "Ataque de Oportunidade";
+    const focusCost = pendingManeuver?.focusCost ?? 0;
 
     const payload: ResolveActionPayload = {
       attackerId: combatant.id,
       targetId: targetId,
       actionName: isCrit
-        ? "Ataque de Oportunidade (Crítico!)"
+        ? `${baseName} (Crítico!)`
         : isHit
-          ? "Ataque de Oportunidade"
-          : "Ataque de Oportunidade (Errou)",
+          ? baseName
+          : `${baseName} (Errou)`,
 
       // O PULO DO GATO: CostType reaction
       costType: "reaction",
-      focusCost: 0,
+      focusCost,
       damageAmount: finalDamage,
       healingAmount: 0,
     };
 
     sendMessage("RESOLVE_ACTION", payload);
+    if (focusCost > 0) {
+      updateCombatant(combatant.id, "focus", {
+        ...combatant.focus,
+        current: Math.max(0, combatant.focus.current - focusCost),
+      });
+    }
+    setPendingManeuver(null);
     consumeReaction();
 
     showAlert(isHit ? "Sucesso" : "Errou", `Reação enviada!`);
+  };
+
+  const handleUseReactionStanceManeuver = () => {
+    if (!reactionStanceManeuver) return;
+    const { stance, config } = reactionStanceManeuver;
+    const check = canUseStanceManeuver(
+      config,
+      combatant.focus.current,
+      combatant.turnActions,
+    );
+    if (!check.ok) {
+      showAlert("Reação Indisponível", check.reason || "Não é possível usar agora.");
+      return;
+    }
+
+    if (config.opensAttackModal) {
+      const preset = buildStanceAttackPreset(combatant, config);
+      setPendingManeuver({
+        name: `Manobra: ${stance.name}`,
+        focusCost: config.focusCost,
+        bonus: preset.bonus,
+        damage: preset.damage,
+      });
+      setAttackModalOpen(true);
+      return;
+    }
+
+    const payload: ResolveActionPayload = {
+      attackerId: combatant.id,
+      targetId: null,
+      actionName: `Manobra: ${stance.name}`,
+      costType: "reaction",
+      focusCost: config.focusCost,
+      damageAmount: 0,
+      healingAmount: 0,
+    };
+    sendMessage("RESOLVE_ACTION", payload);
+    updateCombatant(combatant.id, "focus", {
+      ...combatant.focus,
+      current: Math.max(0, combatant.focus.current - config.focusCost),
+    });
+    consumeReaction();
+    showAlert("Manobra de Reação", `${stance.name}: ${stance.maneuver}`);
   };
 
   // 2. Uso de Skill Defensiva (ex: Bastião Imóvel)
@@ -171,7 +244,10 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
         {/* BOTÃO 1: ATAQUE DE OPORTUNIDADE (Sempre visível) */}
         <TouchableOpacity
           style={styles.reactionBtn}
-          onPress={() => setAttackModalOpen(true)}
+          onPress={() => {
+            setPendingManeuver(null);
+            setAttackModalOpen(true);
+          }}
         >
           <MaterialCommunityIcons name="sword-cross" size={20} color={colors.text} />
           <View>
@@ -179,6 +255,28 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
             <Text style={styles.btnSub}>Corpo-a-corpo</Text>
           </View>
         </TouchableOpacity>
+
+        {/* BOTÃO MANOBRA DE POSTURA (REAÇÃO) */}
+        {reactionStanceManeuver && (
+          <TouchableOpacity
+            style={[styles.reactionBtn, skillChip]}
+            onPress={handleUseReactionStanceManeuver}
+          >
+            <MaterialCommunityIcons
+              name={reactionStanceManeuver.config.opensAttackModal ? "sword-cross" : "flash"}
+              size={20}
+              color={skillChip.color}
+            />
+            <View>
+              <Text style={styles.btnTitle}>
+                Manobra: {reactionStanceManeuver.stance.name}
+              </Text>
+              <Text style={styles.btnSub}>
+                {reactionStanceManeuver.config.focusCost} Foco
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
 
         {/* BOTÃO 2+: SKILLS FILTRADAS */}
         {reactionSkills.map((skill) => (
@@ -199,11 +297,16 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
       {/* Modal de Ataque (Reutilizado) */}
       <AttackModal
         visible={attackModalOpen}
-        onClose={() => setAttackModalOpen(false)}
+        onClose={() => {
+          setPendingManeuver(null);
+          setAttackModalOpen(false);
+        }}
         attacker={combatant}
         potentialTargets={combatants} // O usuário escolhe em quem vai dar o ataque de oportunidade
         onConfirmAttack={handleOpportunityAttack}
         isGm={false}
+        initialBonus={pendingManeuver?.bonus}
+        initialDamage={pendingManeuver?.damage}
       />
     </Animated.View>
   );
@@ -217,6 +320,7 @@ export const ReactionOverlay = React.memo(
       prev.combatant.turnActions?.reaction ===
         next.combatant.turnActions?.reaction &&
       prev.combatant.focus?.current === next.combatant.focus?.current &&
+      prev.combatant.activeStanceId === next.combatant.activeStanceId &&
       (prev.combatant.skills?.length ?? 0) ===
         (next.combatant.skills?.length ?? 0)
     );

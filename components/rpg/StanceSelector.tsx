@@ -1,7 +1,8 @@
 import { ScalePressable } from "@/components/ui/ScalePressable";
 import { useTheme } from "@/context/ThemeContext";
-import { chipFor } from "@/constants/design-tokens";
-import { Stance } from "@/types/rpg";
+import { buttonStyle, chipFor } from "@/constants/design-tokens";
+import { Stance, StanceManeuverConfig } from "@/types/rpg";
+import { canUseStanceManeuver, resolveStanceManeuver } from "@/utils/stanceManeuver";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -9,15 +10,21 @@ import { StyleSheet, Text, View } from "react-native";
 interface StanceSelectorProps {
   stances: Stance[];
   activeStanceId?: string | null;
-  turnActions: { bonus: boolean };
+  turnActions: { standard?: boolean; bonus: boolean; reaction?: boolean };
+  currentFocus?: number;
+  incapacitated?: boolean;
   onStanceChange: (newIndex: number) => void;
+  onUseManeuver?: (stance: Stance, config: StanceManeuverConfig) => void;
 }
 
 export const StanceSelector = ({
   stances,
   activeStanceId,
   turnActions,
+  currentFocus = 0,
+  incapacitated = false,
   onStanceChange,
+  onUseManeuver,
 }: StanceSelectorProps) => {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -132,6 +139,46 @@ export const StanceSelector = ({
               color={colors.focus}
               styles={styles}
             />
+            {activeStance && onUseManeuver && (() => {
+              const config = resolveStanceManeuver(activeStance);
+              if (!config.activatable) return null;
+              const check = canUseStanceManeuver(
+                config,
+                currentFocus,
+                turnActions,
+                incapacitated,
+              );
+              const btnStyle = buttonStyle(
+                colors,
+                "primary",
+                check.ok ? "solid" : "disabled",
+              );
+              return (
+                <ScalePressable
+                  haptic="selection"
+                  disabled={!check.ok}
+                  onPress={() => check.ok && onUseManeuver(activeStance, config)}
+                  style={[
+                    styles.maneuverBtn,
+                    {
+                      backgroundColor: btnStyle.backgroundColor,
+                      borderColor: btnStyle.borderColor,
+                    },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={config.opensAttackModal ? "sword-cross" : "flash"}
+                    size={16}
+                    color={btnStyle.color}
+                  />
+                  <Text style={[styles.maneuverBtnText, { color: btnStyle.color }]}>
+                    {check.ok
+                      ? `Usar Manobra (${config.focusCost} Foco • ${config.actionType})`
+                      : `Manobra indisponível (${check.reason})`}
+                  </Text>
+                </ScalePressable>
+              );
+            })()}
             {activeStance?.recovery && (
               <InfoRow
                 icon="refresh-circle-outline"
@@ -284,4 +331,19 @@ const getStyles = (colors: any) =>
     stanceName: { color: colors.textSecondary, fontWeight: "bold", fontSize: 13 },
     activeTextP1: { color: chipFor(colors).color },
     activeTextP2: { color: chipFor(colors, "error").color },
+    maneuverBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      borderWidth: 1,
+      marginTop: 4,
+    },
+    maneuverBtnText: {
+      fontSize: 13,
+      fontWeight: "bold",
+    },
   });
