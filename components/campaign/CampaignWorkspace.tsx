@@ -16,6 +16,8 @@ import {
   CampaignSession,
   CampaignSessionInput,
   CampaignSummary,
+  CampaignTable,
+  CampaignTableInput,
   JournalEntry,
   JournalEntryInput,
 } from "@/services/campaignApi";
@@ -25,6 +27,7 @@ import { CampaignQuests } from "./CampaignQuests";
 import { CampaignEncounters } from "./CampaignEncounters";
 import { CampaignNpcList } from "./CampaignNpcList";
 import { CampaignLocations } from "./CampaignLocations";
+import { CampaignTables } from "./CampaignTables";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -44,6 +47,7 @@ interface CampaignWorkspaceProps {
   encounters?: CampaignEncounter[];
   npcs?: CampaignNpc[];
   locations?: CampaignLocation[];
+  tables?: CampaignTable[];
   preparationPanel?: React.ReactNode;
   draftsPanel?: React.ReactNode;
   renderNpcBestiaryLink?: (npc: CampaignNpc) => React.ReactNode;
@@ -78,6 +82,9 @@ interface CampaignWorkspaceProps {
   onCreateLocation?: (location: CampaignLocationInput) => void;
   onUpdateLocation?: (locationId: string, location: CampaignLocationInput) => void;
   onDeleteLocation?: (locationId: string) => void;
+  onCreateTable?: (table: CampaignTableInput) => void;
+  onUpdateTable?: (tableId: string, table: CampaignTableInput) => void;
+  onDeleteTable?: (tableId: string) => void;
 }
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
@@ -89,7 +96,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   const { colors, campaigns, selected, invite, busy } = props;
   const { width } = useWindowDimensions();
   const isDesktop = width >= 920;
-  const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "locations" | "journal" | "preparation" | "drafts">("sessions");
+  const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "locations" | "tables" | "journal" | "preparation" | "drafts">("sessions");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
   const styles = getStyles(colors);
   const gmChip = chipWith(colors, colors.gmAccent);
@@ -499,6 +506,31 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
 
                 <TouchableOpacity
                   accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === "tables" }}
+                  onPress={() => setTab("tables")}
+                  style={[
+                    styles.campaignTab,
+                    tab === "tables" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
+                    webPointer,
+                  ]}
+                >
+                  <Ionicons
+                    name="grid-outline"
+                    size={16}
+                    color={tab === "tables" ? colors.gmAccent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.campaignTabText,
+                      { color: tab === "tables" ? colors.gmAccent : colors.textSecondary },
+                    ]}
+                  >
+                    Tabelas ({props.tables?.length || 0})
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: tab === "journal" }}
                   onPress={() => setTab("journal")}
                   style={[
@@ -715,6 +747,23 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     onCreateLocation={props.onCreateLocation}
                     onUpdateLocation={props.onUpdateLocation}
                     onDeleteLocation={props.onDeleteLocation}
+                  />
+                </View>
+              )}
+
+              {/* Aba: Tabelas */}
+              {tab === "tables" && (
+                <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
+                  <CampaignTables
+                    colors={colors}
+                    tables={props.tables || []}
+                    locations={props.locations || []}
+                    members={selected.members}
+                    isGm={true}
+                    busy={busy}
+                    onCreateTable={props.onCreateTable}
+                    onUpdateTable={props.onUpdateTable}
+                    onDeleteTable={props.onDeleteTable}
                   />
                 </View>
               )}

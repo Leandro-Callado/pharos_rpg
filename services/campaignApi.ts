@@ -221,6 +221,36 @@ export interface CampaignLocation extends CampaignLocationInput {
   updatedAt: string;
 }
 
+export type CampaignTableKind = "roll" | "reference";
+
+export interface CampaignTableRow {
+  id: string;
+  min?: number | null;
+  max?: number | null;
+  cells: string[];
+}
+
+export interface CampaignTableInput {
+  title: string;
+  kind: CampaignTableKind;
+  category?: string;
+  diceFormula?: string | null;
+  description?: string;
+  gmNotes?: string;
+  columns: string[];
+  rows: CampaignTableRow[];
+  locationId?: string | null;
+  visibility: LocationVisibility;
+  visibleToMemberIds?: string[];
+}
+
+export interface CampaignTable extends CampaignTableInput {
+  id: string;
+  campaignId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MemberSheetResponse {
   characterId: string | null;
   characterData: any | null;
@@ -460,6 +490,16 @@ export function createCampaignApi({ baseUrl, getAccessToken, fetcher = fetch }: 
     ),
     deleteLocation: (campaignId: string, locationId: string) => request<void>(
       `${campaignPath(campaignId)}/locations/${encodeURIComponent(requiredText(locationId, "ID da localidade"))}`, "DELETE",
+    ),
+    listTables: (campaignId: string) => request<CampaignTable[]>(`${campaignPath(campaignId)}/tables`),
+    createTable: (campaignId: string, table: CampaignTableInput) => request<CampaignTable>(
+      `${campaignPath(campaignId)}/tables`, "POST", table,
+    ),
+    updateTable: (campaignId: string, tableId: string, table: CampaignTableInput) => request<CampaignTable>(
+      `${campaignPath(campaignId)}/tables/${encodeURIComponent(requiredText(tableId, "ID da tabela"))}`, "PUT", table,
+    ),
+    deleteTable: (campaignId: string, tableId: string) => request<void>(
+      `${campaignPath(campaignId)}/tables/${encodeURIComponent(requiredText(tableId, "ID da tabela"))}`, "DELETE",
     ),
     listNpcTemplates: () => request<NpcTemplateItem[]>("/npc-library"),
     createNpcTemplate: (template: NpcTemplateInput) => request<NpcTemplateItem>(

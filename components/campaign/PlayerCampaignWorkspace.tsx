@@ -1,12 +1,13 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor } from "@/constants/design-tokens";
 import { ActionButton } from "@/components/ui/ActionButton";
-import { CampaignLocation, CampaignNpc, CampaignQuest, CampaignSession, CampaignSummary, JournalEntry } from "@/services/campaignApi";
+import { CampaignLocation, CampaignNpc, CampaignQuest, CampaignSession, CampaignSummary, CampaignTable, JournalEntry } from "@/services/campaignApi";
 import { CampaignJournalList } from "./CampaignJournal";
 import { CampaignSessions } from "./CampaignSessions";
 import { CampaignQuests } from "./CampaignQuests";
 import { CampaignNpcList } from "./CampaignNpcList";
 import { CampaignLocations } from "./CampaignLocations";
+import { CampaignTables } from "./CampaignTables";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -20,6 +21,7 @@ interface PlayerCampaignWorkspaceProps {
   quests?: CampaignQuest[];
   npcs?: CampaignNpc[];
   locations?: CampaignLocation[];
+  tables?: CampaignTable[];
   selected: CampaignSummary | null;
   inviteCode: string;
   characterName: string;
@@ -48,7 +50,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
   const playerChip = chipFor(colors, "secondary");
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
-  const [tab, setTab] = useState<"sheet" | "sessions" | "quests" | "npcs" | "locations" | "journal">("sheet");
+  const [tab, setTab] = useState<"sheet" | "sessions" | "quests" | "npcs" | "locations" | "tables" | "journal">("sheet");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
 
   const isCurrentSheetLinked =
@@ -390,6 +392,31 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
 
                 <TouchableOpacity
                   accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === "tables" }}
+                  onPress={() => setTab("tables")}
+                  style={[
+                    styles.campaignTab,
+                    tab === "tables" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    webPointer,
+                  ]}
+                >
+                  <Ionicons
+                    name="grid-outline"
+                    size={16}
+                    color={tab === "tables" ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.campaignTabText,
+                      { color: tab === "tables" ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    Tabelas ({props.tables?.length || 0})
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: tab === "journal" }}
                   onPress={() => setTab("journal")}
                   style={[
@@ -561,6 +588,19 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                     sessions={props.sessions || []}
                     npcs={props.npcs || []}
                     quests={props.quests || []}
+                    isGm={false}
+                    busy={busy}
+                  />
+                </View>
+              )}
+
+              {/* Aba: Tabelas */}
+              {tab === "tables" && (
+                <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
+                  <CampaignTables
+                    colors={colors}
+                    tables={props.tables || []}
+                    locations={props.locations || []}
                     isGm={false}
                     busy={busy}
                   />
