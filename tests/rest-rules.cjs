@@ -62,11 +62,17 @@ test("rollShortRestRecovery rola nivel dados de vida com Vantagem + CON e 2d4 + 
   assert.equal(summary.hpRolled, 30);
   assert.equal(summary.hpHealed, 30);
   assert.equal(summary.newHp, 35);
+  assert.deepEqual(summary.hpRolls, [
+    { roll1: 3, roll2: 8, chosen: 8, total: 10 },
+    { roll1: 2, roll2: 7, chosen: 7, total: 9 },
+    { roll1: 1, roll2: 9, chosen: 9, total: 11 },
+  ]);
 
   // Foco: 4 + 2 + 2 = 8
   assert.equal(summary.focusRolled, 8);
   assert.equal(summary.focusHealed, 8);
   assert.equal(summary.newFocus, 9);
+  assert.deepEqual(summary.focusDice, [4, 2]);
 });
 
 test("rollShortRestRecovery limita ao maximo e nao causa dano com CON negativo", () => {
@@ -97,4 +103,13 @@ test("especializacoes corrigidas refletem Ocultismo, 2 turnos em Mente Aberta e 
 
   const bac = specializations.SPECIALIZATIONS.cor_bacamarte;
   assert.match(bac.newStances[1].maneuver, /empurra 1,5m/i);
+});
+
+test("ShortRestResultModal exibe valores rolados e integra na tela Home do jogador", () => {
+  const modalSource = fs.readFileSync(path.resolve("components/modals/ShortRestResultModal.tsx"), "utf8");
+  const homeSource = fs.readFileSync(path.resolve("app/(player)/home.tsx"), "utf8");
+  assert.match(modalSource, /ThemedModal/);
+  assert.match(modalSource, /summary\.hpRolls/);
+  assert.match(modalSource, /summary\.focusDice/);
+  assert.match(homeSource, /ShortRestResultModal/);
 });

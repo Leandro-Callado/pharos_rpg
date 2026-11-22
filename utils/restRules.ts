@@ -1,6 +1,13 @@
 import { getClassHitDie, type ClassHitDie } from "../data/classData";
 import type { Character } from "../types/rpg";
 
+export interface ShortRestHpRollDetail {
+  roll1: number;
+  roll2: number;
+  chosen: number;
+  total: number;
+}
+
 export interface ShortRestSummary {
   hitDie: ClassHitDie;
   level: number;
@@ -11,6 +18,8 @@ export interface ShortRestSummary {
   focusHealed: number;
   newHp: number;
   newFocus: number;
+  hpRolls: ShortRestHpRollDetail[];
+  focusDice: [number, number];
 }
 
 const defaultRollDie = (sides: number): number =>
@@ -30,13 +39,19 @@ export function rollShortRestRecovery(
   const conMod = character.attributes?.["Constituição"]?.modifier ?? 0;
 
   let hpTotal = 0;
+  const hpRolls: ShortRestHpRollDetail[] = [];
   for (let i = 0; i < level; i++) {
-    const first = rollDie(hitDie);
-    const second = rollDie(hitDie);
-    hpTotal += Math.max(0, Math.max(first, second) + conMod);
+    const roll1 = rollDie(hitDie);
+    const roll2 = rollDie(hitDie);
+    const chosen = Math.max(roll1, roll2);
+    const total = Math.max(0, chosen + conMod);
+    hpRolls.push({ roll1, roll2, chosen, total });
+    hpTotal += total;
   }
 
-  const focusRolled = Math.max(0, rollDie(4) + rollDie(4) + conMod);
+  const focusDie1 = rollDie(4);
+  const focusDie2 = rollDie(4);
+  const focusRolled = Math.max(0, focusDie1 + focusDie2 + conMod);
   const hpMax = character.stats.hp.max;
   const focusMax = character.stats.focus.max;
   const newHp = Math.min(hpMax, character.stats.hp.current + hpTotal);
@@ -52,5 +67,7 @@ export function rollShortRestRecovery(
     focusHealed: Math.max(0, newFocus - character.stats.focus.current),
     newHp,
     newFocus,
+    hpRolls,
+    focusDice: [focusDie1, focusDie2],
   };
 }

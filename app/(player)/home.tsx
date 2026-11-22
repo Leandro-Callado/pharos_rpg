@@ -3,7 +3,9 @@ import { FeatsModal } from "@/components/modals/FeatsModal";
 import { activeFeats } from "@/utils/featRules";
 import { CustomFeatModal } from "@/components/modals/CustomFeatModal";
 import { GoldModal } from "@/components/modals/GoldModal";
+import { ShortRestResultModal } from "@/components/modals/ShortRestResultModal";
 import { SpecializationModal } from "@/components/modals/SpecializationModal";
+import type { ShortRestSummary } from "@/utils/restRules";
 import { AttributeGrid } from "@/components/rpg/AttributeGrid";
 import { DeathSaveMonitor } from "@/components/rpg/DeathSaveMonitor";
 import { ResourceControl } from "@/components/rpg/ResourceControl";
@@ -62,6 +64,7 @@ export default function HomeScreen() {
     (character.level || 1) >= 5 && !character.specialization;
 
   const openMoneyModal = () => setMoneyModalVisible(true);
+  const [shortRestSummary, setShortRestSummary] = useState<ShortRestSummary | null>(null);
 
   const handleShortRest = () => {
     const hitDie = getClassHitDie(character.class);
@@ -75,10 +78,7 @@ export default function HomeScreen() {
           text: "Confirmar",
           onPress: () => {
             const summary = performShortRest();
-            showAlert(
-              "Descanso Curto Concluído",
-              `Recuperou +${summary.hpHealed} PV (${summary.level}×d${summary.hitDie} c/ Vantagem + CON) e +${summary.focusHealed} Foco (2d4 + CON).`,
-            );
+            setShortRestSummary(summary);
           },
         },
       ],
@@ -607,6 +607,12 @@ export default function HomeScreen() {
       <SpecializationModal
         visible={specModalVisible}
         onClose={() => setSpecModalVisible(false)}
+      />
+
+      <ShortRestResultModal
+        visible={!!shortRestSummary}
+        summary={shortRestSummary}
+        onClose={() => setShortRestSummary(null)}
       />
 
       <FeatsModal
