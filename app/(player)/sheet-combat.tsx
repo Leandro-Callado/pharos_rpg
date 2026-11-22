@@ -13,6 +13,11 @@ import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
 import { chipFor, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
 import { Skill } from "@/types/rpg";
+import {
+  buildStanceAttackPreset,
+  canUseStanceManeuver,
+  maneuverActionKey,
+} from "@/utils/stanceManeuver";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 
@@ -95,6 +100,7 @@ export default function CombatScreen() {
             stances={character.stances}
             activeStanceId={activeStanceId}
             turnActions={turnActions}
+            currentFocus={character.stats.focus.current}
             onStanceChange={(index) => {
               if (index !== -1 && !turnActions.bonus) {
                 showAlert("Sem Ação", "Mudar postura requer Ação Bônus");
@@ -105,6 +111,43 @@ export default function CombatScreen() {
                 toggleAction("bonus");
               }
               setStanceIndex(index);
+            }}
+            onUseManeuver={(stance, config) => {
+              const check = canUseStanceManeuver(
+                config,
+                character.stats.focus.current,
+                turnActions,
+              );
+              if (!check.ok) {
+                showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
+                return;
+              }
+              updateStat("focus", character.stats.focus.current - config.focusCost);
+              const actionKey = maneuverActionKey(config.actionType);
+              if (actionKey && turnActions[actionKey]) {
+                toggleAction(actionKey);
+              }
+              if (config.opensAttackModal) {
+                const preset = buildStanceAttackPreset(
+                  {
+                    attributes: character.attributes,
+                    weapons: {
+                      melee: character.equipment.meleeWeapon,
+                      ranged: character.equipment.rangedWeapon,
+                    },
+                  },
+                  config,
+                );
+                showAlert(
+                  `Manobra: ${stance.name}`,
+                  `Foco -${config.focusCost}. Ataque: ${preset.bonus} (${preset.damage}).\n\n${stance.maneuver}`,
+                );
+              } else {
+                showAlert(
+                  `Manobra: ${stance.name}`,
+                  `Foco -${config.focusCost}.\n\n${stance.maneuver}`,
+                );
+              }
             }}
           />
         </View>
