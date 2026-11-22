@@ -94,7 +94,7 @@ export const DiceRoller = ({ onRoll, color, inkColor, compact = false }: DiceRol
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(0);
-  const singleRow = containerWidth > 0 ? containerWidth >= 420 : width >= 1120;
+  const singleRow = containerWidth > 0 ? containerWidth >= 600 : width >= 1120;
   const styles = useMemo(() => getStyles(singleRow, compact), [singleRow, compact]);
   const btnColor = color || colors.primary;
   const textColor = inkColor || colors.onPrimary;
@@ -140,9 +140,9 @@ const getStyles = (singleRow: boolean, compact: boolean) =>
       justifyContent: "center",
     },
     diceBtn: {
-      flex: singleRow ? 1 : 0,
-      width: singleRow ? undefined : "22%",
-      minWidth: singleRow ? 0 : 72,
+      flex: 1,
+      maxWidth: singleRow ? undefined : "24%",
+      minWidth: 0,
       height: singleRow ? (compact ? 64 : 76) : 74,
       borderRadius: 12,
       alignItems: "center",
