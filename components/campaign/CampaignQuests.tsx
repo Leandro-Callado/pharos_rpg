@@ -1,8 +1,10 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
+import { resolveLocationLabel } from "@/utils/locationHelpers";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
-import { CampaignQuest, CampaignQuestInput, QuestStatus, QuestVisibility } from "@/services/campaignApi";
+import { LocationPickerRow } from "./LocationPickerRow";
+import { CampaignLocation, CampaignQuest, CampaignQuestInput, QuestStatus, QuestVisibility } from "@/services/campaignApi";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -10,6 +12,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "r
 interface CampaignQuestsProps {
   colors: ThemeColors;
   quests: CampaignQuest[];
+  locations?: CampaignLocation[];
   isGm: boolean;
   busy?: boolean;
   onCreateQuest?: (quest: CampaignQuestInput) => void;
@@ -28,6 +31,7 @@ const STATUS_LABELS: Record<QuestStatus, string> = {
 export function CampaignQuests({
   colors,
   quests,
+  locations = [],
   isGm,
   busy = false,
   onCreateQuest,
@@ -42,6 +46,7 @@ export function CampaignQuests({
   const [reward, setReward] = useState("");
   const [visibility, setVisibility] = useState<QuestVisibility>("party");
   const [status, setStatus] = useState<QuestStatus>("active");
+  const [locationId, setLocationId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   function resetForm() {
@@ -51,6 +56,7 @@ export function CampaignQuests({
     setReward("");
     setVisibility("party");
     setStatus("active");
+    setLocationId(null);
     setShowForm(false);
   }
 
@@ -61,6 +67,7 @@ export function CampaignQuests({
     setReward(quest.reward || "");
     setVisibility(quest.visibility);
     setStatus(quest.status);
+    setLocationId(quest.locationId ?? null);
     setShowForm(true);
   }
 
@@ -74,6 +81,7 @@ export function CampaignQuests({
       reward: reward.trim(),
       visibility,
       status,
+      locationId: locationId || null,
     };
 
     if (editingId && onUpdateQuest) {
@@ -267,6 +275,13 @@ export function CampaignQuests({
             style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
           />
 
+          <LocationPickerRow
+            colors={colors}
+            locations={locations}
+            selectedLocationId={locationId}
+            onSelect={setLocationId}
+          />
+
           <View style={styles.formActions}>
             <TouchableOpacity
               onPress={resetForm}
@@ -334,6 +349,19 @@ export function CampaignQuests({
                           </Text>
                         </View>
                       )}
+                      {(() => {
+                        const locLabel = resolveLocationLabel(quest.locationId, locations);
+                        if (!locLabel) return null;
+                        const locChip = chipFor(colors, "info");
+                        return (
+                          <View style={[styles.visibilityBadge, locChip]}>
+                            <Ionicons name="location-outline" size={12} color={locChip.color} />
+                            <Text style={[styles.visibilityBadgeText, { color: locChip.color }]}>
+                              {locLabel}
+                            </Text>
+                          </View>
+                        );
+                      })()}
                     </View>
                   </View>
 

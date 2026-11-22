@@ -111,6 +111,7 @@ export interface CampaignSessionInput {
   summary?: string;
   scheduledAt?: string | null;
   status: SessionStatus;
+  locationId?: string | null;
 }
 
 export interface CampaignSession extends CampaignSessionInput {
@@ -129,6 +130,7 @@ export interface CampaignQuestInput {
   reward?: string;
   visibility: QuestVisibility;
   status: QuestStatus;
+  locationId?: string | null;
 }
 
 export interface CampaignQuest extends CampaignQuestInput {
@@ -160,6 +162,7 @@ export interface CampaignEncounterInput {
   rewards?: string;
   status: EncounterStatus;
   monstersData: CampaignEncounterMonster[];
+  locationId?: string | null;
 }
 
 export interface CampaignEncounter extends CampaignEncounterInput {
@@ -187,9 +190,31 @@ export interface CampaignNpcInput {
   combatData?: any;
   visibility: NpcVisibility;
   visibleToMemberIds?: string[];
+  locationId?: string | null;
 }
 
 export interface CampaignNpc extends CampaignNpcInput {
+  id: string;
+  campaignId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LocationKind = "region" | "location";
+export type LocationVisibility = "party" | "gm" | "selected";
+
+export interface CampaignLocationInput {
+  name: string;
+  kind: LocationKind;
+  parentId?: string | null;
+  description?: string;
+  gmNotes?: string;
+  image?: string | null;
+  visibility: LocationVisibility;
+  visibleToMemberIds?: string[];
+}
+
+export interface CampaignLocation extends CampaignLocationInput {
   id: string;
   campaignId: string;
   createdAt: string;
@@ -425,6 +450,16 @@ export function createCampaignApi({ baseUrl, getAccessToken, fetcher = fetch }: 
     ),
     deleteNpc: (campaignId: string, npcId: string) => request<void>(
       `${campaignPath(campaignId)}/npcs/${encodeURIComponent(requiredText(npcId, "ID do NPC"))}`, "DELETE",
+    ),
+    listLocations: (campaignId: string) => request<CampaignLocation[]>(`${campaignPath(campaignId)}/locations`),
+    createLocation: (campaignId: string, location: CampaignLocationInput) => request<CampaignLocation>(
+      `${campaignPath(campaignId)}/locations`, "POST", location,
+    ),
+    updateLocation: (campaignId: string, locationId: string, location: CampaignLocationInput) => request<CampaignLocation>(
+      `${campaignPath(campaignId)}/locations/${encodeURIComponent(requiredText(locationId, "ID da localidade"))}`, "PUT", location,
+    ),
+    deleteLocation: (campaignId: string, locationId: string) => request<void>(
+      `${campaignPath(campaignId)}/locations/${encodeURIComponent(requiredText(locationId, "ID da localidade"))}`, "DELETE",
     ),
     listNpcTemplates: () => request<NpcTemplateItem[]>("/npc-library"),
     createNpcTemplate: (template: NpcTemplateInput) => request<NpcTemplateItem>(

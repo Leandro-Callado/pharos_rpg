@@ -1,8 +1,10 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor, type ChipSemantic } from "@/constants/design-tokens";
 import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
+import { resolveLocationLabel } from "@/utils/locationHelpers";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
-import { CampaignSession, CampaignSessionInput, SessionStatus } from "@/services/campaignApi";
+import { LocationPickerRow } from "./LocationPickerRow";
+import { CampaignLocation, CampaignSession, CampaignSessionInput, SessionStatus } from "@/services/campaignApi";
 import { DateTimePickerField } from "@/components/ui/DateTimePickerField";
 import { formatSessionDate } from "@/utils/sessionDate";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +14,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "r
 interface CampaignSessionsProps {
   colors: ThemeColors;
   sessions: CampaignSession[];
+  locations?: CampaignLocation[];
   isGm: boolean;
   busy?: boolean;
   onCreateSession?: (session: CampaignSessionInput) => void;
@@ -30,6 +33,7 @@ const STATUS_LABELS: Record<SessionStatus, string> = {
 export function CampaignSessions({
   colors,
   sessions,
+  locations = [],
   isGm,
   busy = false,
   onCreateSession,
@@ -43,6 +47,7 @@ export function CampaignSessions({
   const [summary, setSummary] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
   const [status, setStatus] = useState<SessionStatus>("planned");
+  const [locationId, setLocationId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   function resetForm() {
@@ -52,6 +57,7 @@ export function CampaignSessions({
     setSummary("");
     setScheduledAt("");
     setStatus("planned");
+    setLocationId(null);
     setShowForm(false);
   }
 
@@ -62,6 +68,7 @@ export function CampaignSessions({
     setSummary(session.summary || "");
     setScheduledAt(session.scheduledAt || "");
     setStatus(session.status);
+    setLocationId(session.locationId ?? null);
     setShowForm(true);
   }
 
@@ -76,6 +83,7 @@ export function CampaignSessions({
       summary: summary.trim(),
       scheduledAt: scheduledAt.trim() || null,
       status,
+      locationId: locationId || null,
     };
 
     if (editingId && onUpdateSession) {
@@ -209,6 +217,13 @@ export function CampaignSessions({
             ]}
           />
 
+          <LocationPickerRow
+            colors={colors}
+            locations={locations}
+            selectedLocationId={locationId}
+            onSelect={setLocationId}
+          />
+
           <View style={styles.formActions}>
             <TouchableOpacity
               onPress={resetForm}
@@ -266,6 +281,14 @@ export function CampaignSessions({
                           📅 {formatSessionDate(sess.scheduledAt)}
                         </Text>
                       )}
+                      {(() => {
+                        const locLabel = resolveLocationLabel(sess.locationId, locations);
+                        return locLabel ? (
+                          <Text style={[styles.sessionDate, { color: accentColor }]}>
+                            📍 {locLabel}
+                          </Text>
+                        ) : null;
+                      })()}
                     </View>
                   </View>
 

@@ -15,6 +15,8 @@ import {
   CampaignEncounter,
   CampaignEncounterInput,
   CampaignInvite,
+  CampaignLocation,
+  CampaignLocationInput,
   CampaignMember,
   CampaignNpc,
   CampaignNpcInput,
@@ -68,6 +70,7 @@ export default function GMCampaignsScreen() {
   const [quests, setQuests] = useState<CampaignQuest[]>([]);
   const [encounters, setEncounters] = useState<CampaignEncounter[]>([]);
   const [npcs, setNpcs] = useState<CampaignNpc[]>([]);
+  const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [inspectedMember, setInspectedMember] = useState<CampaignMember | null>(null);
   const [inspectedSheet, setInspectedSheet] = useState<any | null>(null);
   const [sheetModalVisible, setSheetModalVisible] = useState(false);
@@ -92,6 +95,7 @@ export default function GMCampaignsScreen() {
     setQuests([]);
     setEncounters([]);
     setNpcs([]);
+    setLocations([]);
     setDraft(EMPTY_DRAFT);
     setEditingEntryId(null);
     setInspectedMember(null);
@@ -121,6 +125,7 @@ export default function GMCampaignsScreen() {
       setQuests([]);
       setEncounters([]);
       setNpcs([]);
+      setLocations([]);
       setInvite(null);
       setDraft(EMPTY_DRAFT);
       setEditingEntryId(null);
@@ -171,13 +176,14 @@ export default function GMCampaignsScreen() {
           // Auto-seleciona a campanha ativa e carrega o painel completo
           if (masterList.length > 0) {
             const firstId = masterList[0].id;
-            const [details, notes, sessionsList, questsList, encountersList, npcsList] = await Promise.all([
+            const [details, notes, sessionsList, questsList, encountersList, npcsList, locationsList] = await Promise.all([
               client.getCampaign(firstId),
               client.listEntries(firstId),
               client.listSessions(firstId),
               client.listQuests(firstId),
               client.listEncounters(firstId),
               client.listNpcs(firstId),
+              client.listLocations(firstId),
             ]);
             if (active) {
               setSelected(details);
@@ -186,6 +192,7 @@ export default function GMCampaignsScreen() {
               setQuests(questsList);
               setEncounters(encountersList);
               setNpcs(npcsList);
+              setLocations(locationsList);
             }
           }
         })
@@ -205,13 +212,14 @@ export default function GMCampaignsScreen() {
     run(async (credentials) => {
       setCampaigns(masterCampaigns(await api(credentials).listCampaigns()));
       if (!selected) return;
-      const [details, notes, sessionsList, questsList, encountersList, npcsList] = await Promise.all([
+      const [details, notes, sessionsList, questsList, encountersList, npcsList, locationsList] = await Promise.all([
         api(credentials).getCampaign(selected.id),
         api(credentials).listEntries(selected.id),
         api(credentials).listSessions(selected.id),
         api(credentials).listQuests(selected.id),
         api(credentials).listEncounters(selected.id),
         api(credentials).listNpcs(selected.id),
+        api(credentials).listLocations(selected.id),
       ]);
       setSelected(details);
       setEntries(notes);
@@ -219,6 +227,7 @@ export default function GMCampaignsScreen() {
       setQuests(questsList);
       setEncounters(encountersList);
       setNpcs(npcsList);
+      setLocations(locationsList);
     });
   }
 
@@ -232,6 +241,7 @@ export default function GMCampaignsScreen() {
       setQuests([]);
       setEncounters([]);
       setNpcs([]);
+      setLocations([]);
       setDraft(EMPTY_DRAFT);
       setEditingEntryId(null);
       setInvite(null);
@@ -241,13 +251,14 @@ export default function GMCampaignsScreen() {
 
   function select(id: string) {
     run(async (credentials) => {
-      const [details, notes, sessionsList, questsList, encountersList, npcsList] = await Promise.all([
+      const [details, notes, sessionsList, questsList, encountersList, npcsList, locationsList] = await Promise.all([
         api(credentials).getCampaign(id),
         api(credentials).listEntries(id),
         api(credentials).listSessions(id),
         api(credentials).listQuests(id),
         api(credentials).listEncounters(id),
         api(credentials).listNpcs(id),
+        api(credentials).listLocations(id),
       ]);
       setSelected(details);
       setEntries(notes);
@@ -255,6 +266,7 @@ export default function GMCampaignsScreen() {
       setQuests(questsList);
       setEncounters(encountersList);
       setNpcs(npcsList);
+      setLocations(locationsList);
       setDraft(EMPTY_DRAFT);
       setEditingEntryId(null);
       setInvite(null);
@@ -432,6 +444,44 @@ export default function GMCampaignsScreen() {
     });
   }
 
+  function createLocation(location: CampaignLocationInput) {
+    if (!selected) return;
+    run(async (credentials) => {
+      const client = api(credentials);
+      await client.createLocation(selected.id, location);
+      setLocations(await client.listLocations(selected.id));
+    });
+  }
+
+  function updateLocation(locationId: string, location: CampaignLocationInput) {
+    if (!selected) return;
+    run(async (credentials) => {
+      const client = api(credentials);
+      await client.updateLocation(selected.id, locationId, location);
+      setLocations(await client.listLocations(selected.id));
+    });
+  }
+
+  function deleteLocation(locationId: string) {
+    if (!selected) return;
+    run(async (credentials) => {
+      const client = api(credentials);
+      await client.deleteLocation(selected.id, locationId);
+      const [locationsList, sessionsList, questsList, encountersList, npcsList] = await Promise.all([
+        client.listLocations(selected.id),
+        client.listSessions(selected.id),
+        client.listQuests(selected.id),
+        client.listEncounters(selected.id),
+        client.listNpcs(selected.id),
+      ]);
+      setLocations(locationsList);
+      setSessions(sessionsList);
+      setQuests(questsList);
+      setEncounters(encountersList);
+      setNpcs(npcsList);
+    });
+  }
+
   function generateInvite() {
     if (!selected) return;
     run(async (credentials) => setInvite(await api(credentials).createInvite(selected.id)));
@@ -509,6 +559,7 @@ export default function GMCampaignsScreen() {
             quests={quests}
             encounters={encounters}
             npcs={npcs}
+            locations={locations}
             renderNpcBestiaryLink={selected && session ? (npc) => (
               <NpcBestiaryLink key={`${selected.id}:${npc.id}`} campaignId={selected.id} npcId={npc.id}
                 baseUrl={session.baseUrl} sessionToken={session.token} colors={colors} onSessionExpired={clearSession} />
@@ -547,6 +598,9 @@ export default function GMCampaignsScreen() {
             onCreateNpc={createNpc}
             onUpdateNpc={updateNpc}
             onDeleteNpc={deleteNpc}
+            onCreateLocation={createLocation}
+            onUpdateLocation={updateLocation}
+            onDeleteLocation={deleteLocation}
           />
 
           <MemberSheetModal
