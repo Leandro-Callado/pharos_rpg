@@ -6,6 +6,8 @@ import {
   CampaignEncounter,
   CampaignEncounterInput,
   CampaignInvite,
+  CampaignLocation,
+  CampaignLocationInput,
   CampaignMember,
   CampaignNpc,
   CampaignNpcInput,
@@ -22,6 +24,7 @@ import { CampaignSessions } from "./CampaignSessions";
 import { CampaignQuests } from "./CampaignQuests";
 import { CampaignEncounters } from "./CampaignEncounters";
 import { CampaignNpcList } from "./CampaignNpcList";
+import { CampaignLocations } from "./CampaignLocations";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -40,6 +43,7 @@ interface CampaignWorkspaceProps {
   quests?: CampaignQuest[];
   encounters?: CampaignEncounter[];
   npcs?: CampaignNpc[];
+  locations?: CampaignLocation[];
   preparationPanel?: React.ReactNode;
   draftsPanel?: React.ReactNode;
   renderNpcBestiaryLink?: (npc: CampaignNpc) => React.ReactNode;
@@ -71,6 +75,9 @@ interface CampaignWorkspaceProps {
   onCreateNpc?: (npc: CampaignNpcInput) => void;
   onUpdateNpc?: (npcId: string, npc: CampaignNpcInput) => void;
   onDeleteNpc?: (npcId: string) => void;
+  onCreateLocation?: (location: CampaignLocationInput) => void;
+  onUpdateLocation?: (locationId: string, location: CampaignLocationInput) => void;
+  onDeleteLocation?: (locationId: string) => void;
 }
 
 const webPointer = Platform.OS === "web" ? ({ cursor: "pointer" } as const) : {};
@@ -82,7 +89,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
   const { colors, campaigns, selected, invite, busy } = props;
   const { width } = useWindowDimensions();
   const isDesktop = width >= 920;
-  const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "journal" | "preparation" | "drafts">("sessions");
+  const [tab, setTab] = useState<"members" | "sessions" | "quests" | "encounters" | "npcs" | "locations" | "journal" | "preparation" | "drafts">("sessions");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
   const styles = getStyles(colors);
   const gmChip = chipWith(colors, colors.gmAccent);
@@ -467,6 +474,31 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
 
                 <TouchableOpacity
                   accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === "locations" }}
+                  onPress={() => setTab("locations")}
+                  style={[
+                    styles.campaignTab,
+                    tab === "locations" && { borderBottomColor: colors.gmAccent, borderBottomWidth: 3 },
+                    webPointer,
+                  ]}
+                >
+                  <Ionicons
+                    name="map-outline"
+                    size={16}
+                    color={tab === "locations" ? colors.gmAccent : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.campaignTabText,
+                      { color: tab === "locations" ? colors.gmAccent : colors.textSecondary },
+                    ]}
+                  >
+                    Regiões & Locais ({props.locations?.length || 0})
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: tab === "journal" }}
                   onPress={() => setTab("journal")}
                   style={[
@@ -607,6 +639,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   <CampaignSessions
                     colors={colors}
                     sessions={props.sessions || []}
+                    locations={props.locations || []}
                     isGm={true}
                     busy={busy}
                     onCreateSession={props.onCreateSession}
@@ -622,6 +655,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   <CampaignQuests
                     colors={colors}
                     quests={props.quests || []}
+                    locations={props.locations || []}
                     isGm={true}
                     busy={busy}
                     onCreateQuest={props.onCreateQuest}
@@ -637,6 +671,7 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                   <CampaignEncounters
                     colors={colors}
                     encounters={props.encounters || []}
+                    locations={props.locations || []}
                     busy={busy}
                     onCreateEncounter={props.onCreateEncounter}
                     onUpdateEncounter={props.onUpdateEncounter}
@@ -653,12 +688,33 @@ export function CampaignWorkspace(props: CampaignWorkspaceProps) {
                     colors={colors}
                     npcs={props.npcs || []}
                     members={selected.members}
+                    locations={props.locations || []}
                     isGm={true}
                     busy={busy}
                     onCreateNpc={props.onCreateNpc}
                     onUpdateNpc={props.onUpdateNpc}
                     onDeleteNpc={props.onDeleteNpc}
                     renderBestiaryLink={props.renderNpcBestiaryLink}
+                  />
+                </View>
+              )}
+
+              {/* Aba: Regiões & Locais */}
+              {tab === "locations" && (
+                <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
+                  <CampaignLocations
+                    colors={colors}
+                    locations={props.locations || []}
+                    members={selected.members}
+                    sessions={props.sessions || []}
+                    encounters={props.encounters || []}
+                    npcs={props.npcs || []}
+                    quests={props.quests || []}
+                    isGm={true}
+                    busy={busy}
+                    onCreateLocation={props.onCreateLocation}
+                    onUpdateLocation={props.onUpdateLocation}
+                    onDeleteLocation={props.onDeleteLocation}
                   />
                 </View>
               )}

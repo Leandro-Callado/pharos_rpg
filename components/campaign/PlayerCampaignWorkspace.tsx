@@ -1,11 +1,12 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor } from "@/constants/design-tokens";
 import { ActionButton } from "@/components/ui/ActionButton";
-import { CampaignNpc, CampaignQuest, CampaignSession, CampaignSummary, JournalEntry } from "@/services/campaignApi";
+import { CampaignLocation, CampaignNpc, CampaignQuest, CampaignSession, CampaignSummary, JournalEntry } from "@/services/campaignApi";
 import { CampaignJournalList } from "./CampaignJournal";
 import { CampaignSessions } from "./CampaignSessions";
 import { CampaignQuests } from "./CampaignQuests";
 import { CampaignNpcList } from "./CampaignNpcList";
+import { CampaignLocations } from "./CampaignLocations";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -18,6 +19,7 @@ interface PlayerCampaignWorkspaceProps {
   sessions?: CampaignSession[];
   quests?: CampaignQuest[];
   npcs?: CampaignNpc[];
+  locations?: CampaignLocation[];
   selected: CampaignSummary | null;
   inviteCode: string;
   characterName: string;
@@ -46,7 +48,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
   const playerChip = chipFor(colors, "secondary");
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
-  const [tab, setTab] = useState<"sheet" | "sessions" | "quests" | "npcs" | "journal">("sheet");
+  const [tab, setTab] = useState<"sheet" | "sessions" | "quests" | "npcs" | "locations" | "journal">("sheet");
   const [showCampaignSwitcher, setShowCampaignSwitcher] = useState(false);
 
   const isCurrentSheetLinked =
@@ -363,6 +365,31 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
 
                 <TouchableOpacity
                   accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === "locations" }}
+                  onPress={() => setTab("locations")}
+                  style={[
+                    styles.campaignTab,
+                    tab === "locations" && { borderBottomColor: colors.primary, borderBottomWidth: 3 },
+                    webPointer,
+                  ]}
+                >
+                  <Ionicons
+                    name="map-outline"
+                    size={16}
+                    color={tab === "locations" ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.campaignTabText,
+                      { color: tab === "locations" ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    Regiões & Locais ({props.locations?.length || 0})
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: tab === "journal" }}
                   onPress={() => setTab("journal")}
                   style={[
@@ -492,6 +519,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                   <CampaignSessions
                     colors={colors}
                     sessions={props.sessions || []}
+                    locations={props.locations || []}
                     isGm={false}
                     busy={busy}
                   />
@@ -504,6 +532,7 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                   <CampaignQuests
                     colors={colors}
                     quests={props.quests || []}
+                    locations={props.locations || []}
                     isGm={false}
                     busy={busy}
                   />
@@ -516,6 +545,22 @@ export function PlayerCampaignWorkspace(props: PlayerCampaignWorkspaceProps) {
                   <CampaignNpcList
                     colors={colors}
                     npcs={props.npcs || []}
+                    locations={props.locations || []}
+                    isGm={false}
+                    busy={busy}
+                  />
+                </View>
+              )}
+
+              {/* Aba: Regiões & Locais */}
+              {tab === "locations" && (
+                <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 }]}>
+                  <CampaignLocations
+                    colors={colors}
+                    locations={props.locations || []}
+                    sessions={props.sessions || []}
+                    npcs={props.npcs || []}
+                    quests={props.quests || []}
                     isGm={false}
                     busy={busy}
                   />

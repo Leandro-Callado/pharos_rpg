@@ -1,11 +1,14 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor, chipWith, gmButton, type ChipSemantic } from "@/constants/design-tokens";
+import { resolveLocationLabel } from "@/utils/locationHelpers";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
 import { EncounterBestiaryPicker } from "./EncounterBestiaryPicker";
+import { LocationPickerRow } from "./LocationPickerRow";
 import {
   CampaignEncounter,
   CampaignEncounterInput,
   CampaignEncounterMonster,
+  CampaignLocation,
   EncounterStatus,
 } from "@/services/campaignApi";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +18,7 @@ import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "r
 interface CampaignEncountersProps {
   colors: ThemeColors;
   encounters: CampaignEncounter[];
+  locations?: CampaignLocation[];
   busy?: boolean;
   onCreateEncounter?: (encounter: CampaignEncounterInput) => void;
   onUpdateEncounter?: (encounterId: string, encounter: CampaignEncounterInput) => void;
@@ -33,6 +37,7 @@ const STATUS_LABELS: Record<EncounterStatus, string> = {
 export function CampaignEncounters({
   colors,
   encounters,
+  locations = [],
   busy = false,
   onCreateEncounter,
   onUpdateEncounter,
@@ -41,12 +46,14 @@ export function CampaignEncounters({
 }: CampaignEncountersProps) {
   const styles = getStyles(colors);
   const [filter, setFilter] = useState<"all" | EncounterStatus>("all");
+  const [locationFilter, setLocationFilter] = useState<string>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [tactics, setTactics] = useState("");
   const [rewards, setRewards] = useState("");
   const [status, setStatus] = useState<EncounterStatus>("planned");
+  const [locationId, setLocationId] = useState<string | null>(null);
   const [monsters, setMonsters] = useState<CampaignEncounterMonster[]>([]);
   const [showForm, setShowForm] = useState(false);
 
@@ -64,6 +71,7 @@ export function CampaignEncounters({
     setTactics("");
     setRewards("");
     setStatus("planned");
+    setLocationId(null);
     setMonsters([]);
     setMName("");
     setMCount("1");
@@ -80,6 +88,7 @@ export function CampaignEncounters({
     setTactics(encounter.tactics || "");
     setRewards(encounter.rewards || "");
     setStatus(encounter.status);
+    setLocationId(encounter.locationId ?? null);
     setMonsters(encounter.monstersData || []);
     setShowForm(true);
   }
@@ -118,6 +127,7 @@ export function CampaignEncounters({
       rewards: rewards.trim(),
       status,
       monstersData: monsters,
+      locationId: locationId || null,
     };
 
     if (editingId && onUpdateEncounter) {
@@ -128,8 +138,15 @@ export function CampaignEncounters({
     resetForm();
   }
 
+  const locationById = new Map(locations.map((loc) => [loc.id, loc]));
   const filtered = encounters.filter((e) => {
     if (filter !== "all" && e.status !== filter) return false;
+    if (locationFilter !== "all") {
+      const loc = e.locationId ? locationById.get(e.locationId) : undefined;
+      if (e.locationId !== locationFilter && loc?.parentId !== locationFilter) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -212,6 +229,43 @@ export function CampaignEncounters({
         )}
       </View>
 
+      {locations.length > 0 && (
+        <View style={[styles.filterGroup, { marginBottom: 4 }]}>
+          <TouchableOpacity
+            onPress={() => setLocationFilter("all")}
+            style={[
+              styles.filterChip,
+              locationFilter === "all" && chipWith(colors, colors.gmAccent),
+              webPointer,
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                { color: locationFilter === "all" ? chipWith(colors, colors.gmAccent).color : colors.textSecondary },
+              ]}
+            >
+              Todas as Regiões
+            </Text>
+          </TouchableOpacity>
+          {locations.map((loc) => {
+            const active = locationFilter === loc.id;
+            const locChip = chipWith(colors, colors.gmAccent);
+            return (
+              <TouchableOpacity
+                key={loc.id}
+                onPress={() => setLocationFilter(loc.id)}
+                style={[styles.filterChip, active && locChip, webPointer]}
+              >
+                <Text style={[styles.filterText, { color: active ? locChip.color : colors.text }]}>
+                  {loc.kind === "region" ? "🗺️ " : "📍 "}{loc.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+
       {/* Formulário de Criação/Edição */}
       {showForm && (
         <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -268,6 +322,13 @@ export function CampaignEncounters({
             value={rewards}
             onChangeText={setRewards}
             style={[styles.input, { color: colors.text, borderColor: colors.border }]}
+          />
+
+          <LocationPickerRow
+            colors={colors}
+            locations={locations}
+            selectedLocationId={locationId}
+            onSelect={setLocationId}
           />
 
           {/* Adicionar Monstros ao Encontro */}
@@ -409,6 +470,19 @@ export function CampaignEncounters({
                           {totalMonsters} combatente(s)
                         </Text>
                       </View>
+                      {(() => {
+                        const locLabel = resolveLocationLabel(encounter.locationId, locations);
+                        if (!locLabel) return null;
+                        const locChip = chipWith(colors, colors.gmAccent);
+                        return (
+                          <View style={[styles.countBadge, locChip]}>
+                            <Ionicons name="location-outline" size={12} color={locChip.color} />
+                            <Text style={{ fontSize: 11, color: locChip.color, marginLeft: 4, fontWeight: "600" }}>
+                              {locLabel}
+                            </Text>
+                          </View>
+                        );
+                      })()}
                     </View>
                   </View>
                 </View>

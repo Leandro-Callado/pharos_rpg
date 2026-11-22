@@ -1,8 +1,11 @@
 import { ThemeColors } from "@/constants/theme";
 import { chipFor, chipWith, type ChipSemantic } from "@/constants/design-tokens";
 import { campaignAccentColor, campaignButtonStyle } from "@/utils/campaignTheme";
+import { resolveLocationLabel } from "@/utils/locationHelpers";
 import { AutoGrowingTextInput } from "./AutoGrowingTextInput";
+import { LocationPickerRow } from "./LocationPickerRow";
 import {
+  CampaignLocation,
   CampaignMember,
   CampaignNpc,
   CampaignNpcInput,
@@ -24,6 +27,7 @@ interface CampaignNpcListProps {
   colors: ThemeColors;
   npcs: CampaignNpc[];
   members?: CampaignMember[];
+  locations?: CampaignLocation[];
   isGm: boolean;
   busy?: boolean;
   onCreateNpc?: (npc: CampaignNpcInput) => void;
@@ -45,6 +49,7 @@ export function CampaignNpcList({
   colors,
   npcs,
   members,
+  locations = [],
   isGm,
   busy = false,
   onCreateNpc,
@@ -63,6 +68,7 @@ export function CampaignNpcList({
   const [combatData, setCombatData] = useState<CampaignNpcInput["combatData"]>(null);
   const [visibility, setVisibility] = useState<NpcVisibility>("party");
   const [visibleToMemberIds, setVisibleToMemberIds] = useState<string[]>([]);
+  const [locationId, setLocationId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   const playerMembers = playerMembersFromCampaign(members);
@@ -77,6 +83,7 @@ export function CampaignNpcList({
     setCombatData(null);
     setVisibility("party");
     setVisibleToMemberIds([]);
+    setLocationId(null);
     setShowForm(false);
   }
 
@@ -90,6 +97,7 @@ export function CampaignNpcList({
     setCombatData(npc.combatData);
     setVisibility(npc.visibility);
     setVisibleToMemberIds(npc.visibility === "selected" ? (npc.visibleToMemberIds || []) : []);
+    setLocationId(npc.locationId ?? null);
     setShowForm(true);
   }
 
@@ -104,6 +112,7 @@ export function CampaignNpcList({
       combatData: npc.combatData,
       visibility: "party",
       visibleToMemberIds: [],
+      locationId: npc.locationId ?? null,
     });
   }
 
@@ -120,6 +129,7 @@ export function CampaignNpcList({
       combatData,
       visibility,
       visibleToMemberIds: normalizeNpcVisibilityPayload(visibility, visibleToMemberIds),
+      locationId: locationId || null,
     };
 
     if (editingId && onUpdateNpc) {
@@ -363,6 +373,13 @@ export function CampaignNpcList({
             style={[styles.input, styles.textArea, { color: colors.text, borderColor: colors.border }]}
           />
 
+          <LocationPickerRow
+            colors={colors}
+            locations={locations}
+            selectedLocationId={locationId}
+            onSelect={setLocationId}
+          />
+
           <View style={styles.formButtonRow}>
             <TouchableOpacity
               onPress={resetForm}
@@ -425,6 +442,14 @@ export function CampaignNpcList({
                   {!!npc.role && (
                     <Text style={[styles.cardRole, { color: campaignAccentColor(colors, isGm) }]}>{npc.role}</Text>
                   )}
+                  {(() => {
+                    const locLabel = resolveLocationLabel(npc.locationId, locations);
+                    return locLabel ? (
+                      <Text style={[styles.cardRole, { color: colors.textSecondary }]}>
+                        📍 {locLabel}
+                      </Text>
+                    ) : null;
+                  })()}
                 </View>
                 <View style={styles.badgesCol}>
                   <View
