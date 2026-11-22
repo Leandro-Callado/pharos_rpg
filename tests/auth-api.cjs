@@ -95,5 +95,5 @@ test('lista da mesa separa o mestre dos jogadores', () => {
   new Function('module', 'exports', code)(module, module.exports);
   assert.deepEqual(module.exports.tableNamesForRole('gm'), ['Victor']);
   assert.deepEqual(module.exports.tableNamesForRole('player'),
-    ['Gabriel', 'Leandro', 'Yago', 'Luiz', 'Amom', 'Wayne', 'Visitante']);
+    ['Gabriel', 'Leandro', 'Yago', 'Luiz', 'Amom', 'Wayne', 'Estevão', 'Visitante']);
 });
