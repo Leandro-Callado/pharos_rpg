@@ -14,6 +14,7 @@ import {
   CampaignQuest,
   CampaignSession,
   CampaignSummary,
+  CampaignTable,
   JournalEntry,
   createAuthApi,
   createCampaignApi,
@@ -37,6 +38,7 @@ export default function PlayerCampaignsScreen() {
   const [quests, setQuests] = useState<CampaignQuest[]>([]);
   const [npcs, setNpcs] = useState<CampaignNpc[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
+  const [tables, setTables] = useState<CampaignTable[]>([]);
   const [inviteCode, setInviteCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,6 +52,7 @@ export default function PlayerCampaignsScreen() {
     setQuests([]);
     setNpcs([]);
     setLocations([]);
+    setTables([]);
     setInviteCode("");
     setError("");
   }, [setSession]);
@@ -129,12 +132,13 @@ export default function PlayerCampaignsScreen() {
           // Se já participa de campanha, seleciona automaticamente a mesa ativa
           if (playerList.length > 0) {
             const firstCamp = playerList[0];
-            const [notes, sess, qst, npclist, locs] = await Promise.all([
+            const [notes, sess, qst, npclist, locs, tbls] = await Promise.all([
               client.listEntries(firstCamp.id),
               client.listSessions(firstCamp.id),
               client.listQuests(firstCamp.id),
               client.listNpcs(firstCamp.id),
               client.listLocations(firstCamp.id),
+              client.listTables(firstCamp.id),
             ]);
             if (active) {
               setSelected(firstCamp);
@@ -143,6 +147,7 @@ export default function PlayerCampaignsScreen() {
               setQuests(qst);
               setNpcs(npclist);
               setLocations(locs);
+              setTables(tbls);
             }
           }
         })
@@ -164,36 +169,40 @@ export default function PlayerCampaignsScreen() {
       setCampaigns(updated);
       setSelected((current) => updated.find((campaign) => campaign.id === current?.id) ?? null);
       if (selected && updated.some((campaign) => campaign.id === selected.id)) {
-        const [notes, sess, qst, npclist, locs] = await Promise.all([
+        const [notes, sess, qst, npclist, locs, tbls] = await Promise.all([
           client.listEntries(selected.id),
           client.listSessions(selected.id),
           client.listQuests(selected.id),
           client.listNpcs(selected.id),
           client.listLocations(selected.id),
+          client.listTables(selected.id),
         ]);
         setEntries(notes);
         setSessions(sess);
         setQuests(qst);
         setNpcs(npclist);
         setLocations(locs);
+        setTables(tbls);
       } else {
         setEntries([]);
         setSessions([]);
         setQuests([]);
         setNpcs([]);
         setLocations([]);
+        setTables([]);
       }
     });
   }
 
   function select(campaign: CampaignSummary) {
     run(async (client) => {
-      const [notes, sess, qst, npclist, locs] = await Promise.all([
+      const [notes, sess, qst, npclist, locs, tbls] = await Promise.all([
         client.listEntries(campaign.id),
         client.listSessions(campaign.id),
         client.listQuests(campaign.id),
         client.listNpcs(campaign.id),
         client.listLocations(campaign.id),
+        client.listTables(campaign.id),
       ]);
       setSelected(campaign);
       setEntries(notes);
@@ -201,6 +210,7 @@ export default function PlayerCampaignsScreen() {
       setQuests(qst);
       setNpcs(npclist);
       setLocations(locs);
+      setTables(tbls);
     });
   }
 
@@ -210,18 +220,20 @@ export default function PlayerCampaignsScreen() {
       setCampaigns((current) => [...current.filter((item) => item.id !== joined.id), joined]);
       setSelected(joined);
       setInviteCode("");
-      const [notes, sess, qst, npclist, locs] = await Promise.all([
+      const [notes, sess, qst, npclist, locs, tbls] = await Promise.all([
         client.listEntries(joined.id),
         client.listSessions(joined.id),
         client.listQuests(joined.id),
         client.listNpcs(joined.id),
         client.listLocations(joined.id),
+        client.listTables(joined.id),
       ]);
       setEntries(notes);
       setSessions(sess);
       setQuests(qst);
       setNpcs(npclist);
       setLocations(locs);
+      setTables(tbls);
     });
   }
 
@@ -310,6 +322,7 @@ export default function PlayerCampaignsScreen() {
           quests={quests}
           npcs={npcs}
           locations={locations}
+          tables={tables}
           inviteCode={inviteCode}
           onInviteChange={setInviteCode}
           busy={busy}
