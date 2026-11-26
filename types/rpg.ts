@@ -118,7 +118,20 @@ export interface ActiveCondition {
 
 export type ItemType = "consumable" | "equipment" | "key";
 
+export type SupplyKind =
+  | "ration"
+  | "water"
+  | "arrow"
+  | "bolt"
+  | "powder"
+  | "bullet";
+
+/** "firearm" gasta pólvora e bala. */
+export type AmmoType = "arrow" | "bolt" | "firearm";
+
 export interface Item {
+  /** Mantimento ou munição. Ausente: deduzido pelo nome. "none": não conta. */
+  supply?: SupplyKind | "none";
   id: string;
   name: string;
   image?: string;
@@ -130,6 +143,8 @@ export interface Item {
 
 export interface EquipmentItem {
   damageIncludesAttribute?: boolean;
+  /** Munição da arma. Ausente: deduzida pelo nome. "none": não gasta. */
+  ammoType?: AmmoType | "none";
   name: string;
   image?: string;
 
@@ -228,6 +243,7 @@ export interface CharacterSkill {
 
 export interface Character {
   sheetId?: string; // Identidade estável da ficha; não é o ID do combatente.
+  exhausted?: boolean; // Descanso longo sem ração ou água.
   name: string;
   level: number;
   image?: string;
@@ -297,6 +313,11 @@ export interface Pet {
 
   level: number;
   species: string; // Ex: "Lobo Sombrio", "Golem de Pedra"
+
+  // Consumo por descanso longo, definido pelo jogador (ausente = não consome).
+  rationsPerRest?: number;
+  waterPerRest?: number;
+  exhausted?: boolean;
 
   maxHp: number;
   armorClass: number;
