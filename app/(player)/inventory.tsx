@@ -120,7 +120,9 @@ export default function InventoryScreen() {
 
   const saveEquipment = () => {
     if (selectedSlot) {
+      // Mantém os campos que o formulário não edita (dano, alcance, tipo de dano...).
       const newItem: EquipmentItem = {
+        ...character.equipment[selectedSlot],
         name: editName,
         stats: editStats,
         defense: parseInt(editDefense) || 0,

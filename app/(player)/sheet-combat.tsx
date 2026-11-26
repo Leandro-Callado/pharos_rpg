@@ -162,7 +162,7 @@ export default function CombatScreen() {
                 return;
               }
               if (maneuverUsesAmmo(stance, config) && !trySpendShot()) return;
-              updateStat("focus", character.stats.focus.current - config.focusCost);
+              updateStat("focus", -config.focusCost);
               const actionKey = maneuverActionKey(config.actionType);
               if (actionKey && turnActions[actionKey]) {
                 toggleAction(actionKey);

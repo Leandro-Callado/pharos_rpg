@@ -194,3 +194,14 @@ test("StanceSelector, ActiveTurnInterface, ReactionOverlay e sheet-combat integr
   assert.match(reactionOverlay, /AttackModal/);
   assert.match(sheetCombat, /onUseManeuver/);
 });
+
+test("sheet-combat desconta o custo da manobra como variação de Foco", () => {
+  const sheetCombat = fs.readFileSync("app/(player)/sheet-combat.tsx", "utf8");
+  assert.match(sheetCombat, /updateStat\("focus", -config\.focusCost\)/);
+  assert.doesNotMatch(sheetCombat, /updateStat\("focus", character\.stats\.focus\.current/);
+});
+
+test("editar equipamento no inventário preserva dano, alcance e demais campos", () => {
+  const inventory = fs.readFileSync("app/(player)/inventory.tsx", "utf8");
+  assert.match(inventory, /\.\.\.character\.equipment\[selectedSlot\],\s*name: editName/);
+});
