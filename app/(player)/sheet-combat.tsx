@@ -1,5 +1,13 @@
 import React, { useMemo } from "react";
 import {
+  AMMO_LABEL,
+  countShots,
+  getWeaponAmmo,
+  isAmmoFree,
+  maneuverUsesAmmo,
+} from "@/utils/supplyRules";
+import { getActionKey } from "@/utils/rpgUtils";
+import {
   ScrollView,
   StyleSheet,
   Text,
@@ -28,8 +36,14 @@ import { StanceSelector } from "@/components/rpg/StanceSelector";
 
 export default function CombatScreen() {
   const router = useRouter();
-  const { character, setStanceIndex, updateStat, toggleAction, endTurn } =
-    useCharacter();
+  const {
+    character,
+    setStanceIndex,
+    updateStat,
+    toggleAction,
+    endTurn,
+    spendRangedAmmo,
+  } = useCharacter();
   const { colors } = useTheme();
   const { showAlert } = useAlert();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -64,13 +78,38 @@ export default function CombatScreen() {
     return { total: baseAC + stanceMod, stanceMod, base: baseAC };
   }, [character.equipment, character.attributes, activeStance]);
 
+  const ammo = getWeaponAmmo(character.equipment.rangedWeapon);
+  const shotsLeft = ammo ? countShots(character.backpack, ammo) : 0;
+
+  /** Gasta um disparo; avisa e devolve false se faltar munição. */
+  const trySpendShot = () => {
+    const shot = spendRangedAmmo(1);
+    if (!shot.ok) showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+    return shot.ok;
+  };
+
+  const handleShoot = () => {
+    if (!turnActions.standard) {
+      showAlert("Sem Ação", "Você já usou sua ação padrão.");
+      return;
+    }
+    if (trySpendShot()) toggleAction("standard");
+  };
+
+  const handleUseSkill = (skill: Skill) => {
+    const isShot = skill.weaponType === "ranged" && !isAmmoFree(skill.description);
+    if (isShot && !trySpendShot()) return;
+    updateStat("focus", -(skill.cost || 0));
+    const actionKey = getActionKey(skill.actionType);
+    if (actionKey) toggleAction(actionKey);
+  };
+
   const renderSkill = ({ item }: { item: Skill }) => (
     <SkillCard
       key={item.id}
       skill={item}
-      updateStat={updateStat}
+      onPress={handleUseSkill}
       character={character}
-      toggleAction={toggleAction}
       showAlert={showAlert}
     />
   );
@@ -122,6 +161,7 @@ export default function CombatScreen() {
                 showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
                 return;
               }
+              if (maneuverUsesAmmo(stance, config) && !trySpendShot()) return;
               updateStat("focus", character.stats.focus.current - config.focusCost);
               const actionKey = maneuverActionKey(config.actionType);
               if (actionKey && turnActions[actionKey]) {
@@ -161,6 +201,17 @@ export default function CombatScreen() {
             turnActions={turnActions}
             onToggle={(type) => toggleAction(type)}
           />
+          {ammo && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.shootBtn}
+              onPress={handleShoot}
+            >
+              <Text style={styles.quickNavText}>
+                Ataque à distância ({AMMO_LABEL[ammo]}: {shotsLeft})
+              </Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.endTurnBtn} onPress={endTurn}>
             <Text style={styles.endTurnText}>ENCERRAR TURNO ↻</Text>
           </TouchableOpacity>
@@ -366,6 +417,16 @@ const getStyles = (colors: Palette) =>
       fontSize: 14,
       textTransform: "uppercase",
       letterSpacing: 1,
+    },
+    shootBtn: {
+      alignItems: "center",
+      paddingVertical: 12,
+      marginTop: SPACE.md,
+      marginBottom: SPACE.sm,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
     },
     quickNavRow: {
       flexDirection: "row",

@@ -1,4 +1,5 @@
 import { EditCharacterModal } from "@/components/modals/EditCharacterModal";
+import { countSupply, describeLongRest } from "@/utils/supplyRules";
 import { FeatsModal } from "@/components/modals/FeatsModal";
 import { activeFeats } from "@/utils/featRules";
 import { CustomFeatModal } from "@/components/modals/CustomFeatModal";
@@ -86,12 +87,26 @@ export default function HomeScreen() {
   };
 
   const handleLongRest = () => {
+    const rations = countSupply(character.backpack, "ration");
+    const water = countSupply(character.backpack, "water");
     showAlert(
       "Descanso Longo",
-      "Deseja dormir uma noite completa? Isso recuperará TODA a sua Vida e Foco.",
+      `Dormir consome 1 ração e 1 água (mais o definido para o pet) e recupera TODA a sua Vida e Foco. Sem ração ou água você fica exausto e não recupera nada.\n\nNa mochila: ${rations} de ração, ${water} de água.`,
       [
         { text: "Cancelar", style: "cancel" },
-        { text: "Dormir", onPress: performLongRest },
+        {
+          text: "Dormir",
+          onPress: () => {
+            const summary = performLongRest();
+            // O alerta atual fecha depois deste onPress; o resultado abre em seguida.
+            setTimeout(() => {
+              showAlert(
+                summary.rested ? "Descanso concluído" : "Exaustão",
+                describeLongRest(summary),
+              );
+            }, 300);
+          },
+        },
       ],
     );
   };
@@ -267,6 +282,11 @@ export default function HomeScreen() {
             <View style={styles.levelBadge}>
               <Text style={styles.levelText}>Nível {character.level}</Text>
             </View>
+            {character.exhausted && (
+              <View style={styles.exhaustedBadge}>
+                <Text style={styles.exhaustedText}>Exausto</Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -583,7 +603,7 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.restTitle}>Descanso Longo</Text>
-              <Text style={styles.restDesc}>Recupera Tudo</Text>
+              <Text style={styles.restDesc}>1 ração + 1 água</Text>
             </View>
           </ScalePressable>
         </View>
@@ -821,6 +841,20 @@ const getStyles = (colors: ThemeColors) =>
       paddingHorizontal: 8,
       paddingVertical: 2,
       borderRadius: 4,
+    },
+    exhaustedBadge: {
+      ...chipFor(colors, "warning"),
+      marginTop: 6,
+      alignSelf: "flex-start",
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 4,
+    },
+    exhaustedText: {
+      color: chipFor(colors, "warning").color,
+      fontSize: 10,
+      fontWeight: "bold",
+      textTransform: "uppercase",
     },
     levelText: {
       color: colors.background,

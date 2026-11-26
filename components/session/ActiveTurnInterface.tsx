@@ -1,4 +1,6 @@
 import { useCampaign } from "@/context/CampaignContext";
+import { isAmmoFree, maneuverUsesAmmo } from "@/utils/supplyRules";
+import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { stanceArmorBonus, weaponDamageFormula } from "@/utils/combatRules";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
@@ -70,7 +72,9 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     name: string;
     cost: number;
     actionKey: keyof Combatant["turnActions"] | null;
+    usesAmmo?: boolean;
   } | null>(null);
+  const { ammoInfo, spendShots } = useRangedAmmo(combatant, isGm);
 
   const [healModalOpen, setHealModalOpen] = useState(false);
   const [spellHealConfig, setSpellHealConfig] = useState<{
@@ -419,6 +423,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         bonus: attackBonusString,
         damage: finalDamageFormula,
         actionKey: actionKey ?? "standard",
+        usesAmmo: skill.weaponType === "ranged" && !isAmmoFree(skill.description),
       });
       setAttackModalOpen(true);
     }
@@ -530,6 +535,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         bonus: preset.bonus,
         damage: preset.damage,
         actionKey,
+        usesAmmo: maneuverUsesAmmo(stance, config),
       });
       setAttackModalOpen(true);
       return;
@@ -572,6 +578,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     hitTotal: number,
     damageTotal: number,
     isCrit: boolean,
+    usedRangedWeapon: boolean,
   ) => {
     if (targetIds.length === 0) {
       showAlert("Erro", "Nenhum alvo selecionado.");
@@ -604,6 +611,15 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       .filter((t): t is NonNullable<typeof t> => t !== null);
 
     if (targets.length === 0) return;
+
+    const usesAmmo = spellAttackConfig ? !!spellAttackConfig.usesAmmo : usedRangedWeapon;
+    if (usesAmmo) {
+      const shot = spendShots(targets.length);
+      if (!shot.ok) {
+        showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+        return;
+      }
+    }
 
     // Determina o nome da ação final
     let actionName = baseActionName;
@@ -1004,6 +1020,8 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         isGm={isGm}
         initialBonus={spellAttackConfig?.bonus}
         initialDamage={spellAttackConfig?.damage}
+        presetUsesAmmo={spellAttackConfig?.usesAmmo}
+        ammoInfo={ammoInfo}
         onSwitchToAreaAttack={() => {
           setAttackModalOpen(false);
           setAreaAttackModalOpen(true);

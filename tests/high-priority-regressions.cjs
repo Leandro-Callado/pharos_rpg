@@ -315,3 +315,17 @@ test('JOIN_SESSION omite image do jogador e do pet no payload WebSocket', () => 
   assert.equal(sent[0].payload.pet.image, undefined);
 });
 
+
+for (const [ok, label] of [[false, 'sem munição não envia o ataque'], [true, 'com munição gasta 1 disparo por alvo']]) {
+  test(`ataque à distância ${label}`, () => {
+    const h = harness(false);
+    h.actor.turnActions.standard = true;
+    const spent = [];
+    h.deps.spendShots = shots => { spent.push(shots); return { ok, missing: ok ? undefined : '1 flecha' }; };
+    h.run('handleConfirmAttack')(['target'], 20, 5, false, true);
+    assert.deepEqual(spent, [1]);
+    assert.equal(h.state.sent.length, ok ? 1 : 0);
+    assert.equal(h.state.updates.length, 0);
+    if (!ok) assert.equal(h.state.alerts[0][0], 'Sem Munição');
+  });
+}

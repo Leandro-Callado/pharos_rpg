@@ -3,6 +3,13 @@ import { SKILL_GROUPS } from "@/data/expertiseData";
 import { migrateSpecialization } from "@/utils/specializationMigration";
 import { ensureCharacterId } from "@/utils/characterIdentity";
 import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
+import {
+    applyLongRest,
+    describeSupplies,
+    getWeaponAmmo,
+    spendAmmo,
+    type LongRestSummary,
+} from "@/utils/supplyRules";
 import { addCharacterFeat, migrateFeats, reconcileFeatBenefits, removeCharacterFeat, setFeatAttributeValue } from "@/utils/featRules";
 import { ANCESTRIES, CULTURAL_ORIGINS } from "@/data/origins";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -29,7 +36,8 @@ import {
     Pet,
     ProficiencyLevel,
     Specialization,
-    Spell
+    Spell,
+    SupplyKind
 } from "../types/rpg";
 
 // Chave para salvar no armazenamento do celular
@@ -129,7 +137,8 @@ interface CharacterContextType {
   updateOrigin: (originId: string) => void;
   updateSilver: (value: number) => void;
   performShortRest: () => ShortRestSummary;
-  performLongRest: () => void;
+  performLongRest: () => LongRestSummary;
+  spendRangedAmmo: (shots?: number) => { ok: boolean; missing?: string };
   updateBackstory: (text: string) => void;
   updateSkillLevel: (skillName: string, newLevel: ProficiencyLevel) => void;
   addItem: (
@@ -137,6 +146,7 @@ interface CharacterContextType {
     type: ItemType,
     quantity: number,
     weight: number,
+    supply?: SupplyKind | "none",
   ) => void;
   removeItem: (itemId: string) => void;
   updateItemQuantity: (itemId: string, change: number) => void;
@@ -398,23 +408,44 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     return summary;
   }, [character]);
 
-  const performLongRest = useCallback(() => {
-    setCharacter((prev) => ({
-      ...prev,
-      stats: {
-        hp: { ...prev.stats.hp, current: prev.stats.hp.max },
-        focus: { ...prev.stats.focus, current: prev.stats.focus.max },
-      },
-    }));
-  }, []);
+  const performLongRest = useCallback((): LongRestSummary => {
+    const { summary } = applyLongRest(character);
+    setCharacter((prev) => applyLongRest(prev).character);
+    return summary;
+  }, [character]);
+
+  const spendRangedAmmo = useCallback(
+    (shots = 1) => {
+      const ammo = getWeaponAmmo(character.equipment.rangedWeapon);
+      if (!ammo) return { ok: true };
+
+      const result = spendAmmo(character.backpack, ammo, shots);
+      if (!result.ok) {
+        return { ok: false, missing: describeSupplies(result.missing) };
+      }
+      setCharacter((prev) => ({
+        ...prev,
+        backpack: spendAmmo(prev.backpack, ammo, shots).backpack,
+      }));
+      return { ok: true };
+    },
+    [character],
+  );
 
   const updateBackstory = useCallback((text: string) => {
     setCharacter((prev) => ({ ...prev, backstory: text }));
   }, []);
 
   const addItem = useCallback(
-    (name: string, type: ItemType, quantity: number, weight: number) => {
+    (
+      name: string,
+      type: ItemType,
+      quantity: number,
+      weight: number,
+      supply?: SupplyKind | "none",
+    ) => {
       const newItem: Item = {
+        supply,
         id: Date.now().toString(),
         name,
         type,
@@ -711,6 +742,7 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       updateSilver,
       performShortRest,
       performLongRest,
+      spendRangedAmmo,
       updateBackstory,
       updateSkillLevel,
       addItem,
@@ -750,6 +782,7 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       updateSilver,
       performShortRest,
       performLongRest,
+      spendRangedAmmo,
       updateBackstory,
       updateSkillLevel,
       addItem,

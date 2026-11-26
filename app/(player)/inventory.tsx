@@ -1,4 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
+import {
+  AMMO_LABEL,
+  AMMO_TYPES,
+  SUPPLY_INFO,
+  SUPPLY_KINDS,
+} from "@/utils/supplyRules";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
@@ -66,6 +72,9 @@ export default function InventoryScreen() {
   const [targetItemQty, setTargetItemQty] = useState("");
   const [targetItemType, setTargetItemType] = useState<ItemType>("consumable");
 
+  const [targetItemSupply, setTargetItemSupply] = useState<Item["supply"]>();
+  const [editAmmo, setEditAmmo] = useState<EquipmentItem["ammoType"]>();
+
   const [editWeight, setEditWeight] = useState("0");
   const [targetItemWeight, setTargetItemWeight] = useState("0");
 
@@ -74,6 +83,7 @@ export default function InventoryScreen() {
     setTargetItemName(selectedItem.name);
     setTargetItemQty(String(selectedItem.quantity));
     setTargetItemType(selectedItem.type);
+    setTargetItemSupply(selectedItem.supply);
     setTargetItemWeight(String(selectedItem.weight || 0));
 
     setItemActionModalVisible(false);
@@ -89,6 +99,7 @@ export default function InventoryScreen() {
       quantity: parseInt(targetItemQty) || 1,
       type: targetItemType,
       weight: parseFloat(targetItemWeight) || 0,
+      supply: targetItemSupply,
     });
 
     setEditItemModalVisible(false);
@@ -104,6 +115,7 @@ export default function InventoryScreen() {
     setEditDesc(item.description || "");
     setEquipModalVisible(true);
     setEditImage(item.image || "");
+    setEditAmmo(item.ammoType);
   };
 
   const saveEquipment = () => {
@@ -115,6 +127,7 @@ export default function InventoryScreen() {
         description: editDesc,
         weight: parseFloat(editWeight) || 0,
         image: editImage.trim() || undefined,
+        ammoType: selectedSlot === "rangedWeapon" ? editAmmo : undefined,
       };
       updateEquipment(selectedSlot, newItem);
       setEquipModalVisible(false);
@@ -131,7 +144,7 @@ export default function InventoryScreen() {
     const weight = parseFloat(targetItemWeight) || 0;
 
     // 2. Passar as variáveis target para a função addItem
-    addItem(targetItemName, targetItemType, qty, weight);
+    addItem(targetItemName, targetItemType, qty, weight, targetItemSupply);
 
     // 3. Fechar o modal (O reset dos campos já é feito quando você clica no botão "+" via handleOpenAddItem)
     setAddItemModalVisible(false);
@@ -172,10 +185,47 @@ export default function InventoryScreen() {
     setTargetItemQty("1");
     setTargetItemType("consumable"); // Valor padrão
     setTargetItemWeight("0");
+    setTargetItemSupply(undefined);
 
     // 2. Abre o modal no modo "Adicionar"
     setAddItemModalVisible(true);
   };
+
+  // Escolher um item padrão preenche o nome, sem apagar um nome personalizado.
+  const handleSelectSupply = (supply: Item["supply"]) => {
+    setTargetItemSupply(supply);
+    if (!supply || supply === "none") return;
+
+    const isDefaultName = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].name === targetItemName,
+    );
+    if (!targetItemName.trim() || isDefaultName) {
+      setTargetItemName(SUPPLY_INFO[supply].name);
+      setTargetItemType("consumable");
+    }
+  };
+
+  const renderChoices = <T extends string | undefined>(
+    options: { value: T; label: string }[],
+    selected: T,
+    onSelect: (value: T) => void,
+  ) => (
+    <View style={styles.supplyRow}>
+      {options.map((option) => (
+        <TouchableOpacity
+          key={option.label}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selected === option.value }}
+          style={[styles.typeChip, selected === option.value && styles.typeChipActive]}
+          onPress={() => onSelect(option.value)}
+        >
+          <Text style={[styles.typeText, selected === option.value && styles.typeTextActive]}>
+            {option.label}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
 
   // Helper de Tags da Mochila (Agora usa as cores do tema)
   const getBadgeInfo = (type: ItemType) => {
@@ -415,6 +465,21 @@ export default function InventoryScreen() {
             />
           </View>
 
+          {selectedSlot === "rangedWeapon" && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Munição gasta por disparo</Text>
+              {renderChoices<EquipmentItem["ammoType"]>(
+                [
+                  { value: undefined, label: "Pelo nome" },
+                  ...AMMO_TYPES.map((value) => ({ value, label: AMMO_LABEL[value] })),
+                  { value: "none", label: "Nenhuma" },
+                ],
+                editAmmo,
+                setEditAmmo,
+              )}
+            </View>
+          )}
+
           {/* NOVO BLOCO DE IMAGEM */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Imagem do Equipamento</Text>
@@ -492,6 +557,18 @@ export default function InventoryScreen() {
         title={addItemModalVisible ? "Novo Item" : "Editar Item"}
       >
         <ScrollView style={{ padding: 20 }}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Mantimento ou munição</Text>
+            {renderChoices<Item["supply"]>(
+              [
+                { value: undefined, label: "Pelo nome" },
+                ...SUPPLY_KINDS.map((value) => ({ value, label: SUPPLY_INFO[value].name })),
+                { value: "none", label: "Nenhum" },
+              ],
+              targetItemSupply,
+              handleSelectSupply,
+            )}
+          </View>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome</Text>
             <TextInput
@@ -712,6 +789,7 @@ const getStyles = (colors: any) =>
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
     saveText: { color: colors.onPrimary, fontWeight: "bold" },
+    supplyRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     typeSelector: { flexDirection: "row", gap: 8, marginBottom: 20 },
     typeChip: {
       paddingHorizontal: 12,

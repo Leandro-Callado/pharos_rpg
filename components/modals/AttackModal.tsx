@@ -17,6 +17,8 @@ import {
 } from "react-native";
 import { ConditionBar } from "../rpg/ConditionBadges";
 
+type WeaponSlot = "melee" | "ranged";
+
 // --- HELPER: Status de Vida (Névoa de Guerra) ---
 const getHealthStatus = (current: number, max: number) => {
   if (current <= 0) return "Derrotado";
@@ -36,8 +38,14 @@ interface AttackModalProps {
     hitTotal: number,
     damageTotal: number,
     isCrit: boolean,
+    /** Ataque básico feito com a arma à distância. */
+    usedRangedWeapon: boolean,
   ) => void;
   isGm: boolean;
+  meleeOnly?: boolean;
+  /** A habilidade ou manobra pré-selecionada é um disparo. */
+  presetUsesAmmo?: boolean;
+  ammoInfo?: string;
   initialBonus?: string;
   initialDamage?: string;
   onSwitchToAreaAttack?: () => void;
@@ -53,6 +61,9 @@ export const AttackModal = ({
   initialBonus,
   initialDamage,
   onSwitchToAreaAttack,
+  meleeOnly = false,
+  presetUsesAmmo = false,
+  ammoInfo,
 }: AttackModalProps) => {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -71,6 +82,28 @@ export const AttackModal = ({
   const [hitValue, setHitValue] = useState("");
   const [dmgValue, setDmgValue] = useState("");
   const [isCrit, setIsCrit] = useState(false);
+  const [chosenSlot, setChosenSlot] = useState<WeaponSlot | null>(null);
+
+  const isBasicAttack = initialBonus === undefined || initialDamage === undefined;
+  const { melee, ranged } = attacker.weapons ?? {};
+  const weaponSlot: WeaponSlot = chosenSlot ?? (melee || !ranged ? "melee" : "ranged");
+  const canChooseWeapon =
+    isBasicAttack && !meleeOnly && !!melee && !!ranged && ranged.name !== "Nenhuma";
+  const usesRangedWeapon = isBasicAttack && weaponSlot === "ranged";
+
+  const handleChooseWeapon = (slot: WeaponSlot) => {
+    const weapon = attacker.weapons?.[slot];
+    if (!weapon) return;
+    const modifier = attacker.attributes[weapon.attribute]?.modifier ?? 0;
+    const bonus = modifier + 2 + (weapon.attackBonus ?? 0);
+    setChosenSlot(slot);
+    setAttackBonus(bonus >= 0 ? `+${bonus}` : `${bonus}`);
+    setDamageFormula(weaponDamageFormula(weapon, modifier));
+    // Rolagens feitas com a outra arma deixam de valer.
+    setHitValue("");
+    setDmgValue("");
+    setIsCrit(false);
+  };
 
   // Reset ao abrir
   useEffect(() => {
@@ -97,6 +130,11 @@ export const AttackModal = ({
         setDamageFormula(weapon ? weaponDamageFormula(weapon, modifier) : `1d6${bestMod >= 0 ? "+" : ""}${bestMod}`);
       }
     }
+  }, [visible, attacker, initialBonus, initialDamage]);
+
+  // Cada abertura volta para a arma padrão.
+  useEffect(() => {
+    setChosenSlot(null);
   }, [visible, attacker, initialBonus, initialDamage]);
 
   const handleToggleTarget = (target: Combatant) => {
@@ -138,6 +176,7 @@ export const AttackModal = ({
       finalHit,
       finalDmg,
       isCrit,
+      usesRangedWeapon,
     );
     onClose();
   };
@@ -163,6 +202,36 @@ export const AttackModal = ({
               <Ionicons name="close" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
+
+          {canChooseWeapon && (
+            <View style={styles.weaponRow}>
+              {(["melee", "ranged"] as const).map((slot) => {
+                const selected = weaponSlot === slot;
+                return (
+                  <TouchableOpacity
+                    key={slot}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={[styles.weaponChip, selected && styles.weaponChipSelected]}
+                    onPress={() => handleChooseWeapon(slot)}
+                  >
+                    <Text style={[styles.weaponChipText, selected && { color: colors.onPrimary }]}>
+                      {slot === "melee" ? "Corpo a corpo" : "À distância"}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.weaponChipName, selected && { color: colors.onPrimary }]}
+                    >
+                      {attacker.weapons?.[slot]?.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+          {ammoInfo && (usesRangedWeapon || presetUsesAmmo) && (
+            <Text style={styles.ammoInfo}>{ammoInfo}</Text>
+          )}
 
           {/* STEP 1: LISTA DE ALVOS (Multi-Seleção) */}
           {step === 1 && (
@@ -574,6 +643,26 @@ export const AttackModal = ({
 
 const getStyles = (colors: any) =>
   StyleSheet.create({
+    weaponRow: { flexDirection: "row", gap: 8, padding: 8 },
+    weaponChip: {
+      flex: 1,
+      alignItems: "center",
+      padding: 8,
+      borderRadius: 8,
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    weaponChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+    weaponChipText: { fontSize: 12, fontWeight: "bold", color: colors.text },
+    weaponChipName: { fontSize: 11, color: colors.textSecondary },
+    ammoInfo: {
+      fontSize: 12,
+      color: colors.text,
+      textAlign: "center",
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
     overlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.7)",

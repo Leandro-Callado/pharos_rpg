@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { sanitizeRestAmount } from "@/utils/supplyRules";
 import React, { useMemo, useState } from "react";
 import {
     Alert,
@@ -46,6 +47,9 @@ export default function PetScreen() {
     Carisma: 6,
   });
 
+  const [petRations, setPetRations] = useState("0");
+  const [petWater, setPetWater] = useState("0");
+
   // Skill form
   const [skillName, setSkillName] = useState("");
   const [skillDamage, setSkillDamage] = useState("");
@@ -73,6 +77,8 @@ export default function PetScreen() {
       setPetFocus(String(pet.maxFocus));
       setPetSpeed(pet.speed);
       setPetLevel(String(pet.level));
+      setPetRations(String(pet.rationsPerRest ?? 0));
+      setPetWater(String(pet.waterPerRest ?? 0));
       const attrValues: Record<AttributeName, number> = {} as any;
       for (const key of Object.keys(pet.attributes) as AttributeName[]) {
         attrValues[key] = pet.attributes[key].value;
@@ -85,6 +91,8 @@ export default function PetScreen() {
       setPetHp("20");
       setPetAC("12");
       setPetFocus("5");
+      setPetRations("0");
+      setPetWater("0");
       setPetSpeed("9m");
       setPetLevel("1");
       setPetAttributes({
@@ -125,6 +133,9 @@ export default function PetScreen() {
       maxFocus: parseInt(petFocus) || 0,
       speed: petSpeed || "9m",
       initiativeBonus: attributes["Destreza"].modifier,
+      rationsPerRest: sanitizeRestAmount(petRations),
+      waterPerRest: sanitizeRestAmount(petWater),
+      exhausted: pet?.exhausted,
       attributes,
       stances: pet?.stances || [],
       skills: pet?.skills || [],
@@ -293,6 +304,11 @@ export default function PetScreen() {
           </View>
         </View>
 
+        <Text style={styles.petSpecies}>
+          Por descanso longo: {pet.rationsPerRest ?? 0} de ração, {pet.waterPerRest ?? 0} de água
+          {pet.exhausted ? " • EXAUSTO" : ""}
+        </Text>
+
         {/* Atributos */}
         <View style={styles.attrGrid}>
           {(Object.keys(pet.attributes) as AttributeName[]).map((attr) => (
@@ -440,6 +456,17 @@ export default function PetScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.label}>Velocidade</Text>
                     <TextInput style={styles.input} value={petSpeed} onChangeText={setPetSpeed} placeholder="9m" placeholderTextColor={colors.textSecondary} />
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.label}>Rações / descanso</Text>
+                    <TextInput style={styles.input} value={petRations} onChangeText={setPetRations} keyboardType="numeric" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.label}>Água / descanso</Text>
+                    <TextInput style={styles.input} value={petWater} onChangeText={setPetWater} keyboardType="numeric" />
                   </View>
                 </View>
 

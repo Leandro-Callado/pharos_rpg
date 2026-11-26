@@ -166,6 +166,24 @@ export function maneuverUsesAmmo(
   return !isAmmoFree(stance.maneuver);
 }
 
+export function describeLongRest({ rested, consumed, missing, pet }: LongRestSummary): string {
+  const lines = [
+    rested
+      ? "PV e Foco recuperados."
+      : `Faltou ${describeSupplies(missing)}. Você ficou exausto e não recuperou nada.`,
+  ];
+  if (!isEmpty(consumed)) lines.push(`Você consumiu: ${describeSupplies(consumed)}.`);
+  if (pet) {
+    if (!isEmpty(pet.consumed)) {
+      lines.push(`${pet.name} consumiu: ${describeSupplies(pet.consumed)}.`);
+    }
+    if (!isEmpty(pet.missing)) {
+      lines.push(`Faltou ${describeSupplies(pet.missing)} para ${pet.name}, que ficou exausto.`);
+    }
+  }
+  return lines.join("\n");
+}
+
 export function sanitizeRestAmount(value: unknown): number {
   const amount = Math.floor(Number(value));
   return Number.isFinite(amount) && amount > 0 ? amount : 0;

@@ -170,3 +170,16 @@ test("manobras à distância gastam munição, salvo exceções do texto", () =>
   assert.equal(uses("Contra-ataque.", { opensAttackModal: true, weaponType: "melee" }), false);
   assert.equal(uses("Recue.", { opensAttackModal: false, weaponType: "ranged" }), false);
 });
+
+test("describeLongRest explica o consumo e a exaustão", () => {
+  const ok = rules.applyLongRest(character([item("r", "Ração", 1), item("w", "Água", 1)]));
+  assert.equal(
+    rules.describeLongRest(ok.summary),
+    "PV e Foco recuperados.\nVocê consumiu: 1 ração, 1 água.",
+  );
+  const bad = rules.applyLongRest(character([], { pet: pet(1, 0) }));
+  assert.equal(
+    rules.describeLongRest(bad.summary),
+    "Faltou 1 ração, 1 água. Você ficou exausto e não recuperou nada.\nFaltou 1 ração para Fenrir, que ficou exausto.",
+  );
+});
