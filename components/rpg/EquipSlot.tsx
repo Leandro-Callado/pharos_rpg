@@ -5,14 +5,14 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
-import { RpgIcon } from "../ui/RpgIcon";
+import { RpgIcon, type RpgIconName } from "../ui/RpgIcon";
 
 interface EquipSlotProps {
   label: string;
   item: EquipmentItem;
   icon: keyof typeof Ionicons.glyphMap;
   /** Ícone sem imagem: próprio do RpgIcon ou nome de MaterialCommunityIcons. */
-  mciIcon?: string;
+  mciIcon?: RpgIconName;
   type: "weapon" | "defense";
   onPress: () => void;
 }
@@ -28,7 +28,7 @@ export const EquipSlot = ({
   const { colors } = useTheme();
   const isEmpty = !item.name || item.name === "Vazio";
   const styles = useMemo(() => getStyles(colors, isEmpty), [colors, isEmpty]);
-  const fallbackIcon =
+  const fallbackIcon: RpgIconName =
     mciIcon ?? (type === "weapon" ? "sword" : "shield-outline");
 
   return (

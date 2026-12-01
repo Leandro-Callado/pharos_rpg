@@ -8,6 +8,7 @@ import type {
   StanceManeuverConfig,
   SupplyKind,
 } from "../types/rpg";
+import type { RpgIconName } from "../components/ui/RpgIcon";
 
 export type SupplyAmounts = Partial<Record<SupplyKind, number>>;
 
@@ -28,7 +29,7 @@ export const SUPPLY_KINDS: SupplyKind[] = [
  */
 export const SUPPLY_INFO: Record<
   SupplyKind,
-  { name: string; singular: string; plural: string; icon: string; weight: number }
+  { name: string; singular: string; plural: string; icon: RpgIconName; weight: number }
 > = {
   ration: { name: "Ração", singular: "ração", plural: "rações", icon: "food-drumstick", weight: 0.5 },
   water: { name: "Água", singular: "carga de água", plural: "cargas de água", icon: "cup-water", weight: 0.5 },
@@ -47,13 +48,13 @@ export const AMMO_LABEL: Record<AmmoType, string> = {
 };
 
 /** Ícone da arma (RpgIcon) e do botão de disparo, de acordo com a munição. */
-export const AMMO_ICON: Record<AmmoType, string> = {
+export const AMMO_ICON: Record<AmmoType, RpgIconName> = {
   arrow: "bow-arrow",
   bolt: "crossbow",
   firearm: "flintlock",
 };
 
-export const SHOT_ICON: Record<AmmoType, string> = {
+export const SHOT_ICON: Record<AmmoType, RpgIconName> = {
   arrow: "bullseye-arrow",
   bolt: "bullseye-arrow",
   firearm: "fire",

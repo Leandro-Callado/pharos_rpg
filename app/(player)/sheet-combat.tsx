@@ -19,7 +19,7 @@ import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
 import { chipFor, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
-import { Skill } from "@/types/rpg";
+import type { Skill, Stance, StanceManeuverConfig } from "@/types/rpg";
 import {
   buildStanceAttackPreset,
   canUseStanceManeuver,
@@ -101,6 +101,47 @@ export default function CombatScreen() {
     if (actionKey) toggleAction(actionKey);
   };
 
+  // Usar a manobra da postura: confere custo e ação, gasta munição se for um
+  // disparo e desconta o Foco (updateStat recebe a variação, não o valor final).
+  const handleUseManeuver = (stance: Stance, config: StanceManeuverConfig) => {
+    const check = canUseStanceManeuver(
+      config,
+      character.stats.focus.current,
+      turnActions,
+    );
+    if (!check.ok) {
+      showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
+      return;
+    }
+    if (maneuverUsesAmmo(stance, config) && !trySpendShot()) return;
+    updateStat("focus", -config.focusCost);
+    const actionKey = maneuverActionKey(config.actionType);
+    if (actionKey && turnActions[actionKey]) {
+      toggleAction(actionKey);
+    }
+    if (config.opensAttackModal) {
+      const preset = buildStanceAttackPreset(
+        {
+          attributes: character.attributes,
+          weapons: {
+            melee: character.equipment.meleeWeapon,
+            ranged: character.equipment.rangedWeapon,
+          },
+        },
+        config,
+      );
+      showAlert(
+        `Manobra: ${stance.name}`,
+        `Foco -${config.focusCost}. Ataque: ${preset.bonus} (${preset.damage}).\n\n${stance.maneuver}`,
+      );
+    } else {
+      showAlert(
+        `Manobra: ${stance.name}`,
+        `Foco -${config.focusCost}.\n\n${stance.maneuver}`,
+      );
+    }
+  };
+
   const renderSkill = ({ item }: { item: Skill }) => (
     <SkillCard
       key={item.id}
@@ -148,44 +189,7 @@ export default function CombatScreen() {
               }
               setStanceIndex(index);
             }}
-            onUseManeuver={(stance, config) => {
-              const check = canUseStanceManeuver(
-                config,
-                character.stats.focus.current,
-                turnActions,
-              );
-              if (!check.ok) {
-                showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
-                return;
-              }
-              if (maneuverUsesAmmo(stance, config) && !trySpendShot()) return;
-              updateStat("focus", -config.focusCost);
-              const actionKey = maneuverActionKey(config.actionType);
-              if (actionKey && turnActions[actionKey]) {
-                toggleAction(actionKey);
-              }
-              if (config.opensAttackModal) {
-                const preset = buildStanceAttackPreset(
-                  {
-                    attributes: character.attributes,
-                    weapons: {
-                      melee: character.equipment.meleeWeapon,
-                      ranged: character.equipment.rangedWeapon,
-                    },
-                  },
-                  config,
-                );
-                showAlert(
-                  `Manobra: ${stance.name}`,
-                  `Foco -${config.focusCost}. Ataque: ${preset.bonus} (${preset.damage}).\n\n${stance.maneuver}`,
-                );
-              } else {
-                showAlert(
-                  `Manobra: ${stance.name}`,
-                  `Foco -${config.focusCost}.\n\n${stance.maneuver}`,
-                );
-              }
-            }}
+            onUseManeuver={handleUseManeuver}
           />
         </View>
 

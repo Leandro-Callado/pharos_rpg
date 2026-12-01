@@ -92,22 +92,27 @@ const CUSTOM_ICONS = {
 } satisfies Record<string, (color: string) => React.ReactNode>;
 
 export type CustomIconName = keyof typeof CUSTOM_ICONS;
+type MaterialIconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
+/** Ícone próprio (CUSTOM_ICONS) ou nome de um MaterialCommunityIcons; erro de digitação não compila. */
+export type RpgIconName = CustomIconName | MaterialIconName;
+
+const isCustomIcon = (name: RpgIconName): name is CustomIconName =>
+  Object.prototype.hasOwnProperty.call(CUSTOM_ICONS, name);
 
 interface RpgIconProps {
-  /** Ícone próprio (CUSTOM_ICONS) ou nome de um MaterialCommunityIcons. */
-  name: string;
+  name: RpgIconName;
   size: number;
   color: string;
 }
 
 export const RpgIcon = ({ name, size, color }: RpgIconProps) => {
-  const custom = CUSTOM_ICONS[name as CustomIconName];
-  if (custom) {
+  if (isCustomIcon(name)) {
     return (
       <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-        {custom(color)}
+        {CUSTOM_ICONS[name](color)}
       </Svg>
     );
   }
-  return <MaterialCommunityIcons name={name as any} size={size} color={color} />;
+  return <MaterialCommunityIcons name={name} size={size} color={color} />;
 };
