@@ -1,4 +1,5 @@
 import { useCampaign } from "@/context/CampaignContext";
+import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
 import { maneuverUsesAmmo, skillUsesAmmo } from "@/utils/supplyRules";
 import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { stanceArmorBonus, weaponDamageFormula } from "@/utils/combatRules";
@@ -74,7 +75,9 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     actionKey: keyof Combatant["turnActions"] | null;
     usesAmmo?: boolean;
   } | null>(null);
-  const { ammoInfo, spendShots } = useRangedAmmo(combatant, isGm);
+  const ranged = useRangedAmmo(combatant, isGm);
+  const { ammoInfo, spendShots } = ranged;
+  const [attackWeapon, setAttackWeapon] = useState<"melee" | "ranged" | undefined>();
 
   const [healModalOpen, setHealModalOpen] = useState(false);
   const [spellHealConfig, setSpellHealConfig] = useState<{
@@ -890,6 +893,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
                 { flex: 1, marginRight: 8 },
               ]}
               onPress={() => {
+                setAttackWeapon(undefined);
                 if (turnActions.standard) setAttackModalOpen(true);
                 else showAlert("Sem Ação", "Você já usou sua ação padrão.");
               }}
@@ -935,6 +939,33 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {/* Mesmo cartão da ficha: o disparo escolhe alvos no modal e só
+              gasta munição quando o servidor confirmar. */}
+          {ranged.ammo && (
+            <View style={{ marginTop: 12 }}>
+              <RangedAttackCard
+                weapon={ranged.weapon}
+                ammo={ranged.ammo}
+                backpack={ranged.backpack}
+                waiting={ranged.waiting}
+                canAct={turnActions.standard && !incapacitated}
+                onShoot={() => {
+                  if (!turnActions.standard) {
+                    showAlert("Sem Ação", "Você já usou sua ação padrão.");
+                    return;
+                  }
+                  if (ranged.shotsLeft === 0) {
+                    showAlert("Sem Munição", "Não há munição na mochila para esta arma.");
+                    return;
+                  }
+                  setSpellAttackConfig(null);
+                  setAttackWeapon("ranged");
+                  setAttackModalOpen(true);
+                }}
+              />
+            </View>
+          )}
         </View>
 
         {/* --- SEÇÃO GRIMÓRIO --- */}
@@ -1022,6 +1053,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         initialBonus={spellAttackConfig?.bonus}
         initialDamage={spellAttackConfig?.damage}
         presetUsesAmmo={spellAttackConfig?.usesAmmo}
+        initialWeapon={attackWeapon}
         ammoInfo={ammoInfo}
         onSwitchToAreaAttack={() => {
           setAttackModalOpen(false);

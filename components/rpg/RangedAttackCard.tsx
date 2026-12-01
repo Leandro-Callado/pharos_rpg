@@ -29,6 +29,8 @@ interface RangedAttackCardProps {
   /** A ação padrão do turno ainda está disponível. */
   canAct: boolean;
   onShoot: () => void;
+  /** Disparos enviados que esperam a confirmação do servidor (sessão ao vivo). */
+  waiting?: number;
 }
 
 /** Arma à distância equipada, munição na mochila e o botão de disparo. */
@@ -38,11 +40,12 @@ export const RangedAttackCard = ({
   backpack,
   canAct,
   onShoot,
+  waiting = 0,
 }: RangedAttackCardProps) => {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  const shots = countShots(backpack, ammo);
+  const shots = Math.max(0, countShots(backpack, ammo) - waiting);
   const ready = canAct && shots > 0;
   const button = actionStyle(colors, "standard", ready);
   const details = [weapon.damage, weapon.range].filter(Boolean).join(" • ");
@@ -50,7 +53,9 @@ export const RangedAttackCard = ({
     ? "Ação padrão já usada"
     : shots === 0
       ? "Sem munição na mochila"
-      : `${shots} disparo${shots === 1 ? "" : "s"} disponíve${shots === 1 ? "l" : "is"}`;
+      : `${shots} disparo${shots === 1 ? "" : "s"} disponíve${shots === 1 ? "l" : "is"}${
+          waiting ? ` • ${waiting} aguardando o servidor` : ""
+        }`;
 
   return (
     <View style={styles.card}>

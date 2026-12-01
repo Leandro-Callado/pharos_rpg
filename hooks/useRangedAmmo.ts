@@ -61,5 +61,7 @@ export function useRangedAmmo(combatant: Combatant, isGm = false) {
       }. Gasta 1 por alvo.`
     : undefined;
 
-  return { ammo, shotsLeft, waiting, ammoInfo, spendShots };
+  const weapon = character.equipment.rangedWeapon;
+
+  return { ammo, weapon, backpack: character.backpack, shotsLeft, waiting, ammoInfo, spendShots };
 }

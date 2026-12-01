@@ -43,6 +43,8 @@ interface AttackModalProps {
   ) => void;
   isGm: boolean;
   meleeOnly?: boolean;
+  /** Ataque básico já aberto com esta arma (ex.: botão Disparar da sessão). */
+  initialWeapon?: WeaponSlot;
   /** A habilidade ou manobra pré-selecionada é um disparo. */
   presetUsesAmmo?: boolean;
   ammoInfo?: string;
@@ -62,6 +64,7 @@ export const AttackModal = ({
   initialDamage,
   onSwitchToAreaAttack,
   meleeOnly = false,
+  initialWeapon,
   presetUsesAmmo = false,
   ammoInfo,
 }: AttackModalProps) => {
@@ -132,10 +135,16 @@ export const AttackModal = ({
     }
   }, [visible, attacker, initialBonus, initialDamage]);
 
-  // Cada abertura volta para a arma padrão.
+  // Cada abertura volta para a arma padrão, ou para a arma pedida.
   useEffect(() => {
-    setChosenSlot(null);
-  }, [visible, attacker, initialBonus, initialDamage]);
+    if (visible && isBasicAttack && initialWeapon && attacker.weapons?.[initialWeapon]) {
+      handleChooseWeapon(initialWeapon);
+    } else {
+      setChosenSlot(null);
+    }
+    // handleChooseWeapon só lê o atacante, já listado abaixo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, attacker, initialBonus, initialDamage, initialWeapon]);
 
   const handleToggleTarget = (target: Combatant) => {
     setSelectedTargets((prev) => {
