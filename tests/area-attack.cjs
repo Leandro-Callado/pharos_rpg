@@ -315,7 +315,9 @@ test('handleServerMessage processa SAVING_THROW_SUBMITTED acumulando no mapa de 
 
 test('handleServerMessage limpa savingThrowRequest ao receber ACTION_RESOLVED', () => {
   let req = { attackId: 'atk_123' };
+  const confirmed = [];
   const handleServerMessage = expression('context/WebSocketContext.tsx', 'handleServerMessage', {
+    confirmPendingShots: (attackerId, actionName) => confirmed.push([attackerId, actionName]),
     setCombatants() {},
     setActiveTurnId() {},
     updateCombatant() {},
@@ -332,11 +334,14 @@ test('handleServerMessage limpa savingThrowRequest ao receber ACTION_RESOLVED', 
     type: 'ACTION_RESOLVED',
     payload: {
       type: 'multi',
+      attackerId: 'ana',
+      actionName: 'Disparo',
       results: [{ targetId: 'hero_1', targetHp: 10 }],
     },
   });
 
   assert.equal(req, null);
+  assert.deepEqual(confirmed, [['ana', 'Disparo']], 'confirmação do servidor libera o gasto de munição');
 });
 
 test('handleServerMessage processa REQUEST_SAVING_THROW com formato do backend (attribute, requestId)', () => {

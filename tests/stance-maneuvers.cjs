@@ -194,3 +194,4 @@ test("StanceSelector, ActiveTurnInterface, ReactionOverlay e sheet-combat integr
   assert.match(reactionOverlay, /AttackModal/);
   assert.match(sheetCombat, /onUseManeuver/);
 });
+

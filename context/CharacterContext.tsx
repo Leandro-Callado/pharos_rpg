@@ -3,6 +3,12 @@ import { SKILL_GROUPS } from "@/data/expertiseData";
 import { migrateSpecialization } from "@/utils/specializationMigration";
 import { ensureCharacterId } from "@/utils/characterIdentity";
 import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
+import {
+    sanitizeRestAmount,
+    spendRangedShots,
+    takeLongRest,
+    type LongRestSummary,
+} from "@/utils/supplyRules";
 import { addCharacterFeat, migrateFeats, reconcileFeatBenefits, removeCharacterFeat, setFeatAttributeValue } from "@/utils/featRules";
 import { ANCESTRIES, CULTURAL_ORIGINS } from "@/data/origins";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -13,6 +19,7 @@ import React, {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 import { CLASS_DATA } from "../data/classData";
@@ -29,7 +36,8 @@ import {
     Pet,
     ProficiencyLevel,
     Specialization,
-    Spell
+    Spell,
+    SupplyKind
 } from "../types/rpg";
 
 // Chave para salvar no armazenamento do celular
@@ -129,7 +137,9 @@ interface CharacterContextType {
   updateOrigin: (originId: string) => void;
   updateSilver: (value: number) => void;
   performShortRest: () => ShortRestSummary;
-  performLongRest: () => void;
+  performLongRest: () => LongRestSummary;
+  spendRangedAmmo: (shots?: number) => { ok: boolean; missing?: string };
+  setExhaustionLevel: (who: "character" | "pet", level: number) => void;
   updateBackstory: (text: string) => void;
   updateSkillLevel: (skillName: string, newLevel: ProficiencyLevel) => void;
   addItem: (
@@ -137,6 +147,7 @@ interface CharacterContextType {
     type: ItemType,
     quantity: number,
     weight: number,
+    supply?: SupplyKind | "none",
   ) => void;
   removeItem: (itemId: string) => void;
   updateItemQuantity: (itemId: string, change: number) => void;
@@ -169,6 +180,10 @@ const CharacterContext = createContext<CharacterContextType | undefined>(
 
 export const CharacterProvider = ({ children }: { children: ReactNode }) => {
   const [character, setCharacter] = useState<Character>(INITIAL_CHARACTER);
+  // Ficha mais recente para ações que validam e gastam no mesmo clique
+  // (munição, descanso). O render a realinha com o estado do React.
+  const latestCharacter = useRef(character);
+  latestCharacter.current = character;
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -398,23 +413,50 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     return summary;
   }, [character]);
 
-  const performLongRest = useCallback(() => {
-    setCharacter((prev) => ({
-      ...prev,
-      stats: {
-        hp: { ...prev.stats.hp, current: prev.stats.hp.max },
-        focus: { ...prev.stats.focus, current: prev.stats.focus.max },
-      },
-    }));
+  // Valida e aplica sobre a mesma ficha; o setState só copia os campos
+  // alterados, sem recalcular sobre outra versão.
+  const performLongRest = useCallback((): LongRestSummary => {
+    const { summary, patch } = takeLongRest(latestCharacter);
+    setCharacter((prev) => ({ ...prev, ...patch }));
+    return summary;
   }, []);
+
+  const spendRangedAmmo = useCallback((shots = 1) => {
+    const result = spendRangedShots(latestCharacter, shots);
+    if (!result.ok) return { ok: false, missing: result.missing };
+    if (result.patch) {
+      const { patch } = result;
+      setCharacter((prev) => ({ ...prev, ...patch }));
+    }
+    return { ok: true };
+  }, []);
+
+  // O livro não diz como se ganha Exaustão: o nível é ajustado à mão.
+  const setExhaustionLevel = useCallback(
+    (who: "character" | "pet", level: number) => {
+      const exhaustionLevel = sanitizeRestAmount(level);
+      setCharacter((prev) => {
+        if (who === "character") return { ...prev, exhaustionLevel };
+        return prev.pet ? { ...prev, pet: { ...prev.pet, exhaustionLevel } } : prev;
+      });
+    },
+    [],
+  );
 
   const updateBackstory = useCallback((text: string) => {
     setCharacter((prev) => ({ ...prev, backstory: text }));
   }, []);
 
   const addItem = useCallback(
-    (name: string, type: ItemType, quantity: number, weight: number) => {
+    (
+      name: string,
+      type: ItemType,
+      quantity: number,
+      weight: number,
+      supply?: SupplyKind | "none",
+    ) => {
       const newItem: Item = {
+        supply,
         id: Date.now().toString(),
         name,
         type,
@@ -711,6 +753,8 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       updateSilver,
       performShortRest,
       performLongRest,
+      spendRangedAmmo,
+      setExhaustionLevel,
       updateBackstory,
       updateSkillLevel,
       addItem,
@@ -750,6 +794,8 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       updateSilver,
       performShortRest,
       performLongRest,
+      spendRangedAmmo,
+      setExhaustionLevel,
       updateBackstory,
       updateSkillLevel,
       addItem,

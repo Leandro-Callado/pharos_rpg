@@ -1,4 +1,7 @@
 import { useCampaign } from "@/context/CampaignContext";
+import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
+import { maneuverUsesAmmo, skillUsesAmmo } from "@/utils/supplyRules";
+import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { stanceArmorBonus, weaponDamageFormula } from "@/utils/combatRules";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
@@ -70,7 +73,11 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     name: string;
     cost: number;
     actionKey: keyof Combatant["turnActions"] | null;
+    usesAmmo?: boolean;
   } | null>(null);
+  const ranged = useRangedAmmo(combatant, isGm);
+  const { ammoInfo, spendShots } = ranged;
+  const [attackWeapon, setAttackWeapon] = useState<"melee" | "ranged" | undefined>();
 
   const [healModalOpen, setHealModalOpen] = useState(false);
   const [spellHealConfig, setSpellHealConfig] = useState<{
@@ -419,6 +426,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         bonus: attackBonusString,
         damage: finalDamageFormula,
         actionKey: actionKey ?? "standard",
+        usesAmmo: skillUsesAmmo(skill),
       });
       setAttackModalOpen(true);
     }
@@ -530,6 +538,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         bonus: preset.bonus,
         damage: preset.damage,
         actionKey,
+        usesAmmo: maneuverUsesAmmo(stance, config),
       });
       setAttackModalOpen(true);
       return;
@@ -572,6 +581,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     hitTotal: number,
     damageTotal: number,
     isCrit: boolean,
+    usedRangedWeapon: boolean,
   ) => {
     if (targetIds.length === 0) {
       showAlert("Erro", "Nenhum alvo selecionado.");
@@ -611,6 +621,16 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       const singleTarget = combatants.find((c) => c.id === targetIds[0]);
       if (singleTarget && hitTotal < singleTarget.armorClass) {
         actionName = baseActionName.replace(" (Crítico!)", "") + " (Errou)";
+      }
+    }
+
+    // Online, a munição só sai da mochila quando o servidor confirmar a ação.
+    const usesAmmo = spellAttackConfig ? !!spellAttackConfig.usesAmmo : usedRangedWeapon;
+    if (usesAmmo) {
+      const shot = spendShots(targets.length, actionName);
+      if (!shot.ok) {
+        showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+        return;
       }
     }
 
@@ -873,6 +893,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
                 { flex: 1, marginRight: 8 },
               ]}
               onPress={() => {
+                setAttackWeapon(undefined);
                 if (turnActions.standard) setAttackModalOpen(true);
                 else showAlert("Sem Ação", "Você já usou sua ação padrão.");
               }}
@@ -918,6 +939,33 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {/* Mesmo cartão da ficha: o disparo escolhe alvos no modal e só
+              gasta munição quando o servidor confirmar. */}
+          {ranged.ammo && (
+            <View style={{ marginTop: 12 }}>
+              <RangedAttackCard
+                weapon={ranged.weapon}
+                ammo={ranged.ammo}
+                backpack={ranged.backpack}
+                waiting={ranged.waiting}
+                canAct={turnActions.standard && !incapacitated}
+                onShoot={() => {
+                  if (!turnActions.standard) {
+                    showAlert("Sem Ação", "Você já usou sua ação padrão.");
+                    return;
+                  }
+                  if (ranged.shotsLeft === 0) {
+                    showAlert("Sem Munição", "Não há munição na mochila para esta arma.");
+                    return;
+                  }
+                  setSpellAttackConfig(null);
+                  setAttackWeapon("ranged");
+                  setAttackModalOpen(true);
+                }}
+              />
+            </View>
+          )}
         </View>
 
         {/* --- SEÇÃO GRIMÓRIO --- */}
@@ -1004,6 +1052,9 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         isGm={isGm}
         initialBonus={spellAttackConfig?.bonus}
         initialDamage={spellAttackConfig?.damage}
+        presetUsesAmmo={spellAttackConfig?.usesAmmo}
+        initialWeapon={attackWeapon}
+        ammoInfo={ammoInfo}
         onSwitchToAreaAttack={() => {
           setAttackModalOpen(false);
           setAreaAttackModalOpen(true);

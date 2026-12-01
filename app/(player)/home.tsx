@@ -1,4 +1,5 @@
 import { EditCharacterModal } from "@/components/modals/EditCharacterModal";
+import { countSupply, describeLongRest, exhaustionLevelOf } from "@/utils/supplyRules";
 import { FeatsModal } from "@/components/modals/FeatsModal";
 import { activeFeats } from "@/utils/featRules";
 import { CustomFeatModal } from "@/components/modals/CustomFeatModal";
@@ -41,6 +42,7 @@ export default function HomeScreen() {
     updateSilver,
     performShortRest,
     performLongRest,
+    setExhaustionLevel,
     updateDeathSave,
   } = useCharacter();
 
@@ -85,13 +87,42 @@ export default function HomeScreen() {
     );
   };
 
-  const handleLongRest = () => {
+  const exhaustion = exhaustionLevelOf(character);
+
+  const sleep = () => {
+    const summary = performLongRest();
+    showAlert(
+      summary.rested ? "Descanso concluído" : "Descanso sem benefícios",
+      describeLongRest(summary),
+    );
+  };
+
+  const confirmLongRest = () => {
+    const rations = countSupply(character.backpack, "ration");
+    const water = countSupply(character.backpack, "water");
     showAlert(
       "Descanso Longo",
-      "Deseja dormir uma noite completa? Isso recuperará TODA a sua Vida e Foco.",
+      `Dormir consome 1 ração e 1 carga de água (mais o definido para o pet). Com elas, recupera TODA a Vida e o Foco${exhaustion > 0 ? " e reduz 1 nível de Exaustão" : ""}. Sem elas, o descanso não traz benefícios.\n\nNa mochila: ${rations} de ração, ${water} de água.`,
       [
         { text: "Cancelar", style: "cancel" },
-        { text: "Dormir", onPress: performLongRest },
+        { text: "Dormir", onPress: sleep },
+      ],
+    );
+  };
+
+  // Livro de Regras: só um Descanso Longo a cada 24 horas. O app não tem
+  // relógio do jogo, então a mesa confirma que o tempo passou.
+  const handleLongRest = () => {
+    if (!character.lastLongRestAt) {
+      confirmLongRest();
+      return;
+    }
+    showAlert(
+      "Já se passaram 24 horas?",
+      "Só é possível se beneficiar de um Descanso Longo a cada 24 horas no jogo. Desde o último, já se passou esse tempo?",
+      [
+        { text: "Ainda não", style: "cancel" },
+        { text: "Sim, passaram", onPress: confirmLongRest },
       ],
     );
   };
@@ -267,6 +298,11 @@ export default function HomeScreen() {
             <View style={styles.levelBadge}>
               <Text style={styles.levelText}>Nível {character.level}</Text>
             </View>
+            {exhaustion > 0 && (
+              <View style={styles.exhaustedBadge}>
+                <Text style={styles.exhaustedText}>Exaustão {exhaustion}</Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -583,8 +619,39 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.restTitle}>Descanso Longo</Text>
-              <Text style={styles.restDesc}>Recupera Tudo</Text>
+              <Text style={styles.restDesc}>1 ração + 1 água</Text>
             </View>
+          </ScalePressable>
+        </View>
+
+        <View style={styles.exhaustionRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.restTitle}>Níveis de Exaustão</Text>
+            <Text style={styles.restDesc}>
+              Cada Descanso Longo com ração e água reduz 1 nível.
+            </Text>
+          </View>
+          <ScalePressable
+            haptic="selection"
+            accessibilityRole="button"
+            accessibilityLabel="Reduzir Exaustão"
+            disabled={exhaustion === 0}
+            style={styles.exhaustionStep}
+            onPress={() => setExhaustionLevel("character", exhaustion - 1)}
+          >
+            <Ionicons name="remove" size={18} color={exhaustion === 0 ? colors.textSecondary : colors.text} />
+          </ScalePressable>
+          <Text style={styles.exhaustionValue} accessibilityLabel={`Exaustão nível ${exhaustion}`}>
+            {exhaustion}
+          </Text>
+          <ScalePressable
+            haptic="selection"
+            accessibilityRole="button"
+            accessibilityLabel="Aumentar Exaustão"
+            style={styles.exhaustionStep}
+            onPress={() => setExhaustionLevel("character", exhaustion + 1)}
+          >
+            <Ionicons name="add" size={18} color={colors.text} />
           </ScalePressable>
         </View>
 
@@ -822,6 +889,20 @@ const getStyles = (colors: ThemeColors) =>
       paddingVertical: 2,
       borderRadius: 4,
     },
+    exhaustedBadge: {
+      ...chipFor(colors, "warning"),
+      marginTop: 6,
+      alignSelf: "flex-start",
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 4,
+    },
+    exhaustedText: {
+      color: chipFor(colors, "warning").color,
+      fontSize: 10,
+      fontWeight: "bold",
+      textTransform: "uppercase",
+    },
     levelText: {
       color: colors.background,
       fontSize: 10,
@@ -934,6 +1015,34 @@ const getStyles = (colors: ThemeColors) =>
 
     // Descanso
     restContainer: { flexDirection: "row", gap: 12 },
+    exhaustionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 12,
+      padding: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    exhaustionStep: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    exhaustionValue: {
+      minWidth: 20,
+      textAlign: "center",
+      fontSize: 18,
+      fontWeight: "bold",
+      color: colors.text,
+    },
     restButtonShort: {
       flex: 1,
       flexDirection: "row",

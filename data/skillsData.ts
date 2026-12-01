@@ -221,6 +221,7 @@ export const DEXTERITY_SKILLS: Skill[] = [
       "Você mira em um ponto funcional do inimigo. Faça um ataque à distância. Se acertar, causa dano normal e escolhe um efeito: Asa/Perna: O deslocamento do alvo torna-se 0. Mão/Garra: O alvo larga um item que esteja segurando ou tem Desvantagem no próximo ataque.",
     usesWeaponDamage: true,
     weaponType: "ranged",
+    spendsAmmo: true,
   },
   {
     id: "reflexo_relampago",

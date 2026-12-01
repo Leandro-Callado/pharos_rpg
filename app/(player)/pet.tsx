@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { sanitizeRestAmount } from "@/utils/supplyRules";
 import React, { useMemo, useState } from "react";
 import {
     Alert,
@@ -22,7 +23,7 @@ import { Attribute, AttributeName, CombatWeaponData, Pet, Skill } from "@/types/
 const WEAPON_ATTRS: AttributeName[] = ["Força", "Destreza", "Sabedoria", "Carisma"];
 
 export default function PetScreen() {
-  const { character, setPet, updatePet } = useCharacter();
+  const { character, setPet, updatePet, setExhaustionLevel } = useCharacter();
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
@@ -45,6 +46,9 @@ export default function PetScreen() {
     Sabedoria: 8,
     Carisma: 6,
   });
+
+  const [petRations, setPetRations] = useState("0");
+  const [petWater, setPetWater] = useState("0");
 
   // Skill form
   const [skillName, setSkillName] = useState("");
@@ -73,6 +77,8 @@ export default function PetScreen() {
       setPetFocus(String(pet.maxFocus));
       setPetSpeed(pet.speed);
       setPetLevel(String(pet.level));
+      setPetRations(String(pet.rationsPerRest ?? 0));
+      setPetWater(String(pet.waterPerRest ?? 0));
       const attrValues: Record<AttributeName, number> = {} as any;
       for (const key of Object.keys(pet.attributes) as AttributeName[]) {
         attrValues[key] = pet.attributes[key].value;
@@ -85,6 +91,8 @@ export default function PetScreen() {
       setPetHp("20");
       setPetAC("12");
       setPetFocus("5");
+      setPetRations("0");
+      setPetWater("0");
       setPetSpeed("9m");
       setPetLevel("1");
       setPetAttributes({
@@ -125,6 +133,9 @@ export default function PetScreen() {
       maxFocus: parseInt(petFocus) || 0,
       speed: petSpeed || "9m",
       initiativeBonus: attributes["Destreza"].modifier,
+      rationsPerRest: sanitizeRestAmount(petRations),
+      waterPerRest: sanitizeRestAmount(petWater),
+      exhaustionLevel: pet?.exhaustionLevel,
       attributes,
       stances: pet?.stances || [],
       skills: pet?.skills || [],
@@ -293,6 +304,31 @@ export default function PetScreen() {
           </View>
         </View>
 
+        <View style={styles.restRow}>
+          <Text style={[styles.petSpecies, { flex: 1 }]}>
+            Por descanso longo: {pet.rationsPerRest ?? 0} de ração, {pet.waterPerRest ?? 0} de água
+          </Text>
+          <Text style={styles.petSpecies}>Exaustão</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Reduzir Exaustão do pet"
+            disabled={!pet.exhaustionLevel}
+            style={styles.restStep}
+            onPress={() => setExhaustionLevel("pet", (pet.exhaustionLevel ?? 0) - 1)}
+          >
+            <Ionicons name="remove" size={14} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.restValue}>{pet.exhaustionLevel ?? 0}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Aumentar Exaustão do pet"
+            style={styles.restStep}
+            onPress={() => setExhaustionLevel("pet", (pet.exhaustionLevel ?? 0) + 1)}
+          >
+            <Ionicons name="add" size={14} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+
         {/* Atributos */}
         <View style={styles.attrGrid}>
           {(Object.keys(pet.attributes) as AttributeName[]).map((attr) => (
@@ -440,6 +476,17 @@ export default function PetScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.label}>Velocidade</Text>
                     <TextInput style={styles.input} value={petSpeed} onChangeText={setPetSpeed} placeholder="9m" placeholderTextColor={colors.textSecondary} />
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.label}>Rações / descanso</Text>
+                    <TextInput style={styles.input} value={petRations} onChangeText={setPetRations} keyboardType="numeric" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.label}>Água / descanso</Text>
+                    <TextInput style={styles.input} value={petWater} onChangeText={setPetWater} keyboardType="numeric" />
                   </View>
                 </View>
 
@@ -630,6 +677,18 @@ const getStyles = (colors: Palette) => {
     petHeader: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
     petName: { fontSize: 20, fontWeight: "bold", color: colors.text },
     petSpecies: { fontSize: 13, color: colors.textSecondary },
+    restRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+    restStep: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    restValue: { minWidth: 16, textAlign: "center", fontWeight: "bold", color: colors.text },
 
     // Stats
     statsRow: { flexDirection: "row", justifyContent: "space-around", marginBottom: 16 },

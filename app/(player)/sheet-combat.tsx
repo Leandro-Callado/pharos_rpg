@@ -1,4 +1,11 @@
 import React, { useMemo } from "react";
+import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
+import {
+  getWeaponAmmo,
+  skillUsesAmmo,
+  maneuverUsesAmmo,
+} from "@/utils/supplyRules";
+import { getActionKey } from "@/utils/rpgUtils";
 import {
   ScrollView,
   StyleSheet,
@@ -12,7 +19,7 @@ import { useAlert } from "@/context/AlertContext";
 import { useCharacter } from "@/context/CharacterContext";
 import { useTheme } from "@/context/ThemeContext";
 import { chipFor, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
-import { Skill } from "@/types/rpg";
+import type { Skill, Stance, StanceManeuverConfig } from "@/types/rpg";
 import {
   buildStanceAttackPreset,
   canUseStanceManeuver,
@@ -28,8 +35,14 @@ import { StanceSelector } from "@/components/rpg/StanceSelector";
 
 export default function CombatScreen() {
   const router = useRouter();
-  const { character, setStanceIndex, updateStat, toggleAction, endTurn } =
-    useCharacter();
+  const {
+    character,
+    setStanceIndex,
+    updateStat,
+    toggleAction,
+    endTurn,
+    spendRangedAmmo,
+  } = useCharacter();
   const { colors } = useTheme();
   const { showAlert } = useAlert();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -64,13 +77,77 @@ export default function CombatScreen() {
     return { total: baseAC + stanceMod, stanceMod, base: baseAC };
   }, [character.equipment, character.attributes, activeStance]);
 
+  const ammo = getWeaponAmmo(character.equipment.rangedWeapon);
+
+  /** Gasta um disparo; avisa e devolve false se faltar munição. */
+  const trySpendShot = () => {
+    const shot = spendRangedAmmo(1);
+    if (!shot.ok) showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+    return shot.ok;
+  };
+
+  const handleShoot = () => {
+    if (!turnActions.standard) {
+      showAlert("Sem Ação", "Você já usou sua ação padrão.");
+      return;
+    }
+    if (trySpendShot()) toggleAction("standard");
+  };
+
+  const handleUseSkill = (skill: Skill) => {
+    if (skillUsesAmmo(skill) && !trySpendShot()) return;
+    updateStat("focus", -(skill.cost || 0));
+    const actionKey = getActionKey(skill.actionType);
+    if (actionKey) toggleAction(actionKey);
+  };
+
+  // Usar a manobra da postura: confere custo e ação, gasta munição se for um
+  // disparo e desconta o Foco (updateStat recebe a variação, não o valor final).
+  const handleUseManeuver = (stance: Stance, config: StanceManeuverConfig) => {
+    const check = canUseStanceManeuver(
+      config,
+      character.stats.focus.current,
+      turnActions,
+    );
+    if (!check.ok) {
+      showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
+      return;
+    }
+    if (maneuverUsesAmmo(stance, config) && !trySpendShot()) return;
+    updateStat("focus", -config.focusCost);
+    const actionKey = maneuverActionKey(config.actionType);
+    if (actionKey && turnActions[actionKey]) {
+      toggleAction(actionKey);
+    }
+    if (config.opensAttackModal) {
+      const preset = buildStanceAttackPreset(
+        {
+          attributes: character.attributes,
+          weapons: {
+            melee: character.equipment.meleeWeapon,
+            ranged: character.equipment.rangedWeapon,
+          },
+        },
+        config,
+      );
+      showAlert(
+        `Manobra: ${stance.name}`,
+        `Foco -${config.focusCost}. Ataque: ${preset.bonus} (${preset.damage}).\n\n${stance.maneuver}`,
+      );
+    } else {
+      showAlert(
+        `Manobra: ${stance.name}`,
+        `Foco -${config.focusCost}.\n\n${stance.maneuver}`,
+      );
+    }
+  };
+
   const renderSkill = ({ item }: { item: Skill }) => (
     <SkillCard
       key={item.id}
       skill={item}
-      updateStat={updateStat}
+      onPress={handleUseSkill}
       character={character}
-      toggleAction={toggleAction}
       showAlert={showAlert}
     />
   );
@@ -112,43 +189,7 @@ export default function CombatScreen() {
               }
               setStanceIndex(index);
             }}
-            onUseManeuver={(stance, config) => {
-              const check = canUseStanceManeuver(
-                config,
-                character.stats.focus.current,
-                turnActions,
-              );
-              if (!check.ok) {
-                showAlert("Manobra Indisponível", check.reason || "Não é possível usar agora.");
-                return;
-              }
-              updateStat("focus", character.stats.focus.current - config.focusCost);
-              const actionKey = maneuverActionKey(config.actionType);
-              if (actionKey && turnActions[actionKey]) {
-                toggleAction(actionKey);
-              }
-              if (config.opensAttackModal) {
-                const preset = buildStanceAttackPreset(
-                  {
-                    attributes: character.attributes,
-                    weapons: {
-                      melee: character.equipment.meleeWeapon,
-                      ranged: character.equipment.rangedWeapon,
-                    },
-                  },
-                  config,
-                );
-                showAlert(
-                  `Manobra: ${stance.name}`,
-                  `Foco -${config.focusCost}. Ataque: ${preset.bonus} (${preset.damage}).\n\n${stance.maneuver}`,
-                );
-              } else {
-                showAlert(
-                  `Manobra: ${stance.name}`,
-                  `Foco -${config.focusCost}.\n\n${stance.maneuver}`,
-                );
-              }
-            }}
+            onUseManeuver={handleUseManeuver}
           />
         </View>
 
@@ -161,6 +202,15 @@ export default function CombatScreen() {
             turnActions={turnActions}
             onToggle={(type) => toggleAction(type)}
           />
+          {ammo && (
+            <RangedAttackCard
+              weapon={character.equipment.rangedWeapon}
+              ammo={ammo}
+              backpack={character.backpack}
+              canAct={turnActions.standard}
+              onShoot={handleShoot}
+            />
+          )}
           <TouchableOpacity style={styles.endTurnBtn} onPress={endTurn}>
             <Text style={styles.endTurnText}>ENCERRAR TURNO ↻</Text>
           </TouchableOpacity>

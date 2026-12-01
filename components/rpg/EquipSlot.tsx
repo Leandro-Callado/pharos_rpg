@@ -1,16 +1,18 @@
 import { useTheme } from "@/context/ThemeContext";
 import { chipFor, RADIUS, SPACE, TYPE, type Palette } from "@/constants/design-tokens";
 import { EquipmentItem } from "@/types/rpg";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
+import { RpgIcon, type RpgIconName } from "../ui/RpgIcon";
 
 interface EquipSlotProps {
   label: string;
   item: EquipmentItem;
   icon: keyof typeof Ionicons.glyphMap;
-  mciIcon?: keyof typeof MaterialCommunityIcons.glyphMap;
+  /** Ícone sem imagem: próprio do RpgIcon ou nome de MaterialCommunityIcons. */
+  mciIcon?: RpgIconName;
   type: "weapon" | "defense";
   onPress: () => void;
 }
@@ -26,7 +28,7 @@ export const EquipSlot = ({
   const { colors } = useTheme();
   const isEmpty = !item.name || item.name === "Vazio";
   const styles = useMemo(() => getStyles(colors, isEmpty), [colors, isEmpty]);
-  const fallbackIcon: keyof typeof MaterialCommunityIcons.glyphMap =
+  const fallbackIcon: RpgIconName =
     mciIcon ?? (type === "weapon" ? "sword" : "shield-outline");
 
   return (
@@ -41,7 +43,7 @@ export const EquipSlot = ({
             <AvatarPortrait imageUrl={item.image} size={40} />
           ) : (
             <View style={styles.iconPlaceholder}>
-              <MaterialCommunityIcons
+              <RpgIcon
                 name={fallbackIcon}
                 size={22}
                 color={isEmpty ? colors.iconDefault : colors.primary}

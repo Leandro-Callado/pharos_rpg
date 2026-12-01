@@ -1,7 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
+import { RpgIcon } from "@/components/ui/RpgIcon";
+import {
+  AMMO_ICON,
+  AMMO_LABEL,
+  AMMO_TYPES,
+  defaultSupplyWeight,
+  formatWeight,
+  getItemSupply,
+  getWeaponAmmo,
+  SUPPLY_INFO,
+  SUPPLY_KINDS,
+} from "@/utils/supplyRules";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -66,6 +79,9 @@ export default function InventoryScreen() {
   const [targetItemQty, setTargetItemQty] = useState("");
   const [targetItemType, setTargetItemType] = useState<ItemType>("consumable");
 
+  const [targetItemSupply, setTargetItemSupply] = useState<Item["supply"]>();
+  const [editAmmo, setEditAmmo] = useState<EquipmentItem["ammoType"]>();
+
   const [editWeight, setEditWeight] = useState("0");
   const [targetItemWeight, setTargetItemWeight] = useState("0");
 
@@ -74,6 +90,7 @@ export default function InventoryScreen() {
     setTargetItemName(selectedItem.name);
     setTargetItemQty(String(selectedItem.quantity));
     setTargetItemType(selectedItem.type);
+    setTargetItemSupply(selectedItem.supply);
     setTargetItemWeight(String(selectedItem.weight || 0));
 
     setItemActionModalVisible(false);
@@ -89,6 +106,7 @@ export default function InventoryScreen() {
       quantity: parseInt(targetItemQty) || 1,
       type: targetItemType,
       weight: parseFloat(targetItemWeight) || 0,
+      supply: targetItemSupply,
     });
 
     setEditItemModalVisible(false);
@@ -104,17 +122,21 @@ export default function InventoryScreen() {
     setEditDesc(item.description || "");
     setEquipModalVisible(true);
     setEditImage(item.image || "");
+    setEditAmmo(item.ammoType);
   };
 
   const saveEquipment = () => {
     if (selectedSlot) {
+      // Mantém os campos que o formulário não edita (dano, alcance, tipo de dano...).
       const newItem: EquipmentItem = {
+        ...character.equipment[selectedSlot],
         name: editName,
         stats: editStats,
         defense: parseInt(editDefense) || 0,
         description: editDesc,
         weight: parseFloat(editWeight) || 0,
         image: editImage.trim() || undefined,
+        ammoType: selectedSlot === "rangedWeapon" ? editAmmo : undefined,
       };
       updateEquipment(selectedSlot, newItem);
       setEquipModalVisible(false);
@@ -128,10 +150,14 @@ export default function InventoryScreen() {
     if (!targetItemName.trim()) return;
 
     const qty = parseInt(targetItemQty) || 1;
-    const weight = parseFloat(targetItemWeight) || 0;
+    // Sem peso informado, mantimentos e munições recebem o peso padrão.
+    const weight =
+      parseFloat(targetItemWeight) ||
+      defaultSupplyWeight({ name: targetItemName, supply: targetItemSupply }) ||
+      0;
 
     // 2. Passar as variáveis target para a função addItem
-    addItem(targetItemName, targetItemType, qty, weight);
+    addItem(targetItemName, targetItemType, qty, weight, targetItemSupply);
 
     // 3. Fechar o modal (O reset dos campos já é feito quando você clica no botão "+" via handleOpenAddItem)
     setAddItemModalVisible(false);
@@ -172,10 +198,55 @@ export default function InventoryScreen() {
     setTargetItemQty("1");
     setTargetItemType("consumable"); // Valor padrão
     setTargetItemWeight("0");
+    setTargetItemSupply(undefined);
 
     // 2. Abre o modal no modo "Adicionar"
     setAddItemModalVisible(true);
   };
+
+  // Escolher um item padrão preenche o nome, sem apagar um nome personalizado.
+  const handleSelectSupply = (supply: Item["supply"]) => {
+    setTargetItemSupply(supply);
+    if (!supply || supply === "none") return;
+
+    const isDefaultName = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].name === targetItemName,
+    );
+    if (!targetItemName.trim() || isDefaultName) {
+      setTargetItemName(SUPPLY_INFO[supply].name);
+      setTargetItemType("consumable");
+    }
+    // Troca o peso só se ainda estiver vazio ou com o padrão de outro item.
+    const weight = parseFloat(targetItemWeight) || 0;
+    const isDefaultWeight = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].weight === weight,
+    );
+    if (weight === 0 || isDefaultWeight) {
+      setTargetItemWeight(String(SUPPLY_INFO[supply].weight));
+    }
+  };
+
+  const renderChoices = <T extends string | undefined>(
+    options: { value: T; label: string }[],
+    selected: T,
+    onSelect: (value: T) => void,
+  ) => (
+    <View style={styles.supplyRow}>
+      {options.map((option) => (
+        <TouchableOpacity
+          key={option.label}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selected === option.value }}
+          style={[styles.typeChip, selected === option.value && styles.typeChipActive]}
+          onPress={() => onSelect(option.value)}
+        >
+          <Text style={[styles.typeText, selected === option.value && styles.typeTextActive]}>
+            {option.label}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
 
   // Helper de Tags da Mochila (Agora usa as cores do tema)
   const getBadgeInfo = (type: ItemType) => {
@@ -228,11 +299,23 @@ export default function InventoryScreen() {
 
   const renderItem = ({ item }: { item: Item }) => {
     const badge = getBadgeInfo(item.type);
+    const supply = getItemSupply(item);
     return (
       <TouchableOpacity
         style={styles.itemRow}
         onPress={() => handleItemPress(item)}
       >
+        <View style={styles.itemIcon}>
+          {item.image ? (
+            <Image source={{ uri: item.image }} style={styles.itemImage} />
+          ) : (
+            <RpgIcon
+              name={supply ? SUPPLY_INFO[supply].icon : "package-variant"}
+              size={22}
+              color={supply ? colors.primary : colors.textSecondary}
+            />
+          )}
+        </View>
         <View style={styles.itemMain}>
           <Text style={styles.itemName}>{item.name}</Text>
           <View style={{ flexDirection: "row", gap: 6 }}>
@@ -250,7 +333,7 @@ export default function InventoryScreen() {
                   color={colors.textSecondary}
                 />
                 <Text style={styles.weightText}>
-                  {item.weight * item.quantity}kg
+                  {formatWeight(item.weight * item.quantity)}
                 </Text>
               </View>
             )}
@@ -309,7 +392,7 @@ export default function InventoryScreen() {
                   label="Longo Alcance"
                   item={character.equipment.rangedWeapon}
                   icon="locate"
-                  mciIcon="bow-arrow"
+                  mciIcon={AMMO_ICON[getWeaponAmmo(character.equipment.rangedWeapon) ?? "arrow"]}
                   type="weapon"
                   onPress={() =>
                     handleEditSlot("rangedWeapon", character.equipment.rangedWeapon)
@@ -415,6 +498,21 @@ export default function InventoryScreen() {
             />
           </View>
 
+          {selectedSlot === "rangedWeapon" && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Munição gasta por disparo</Text>
+              {renderChoices<EquipmentItem["ammoType"]>(
+                [
+                  { value: undefined, label: "Pelo nome" },
+                  ...AMMO_TYPES.map((value) => ({ value, label: AMMO_LABEL[value] })),
+                  { value: "none", label: "Nenhuma" },
+                ],
+                editAmmo,
+                setEditAmmo,
+              )}
+            </View>
+          )}
+
           {/* NOVO BLOCO DE IMAGEM */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Imagem do Equipamento</Text>
@@ -492,6 +590,18 @@ export default function InventoryScreen() {
         title={addItemModalVisible ? "Novo Item" : "Editar Item"}
       >
         <ScrollView style={{ padding: 20 }}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Mantimento ou munição</Text>
+            {renderChoices<Item["supply"]>(
+              [
+                { value: undefined, label: "Pelo nome" },
+                ...SUPPLY_KINDS.map((value) => ({ value, label: SUPPLY_INFO[value].name })),
+                { value: "none", label: "Nenhum" },
+              ],
+              targetItemSupply,
+              handleSelectSupply,
+            )}
+          </View>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome</Text>
             <TextInput
@@ -666,7 +776,7 @@ const getStyles = (colors: any) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    itemMain: { flexDirection: "column", gap: 4, alignItems: "flex-start" },
+    itemMain: { flex: 1, flexDirection: "column", gap: 4, alignItems: "flex-start" },
     itemName: { fontSize: 16, fontWeight: "500", color: colors.text },
     badge: {
       paddingHorizontal: 8,
@@ -712,6 +822,7 @@ const getStyles = (colors: any) =>
     },
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
     saveText: { color: colors.onPrimary, fontWeight: "bold" },
+    supplyRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     typeSelector: { flexDirection: "row", gap: 8, marginBottom: 20 },
     typeChip: {
       paddingHorizontal: 12,
@@ -775,6 +886,19 @@ const getStyles = (colors: any) =>
       textTransform: "uppercase",
     },
     loadValue: { fontSize: 12, fontWeight: "bold", color: colors.text },
+    itemIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 8,
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      marginRight: 12,
+    },
+    itemImage: { width: "100%", height: "100%" },
     weightBadge: {
       flexDirection: "row",
       alignItems: "center",

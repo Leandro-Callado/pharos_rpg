@@ -56,6 +56,8 @@ export interface Skill {
 
   usesWeaponDamage?: boolean;
   weaponType?: "melee" | "ranged" | "any"; // <--- NOVO CAMPO IMPORTANTE
+  /** A habilidade dispara e gasta munição. Ausente: deduzido do texto (dados antigos). */
+  spendsAmmo?: boolean;
   bonusDamage?: string;
   damageType?: string;
 
@@ -78,6 +80,8 @@ export interface StanceManeuverConfig {
   actionType: ActionType;
   opensAttackModal?: boolean;
   weaponType?: "melee" | "ranged" | "any";
+  /** A manobra dispara e gasta munição. Ausente: deduzido do texto (dados antigos). */
+  spendsAmmo?: boolean;
 }
 
 export interface Stance {
@@ -118,7 +122,20 @@ export interface ActiveCondition {
 
 export type ItemType = "consumable" | "equipment" | "key";
 
+export type SupplyKind =
+  | "ration"
+  | "water"
+  | "arrow"
+  | "bolt"
+  | "powder"
+  | "bullet";
+
+/** "firearm" gasta pólvora e bala. */
+export type AmmoType = "arrow" | "bolt" | "firearm";
+
 export interface Item {
+  /** Mantimento ou munição. Ausente: deduzido pelo nome. "none": não conta. */
+  supply?: SupplyKind | "none";
   id: string;
   name: string;
   image?: string;
@@ -130,6 +147,8 @@ export interface Item {
 
 export interface EquipmentItem {
   damageIncludesAttribute?: boolean;
+  /** Munição da arma. Ausente: deduzida pelo nome. "none": não gasta. */
+  ammoType?: AmmoType | "none";
   name: string;
   image?: string;
 
@@ -228,6 +247,9 @@ export interface CharacterSkill {
 
 export interface Character {
   sheetId?: string; // Identidade estável da ficha; não é o ID do combatente.
+  // Livro de Regras, Descanso Longo: cada descanso com ração e água reduz 1 nível.
+  exhaustionLevel?: number;
+  lastLongRestAt?: string; // ISO; o app não tem relógio do jogo (regra das 24h).
   name: string;
   level: number;
   image?: string;
@@ -297,6 +319,11 @@ export interface Pet {
 
   level: number;
   species: string; // Ex: "Lobo Sombrio", "Golem de Pedra"
+
+  // Consumo por descanso longo, definido pelo jogador (ausente = não consome).
+  rationsPerRest?: number;
+  waterPerRest?: number;
+  exhaustionLevel?: number;
 
   maxHp: number;
   armorClass: number;

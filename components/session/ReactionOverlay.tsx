@@ -1,4 +1,6 @@
 import { useAlert } from "@/context/AlertContext";
+import { maneuverUsesAmmo } from "@/utils/supplyRules";
+import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { useCampaign } from "@/context/CampaignContext";
 import { useTheme } from "@/context/ThemeContext";
 import { chipWith, MOTION, type Palette } from "@/constants/design-tokens";
@@ -45,7 +47,9 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     focusCost: number;
     bonus: string;
     damage: string;
+    usesAmmo: boolean;
   } | null>(null);
+  const { ammoInfo, spendShots } = useRangedAmmo(combatant);
   const isReducedMotion = useIsReducedMotion();
   const hasReaction = !!combatant.turnActions?.reaction;
   const translateY = useSharedValue(isReducedMotion ? 0 : 28);
@@ -114,14 +118,26 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     const baseName = pendingManeuver?.name ?? "Ataque de Oportunidade";
     const focusCost = pendingManeuver?.focusCost ?? 0;
 
+    const actionName = isCrit
+      ? `${baseName} (Crítico!)`
+      : isHit
+        ? baseName
+        : `${baseName} (Errou)`;
+
+    // A munição só sai da mochila quando o servidor confirmar a reação.
+    if (pendingManeuver?.usesAmmo) {
+      const shot = spendShots(1, actionName);
+      if (!shot.ok) {
+        setPendingManeuver(null);
+        showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+        return;
+      }
+    }
+
     const payload: ResolveActionPayload = {
       attackerId: combatant.id,
       targetId: targetId,
-      actionName: isCrit
-        ? `${baseName} (Crítico!)`
-        : isHit
-          ? baseName
-          : `${baseName} (Errou)`,
+      actionName,
 
       // O PULO DO GATO: CostType reaction
       costType: "reaction",
@@ -163,6 +179,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
         focusCost: config.focusCost,
         bonus: preset.bonus,
         damage: preset.damage,
+        usesAmmo: maneuverUsesAmmo(stance, config),
       });
       setAttackModalOpen(true);
       return;
@@ -307,6 +324,9 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
         isGm={false}
         initialBonus={pendingManeuver?.bonus}
         initialDamage={pendingManeuver?.damage}
+        meleeOnly // Ataque de oportunidade é sempre corpo a corpo.
+        presetUsesAmmo={pendingManeuver?.usesAmmo}
+        ammoInfo={ammoInfo}
       />
     </Animated.View>
   );
