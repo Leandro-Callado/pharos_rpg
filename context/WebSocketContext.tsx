@@ -1,4 +1,5 @@
 import { petToCombatant, playerToCombatant } from "@/utils/combatantFactory";
+import { confirmPendingShots } from "@/utils/pendingShots";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
@@ -233,6 +234,9 @@ export const WebSocketProvider = ({
         break;
 
       case "ACTION_RESOLVED": {
+        // O servidor aceitou a ação: só agora a munição sai da mochila.
+        confirmPendingShots(payload.attackerId, payload.actionName);
+
         const updates = new Map<string, Partial<Combatant>>();
 
         // Multi-target: atualiza cada alvo individualmente

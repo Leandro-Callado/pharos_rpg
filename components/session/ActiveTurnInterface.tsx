@@ -612,21 +612,22 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
 
     if (targets.length === 0) return;
 
-    const usesAmmo = spellAttackConfig ? !!spellAttackConfig.usesAmmo : usedRangedWeapon;
-    if (usesAmmo) {
-      const shot = spendShots(targets.length);
-      if (!shot.ok) {
-        showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
-        return;
-      }
-    }
-
     // Determina o nome da ação final
     let actionName = baseActionName;
     if (!isCrit && targetIds.length === 1) {
       const singleTarget = combatants.find((c) => c.id === targetIds[0]);
       if (singleTarget && hitTotal < singleTarget.armorClass) {
         actionName = baseActionName.replace(" (Crítico!)", "") + " (Errou)";
+      }
+    }
+
+    // Online, a munição só sai da mochila quando o servidor confirmar a ação.
+    const usesAmmo = spellAttackConfig ? !!spellAttackConfig.usesAmmo : usedRangedWeapon;
+    if (usesAmmo) {
+      const shot = spendShots(targets.length, actionName);
+      if (!shot.ok) {
+        showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
+        return;
       }
     }
 

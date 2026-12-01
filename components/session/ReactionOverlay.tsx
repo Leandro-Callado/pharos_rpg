@@ -118,8 +118,15 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     const baseName = pendingManeuver?.name ?? "Ataque de Oportunidade";
     const focusCost = pendingManeuver?.focusCost ?? 0;
 
+    const actionName = isCrit
+      ? `${baseName} (Crítico!)`
+      : isHit
+        ? baseName
+        : `${baseName} (Errou)`;
+
+    // A munição só sai da mochila quando o servidor confirmar a reação.
     if (pendingManeuver?.usesAmmo) {
-      const shot = spendShots(1);
+      const shot = spendShots(1, actionName);
       if (!shot.ok) {
         setPendingManeuver(null);
         showAlert("Sem Munição", `Falta na mochila: ${shot.missing}.`);
@@ -130,11 +137,7 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
     const payload: ResolveActionPayload = {
       attackerId: combatant.id,
       targetId: targetId,
-      actionName: isCrit
-        ? `${baseName} (Crítico!)`
-        : isHit
-          ? baseName
-          : `${baseName} (Errou)`,
+      actionName,
 
       // O PULO DO GATO: CostType reaction
       costType: "reaction",
