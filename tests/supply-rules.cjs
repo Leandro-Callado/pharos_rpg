@@ -200,3 +200,16 @@ test("formatWeight arredonda e usa vírgula", () => {
   assert.equal(rules.formatWeight(0.05 * 3), "0,15kg");
   assert.equal(rules.formatWeight(2), "2kg");
 });
+
+test("munições de fogo e besta usam ícones de época, não modernos", () => {
+  const modern = ["pistol", "ammunition", "bullet", "barrel", "crosshairs-gps", "target"];
+  const icons = [
+    ...Object.values(rules.SUPPLY_INFO).map((info) => info.icon),
+    ...Object.values(rules.AMMO_ICON),
+    ...Object.values(rules.SHOT_ICON),
+  ];
+  for (const icon of icons) assert.ok(!modern.includes(icon), icon);
+  assert.equal(rules.AMMO_ICON.firearm, "flintlock");
+  assert.equal(rules.SUPPLY_INFO.powder.icon, "powder-horn");
+  assert.equal(rules.SUPPLY_INFO.bullet.icon, "lead-shot");
+});

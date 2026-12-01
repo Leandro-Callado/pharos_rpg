@@ -1,10 +1,13 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
+import { RpgIcon } from "@/components/ui/RpgIcon";
 import {
+  AMMO_ICON,
   AMMO_LABEL,
   AMMO_TYPES,
   defaultSupplyWeight,
   formatWeight,
   getItemSupply,
+  getWeaponAmmo,
   SUPPLY_INFO,
   SUPPLY_KINDS,
 } from "@/utils/supplyRules";
@@ -306,8 +309,8 @@ export default function InventoryScreen() {
           {item.image ? (
             <Image source={{ uri: item.image }} style={styles.itemImage} />
           ) : (
-            <MaterialCommunityIcons
-              name={(supply ? SUPPLY_INFO[supply].icon : "package-variant") as any}
+            <RpgIcon
+              name={supply ? SUPPLY_INFO[supply].icon : "package-variant"}
               size={22}
               color={supply ? colors.primary : colors.textSecondary}
             />
@@ -389,7 +392,7 @@ export default function InventoryScreen() {
                   label="Longo Alcance"
                   item={character.equipment.rangedWeapon}
                   icon="locate"
-                  mciIcon="bow-arrow"
+                  mciIcon={AMMO_ICON[getWeaponAmmo(character.equipment.rangedWeapon) ?? "arrow"]}
                   type="weapon"
                   onPress={() =>
                     handleEditSlot("rangedWeapon", character.equipment.rangedWeapon)

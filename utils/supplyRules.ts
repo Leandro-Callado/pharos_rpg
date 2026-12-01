@@ -20,7 +20,7 @@ export const SUPPLY_KINDS: SupplyKind[] = [
 ];
 
 /**
- * Nome, ícone (MaterialCommunityIcons) e peso padrão em kg, usados ao criar o
+ * Nome, ícone (RpgIcon: próprio ou MaterialCommunityIcons) e peso padrão em kg, usados ao criar o
  * item, e como escrever a quantidade na interface. O peso pode ser editado.
  */
 export const SUPPLY_INFO: Record<
@@ -31,8 +31,8 @@ export const SUPPLY_INFO: Record<
   water: { name: "Água", singular: "água", plural: "águas", icon: "cup-water", weight: 1 },
   arrow: { name: "Flecha", singular: "flecha", plural: "flechas", icon: "arrow-projectile", weight: 0.05 },
   bolt: { name: "Virote", singular: "virote", plural: "virotes", icon: "arrow-projectile-multiple", weight: 0.05 },
-  powder: { name: "Pólvora", singular: "carga de pólvora", plural: "cargas de pólvora", icon: "barrel", weight: 0.02 },
-  bullet: { name: "Bala", singular: "bala", plural: "balas", icon: "ammunition", weight: 0.03 },
+  powder: { name: "Pólvora", singular: "carga de pólvora", plural: "cargas de pólvora", icon: "powder-horn", weight: 0.02 },
+  bullet: { name: "Bala", singular: "bala", plural: "balas", icon: "lead-shot", weight: 0.03 },
 };
 
 export const AMMO_TYPES: AmmoType[] = ["arrow", "bolt", "firearm"];
@@ -43,10 +43,17 @@ export const AMMO_LABEL: Record<AmmoType, string> = {
   firearm: "Pólvora e bala",
 };
 
+/** Ícone da arma (RpgIcon) e do botão de disparo, de acordo com a munição. */
 export const AMMO_ICON: Record<AmmoType, string> = {
   arrow: "bow-arrow",
-  bolt: "crosshairs-gps",
-  firearm: "pistol",
+  bolt: "crossbow",
+  firearm: "flintlock",
+};
+
+export const SHOT_ICON: Record<AmmoType, string> = {
+  arrow: "bullseye-arrow",
+  bolt: "bullseye-arrow",
+  firearm: "fire",
 };
 
 /** O que um único disparo gasta. */

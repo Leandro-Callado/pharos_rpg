@@ -1,3 +1,4 @@
+import { RpgIcon } from "@/components/ui/RpgIcon";
 import { ScalePressable } from "@/components/ui/ScalePressable";
 import {
   actionStyle,
@@ -15,9 +16,9 @@ import {
   AMMO_LABEL,
   countShots,
   countSupply,
+  SHOT_ICON,
   SUPPLY_INFO,
 } from "@/utils/supplyRules";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -55,9 +56,9 @@ export const RangedAttackCard = ({
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.weaponIcon}>
-          <MaterialCommunityIcons
-            name={AMMO_ICON[ammo] as any}
-            size={22}
+          <RpgIcon
+            name={AMMO_ICON[ammo]}
+            size={24}
             color={colors.primary}
           />
         </View>
@@ -80,8 +81,8 @@ export const RangedAttackCard = ({
               style={[styles.ammoChip, chip]}
               accessibilityLabel={`${count} ${count === 1 ? SUPPLY_INFO[kind].singular : SUPPLY_INFO[kind].plural}`}
             >
-              <MaterialCommunityIcons
-                name={SUPPLY_INFO[kind].icon as any}
+              <RpgIcon
+                name={SUPPLY_INFO[kind].icon}
                 size={14}
                 color={chip.color}
               />
@@ -102,7 +103,7 @@ export const RangedAttackCard = ({
         style={[styles.shootBtn, button]}
         onPress={onShoot}
       >
-        <MaterialCommunityIcons name="target" size={18} color={button.color} />
+        <RpgIcon name={SHOT_ICON[ammo]} size={18} color={button.color} />
         <Text style={[styles.shootText, { color: button.color }]}>Disparar</Text>
       </ScalePressable>
       <Text style={styles.status}>{status}</Text>
