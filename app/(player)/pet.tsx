@@ -23,7 +23,7 @@ import { Attribute, AttributeName, CombatWeaponData, Pet, Skill } from "@/types/
 const WEAPON_ATTRS: AttributeName[] = ["Força", "Destreza", "Sabedoria", "Carisma"];
 
 export default function PetScreen() {
-  const { character, setPet, updatePet } = useCharacter();
+  const { character, setPet, updatePet, setExhaustionLevel } = useCharacter();
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
@@ -135,7 +135,7 @@ export default function PetScreen() {
       initiativeBonus: attributes["Destreza"].modifier,
       rationsPerRest: sanitizeRestAmount(petRations),
       waterPerRest: sanitizeRestAmount(petWater),
-      exhausted: pet?.exhausted,
+      exhaustionLevel: pet?.exhaustionLevel,
       attributes,
       stances: pet?.stances || [],
       skills: pet?.skills || [],
@@ -304,10 +304,30 @@ export default function PetScreen() {
           </View>
         </View>
 
-        <Text style={styles.petSpecies}>
-          Por descanso longo: {pet.rationsPerRest ?? 0} de ração, {pet.waterPerRest ?? 0} de água
-          {pet.exhausted ? " • EXAUSTO" : ""}
-        </Text>
+        <View style={styles.restRow}>
+          <Text style={[styles.petSpecies, { flex: 1 }]}>
+            Por descanso longo: {pet.rationsPerRest ?? 0} de ração, {pet.waterPerRest ?? 0} de água
+          </Text>
+          <Text style={styles.petSpecies}>Exaustão</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Reduzir Exaustão do pet"
+            disabled={!pet.exhaustionLevel}
+            style={styles.restStep}
+            onPress={() => setExhaustionLevel("pet", (pet.exhaustionLevel ?? 0) - 1)}
+          >
+            <Ionicons name="remove" size={14} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.restValue}>{pet.exhaustionLevel ?? 0}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Aumentar Exaustão do pet"
+            style={styles.restStep}
+            onPress={() => setExhaustionLevel("pet", (pet.exhaustionLevel ?? 0) + 1)}
+          >
+            <Ionicons name="add" size={14} color={colors.text} />
+          </TouchableOpacity>
+        </View>
 
         {/* Atributos */}
         <View style={styles.attrGrid}>
@@ -657,6 +677,18 @@ const getStyles = (colors: Palette) => {
     petHeader: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
     petName: { fontSize: 20, fontWeight: "bold", color: colors.text },
     petSpecies: { fontSize: 13, color: colors.textSecondary },
+    restRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+    restStep: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    restValue: { minWidth: 16, textAlign: "center", fontWeight: "bold", color: colors.text },
 
     // Stats
     statsRow: { flexDirection: "row", justifyContent: "space-around", marginBottom: 16 },

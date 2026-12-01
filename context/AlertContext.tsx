@@ -1,6 +1,6 @@
 import { useTheme } from "@/context/ThemeContext";
 import { useSegments } from "expo-router";
-import React, { createContext, ReactNode, useContext, useState } from "react";
+import React, { createContext, ReactNode, useContext, useRef, useState } from "react";
 import {
   Animated,
   Modal,
@@ -37,6 +37,9 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
 
   // Animação de fade (opcional, mas fica bonito)
   const [fadeAnim] = useState(new Animated.Value(0));
+  // Cada alerta aberto ganha um número; o fim do fade de um alerta antigo não
+  // fecha o alerta que um botão dele acabou de abrir.
+  const alertGeneration = useRef(0);
 
   const showAlert = (
     title: string,
@@ -47,6 +50,7 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
     const finalButtons =
       buttons.length > 0 ? buttons : [{ text: "OK ", style: "default" }];
 
+    alertGeneration.current += 1;
     setConfig({ title, message, buttons: finalButtons as AlertButton[] });
     setVisible(true);
 
@@ -58,11 +62,14 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const closeAlert = () => {
+    const closing = alertGeneration.current;
     Animated.timing(fadeAnim, {
       toValue: 0,
       duration: 150,
       useNativeDriver: true,
-    }).start(() => setVisible(false));
+    }).start(() => {
+      if (alertGeneration.current === closing) setVisible(false);
+    });
   };
 
   // Renderiza os botões dinamicamente
@@ -88,8 +95,9 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
                 config.buttons.length > 2 && styles.fullWidthButton,
               ]}
               onPress={() => {
-                if (btn.onPress) btn.onPress();
+                // Fecha antes: se o botão abrir outro alerta, ele fica visível.
                 closeAlert();
+                if (btn.onPress) btn.onPress();
               }}
             >
               <Text style={[styles.buttonText, { color: textColor }]}>

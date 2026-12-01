@@ -104,20 +104,30 @@ test("countShots limita pela munição mais escassa", () => {
   assert.equal(rules.countShots(backpack, "arrow"), 0);
 });
 
-test("descanso longo com mantimentos consome 1 ração e 1 água e recupera tudo", () => {
-  const before = character([item("r", "Ração", 3), item("w", "Água", 2)], { exhausted: true });
-  const { character: after, summary } = rules.applyLongRest(before);
+const NOW = new Date("2026-12-01T12:00:00Z");
+
+test("descanso longo com mantimentos recupera tudo e reduz 1 nível de Exaustão", () => {
+  const before = character([item("r", "Ração", 3), item("w", "Água", 2)], { exhaustionLevel: 2 });
+  const { character: after, summary } = rules.applyLongRest(before, NOW);
   assert.deepEqual(quantities(after.backpack), { r: 2, w: 1 });
   assert.equal(after.stats.hp.current, 20);
   assert.equal(after.stats.focus.current, 8);
-  assert.equal(after.exhausted, false);
+  assert.equal(after.exhaustionLevel, 1, "reduz só 1 nível por descanso");
+  assert.deepEqual(summary.exhaustion, { before: 2, after: 1 });
+  assert.equal(after.lastLongRestAt, NOW.toISOString());
   assert.equal(summary.rested, true);
 });
 
-test("faltando água o personagem fica exausto, não recupera e consome o que há", () => {
-  const before = character([item("r", "Ração", 1)]);
-  const { character: after, summary } = rules.applyLongRest(before);
-  assert.equal(after.exhausted, true);
+test("Exaustão nunca fica negativa", () => {
+  const before = character([item("r", "Ração", 1), item("w", "Água", 1)]);
+  assert.equal(rules.applyLongRest(before, NOW).character.exhaustionLevel, 0);
+});
+
+test("faltando água o descanso não traz benefício e consome o que há", () => {
+  const before = character([item("r", "Ração", 1)], { exhaustionLevel: 1, lastLongRestAt: "antes" });
+  const { character: after, summary } = rules.applyLongRest(before, NOW);
+  assert.equal(after.exhaustionLevel, 1, "Exaustão não diminui sem comer e beber");
+  assert.equal(after.lastLongRestAt, "antes", "descanso sem benefício não conta para as 24h");
   assert.deepEqual(after.stats, before.stats);
   assert.deepEqual(after.backpack, []);
   assert.equal(summary.rested, false);
@@ -128,7 +138,7 @@ test("pet consome a quantidade definida pelo jogador", () => {
   const before = character([item("r", "Ração", 5), item("w", "Água", 5)], { pet: pet(2, 3) });
   const { character: after, summary } = rules.applyLongRest(before);
   assert.deepEqual(quantities(after.backpack), { r: 2, w: 1 });
-  assert.equal(after.pet.exhausted, false);
+  assert.equal(after.pet.exhaustionLevel, 0);
   assert.deepEqual(summary.pet.consumed, { ration: 2, water: 3 });
 });
 
@@ -138,16 +148,19 @@ test("pet sem configuração não consome nada", () => {
   });
   const { character: after, summary } = rules.applyLongRest(before);
   assert.deepEqual(after.backpack, []);
-  assert.equal(after.pet.exhausted, false);
+  assert.equal(after.pet.exhaustionLevel, undefined);
   assert.equal(summary.pet, null);
 });
 
-test("personagem come primeiro; se faltar para o pet, só o pet fica exausto", () => {
-  const before = character([item("r", "Ração", 2), item("w", "Água", 2)], { pet: pet(2, 1) });
-  const { character: after, summary } = rules.applyLongRest(before);
-  assert.equal(after.exhausted, false);
+test("personagem come primeiro; se faltar para o pet, só ele fica sem se recuperar", () => {
+  const before = character([item("r", "Ração", 2), item("w", "Água", 2)], {
+    exhaustionLevel: 1,
+    pet: { ...pet(2, 1), exhaustionLevel: 2 },
+  });
+  const { character: after, summary } = rules.applyLongRest(before, NOW);
+  assert.equal(after.exhaustionLevel, 0);
   assert.equal(after.stats.hp.current, 20);
-  assert.equal(after.pet.exhausted, true);
+  assert.equal(after.pet.exhaustionLevel, 2);
   assert.deepEqual(summary.pet.missing, { ration: 1 });
 });
 
@@ -171,16 +184,19 @@ test("manobras à distância gastam munição, salvo exceções do texto", () =>
   assert.equal(uses("Recue.", { opensAttackModal: false, weaponType: "ranged" }), false);
 });
 
-test("describeLongRest explica o consumo e a exaustão", () => {
-  const ok = rules.applyLongRest(character([item("r", "Ração", 1), item("w", "Água", 1)]));
+test("describeLongRest explica o consumo e a Exaustão", () => {
+  const ok = rules.applyLongRest(
+    character([item("r", "Ração", 1), item("w", "Água", 1)], { exhaustionLevel: 2 }),
+    NOW,
+  );
   assert.equal(
     rules.describeLongRest(ok.summary),
-    "PV e Foco recuperados.\nVocê consumiu: 1 ração, 1 água.",
+    "PV e Foco recuperados. Exaustão: nível 2 → 1.\nVocê consumiu: 1 ração, 1 carga de água.",
   );
-  const bad = rules.applyLongRest(character([], { pet: pet(1, 0) }));
+  const bad = rules.applyLongRest(character([], { pet: pet(1, 0) }), NOW);
   assert.equal(
     rules.describeLongRest(bad.summary),
-    "Faltou 1 ração, 1 água. Você ficou exausto e não recuperou nada.\nFaltou 1 ração para Fenrir, que ficou exausto.",
+    "Faltou 1 ração, 1 carga de água. Sem comer e beber, o descanso não traz benefícios.\nFaltou 1 ração para Fenrir, que não se recuperou.",
   );
 });
 
@@ -212,4 +228,39 @@ test("munições de fogo e besta usam ícones de época, não modernos", () => {
   assert.equal(rules.AMMO_ICON.firearm, "flintlock");
   assert.equal(rules.SUPPLY_INFO.powder.icon, "powder-horn");
   assert.equal(rules.SUPPLY_INFO.bullet.icon, "lead-shot");
+});
+
+const archer = (arrows) =>
+  character([item("a", "Flecha", arrows)], {
+    equipment: { rangedWeapon: { name: "Arco Curto", weight: 1 } },
+  });
+
+test("dois disparos no mesmo tick enxergam o gasto um do outro", () => {
+  const latest = { current: archer(1) };
+  const first = rules.spendRangedShots(latest, 1);
+  const second = rules.spendRangedShots(latest, 1);
+  assert.equal(first.ok, true);
+  assert.deepEqual(first.patch.backpack, []);
+  assert.equal(second.ok, false, "a segunda chamada não pode confirmar sem munição");
+  assert.equal(second.missing, "1 flecha");
+  assert.deepEqual(latest.current.backpack, []);
+});
+
+test("disparo sem arma que use munição não altera a ficha", () => {
+  const before = character([item("a", "Flecha", 3)], {
+    equipment: { rangedWeapon: { name: "Adaga de Arremesso", weight: 1 } },
+  });
+  const latest = { current: before };
+  assert.deepEqual(rules.spendRangedShots(latest, 2), { ok: true });
+  assert.equal(latest.current, before);
+});
+
+test("dois descansos longos no mesmo tick não comem a mesma ração", () => {
+  const latest = { current: character([item("r", "Ração", 1), item("w", "Água", 1)]) };
+  const first = rules.takeLongRest(latest);
+  const second = rules.takeLongRest(latest);
+  assert.equal(first.summary.rested, true);
+  assert.equal(second.summary.rested, false);
+  assert.deepEqual(second.patch.backpack, []);
+  assert.equal(latest.current.exhaustionLevel, 0);
 });

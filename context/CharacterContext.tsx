@@ -4,10 +4,9 @@ import { migrateSpecialization } from "@/utils/specializationMigration";
 import { ensureCharacterId } from "@/utils/characterIdentity";
 import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
 import {
-    applyLongRest,
-    describeSupplies,
-    getWeaponAmmo,
-    spendAmmo,
+    sanitizeRestAmount,
+    spendRangedShots,
+    takeLongRest,
     type LongRestSummary,
 } from "@/utils/supplyRules";
 import { addCharacterFeat, migrateFeats, reconcileFeatBenefits, removeCharacterFeat, setFeatAttributeValue } from "@/utils/featRules";
@@ -20,6 +19,7 @@ import React, {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 import { CLASS_DATA } from "../data/classData";
@@ -139,6 +139,7 @@ interface CharacterContextType {
   performShortRest: () => ShortRestSummary;
   performLongRest: () => LongRestSummary;
   spendRangedAmmo: (shots?: number) => { ok: boolean; missing?: string };
+  setExhaustionLevel: (who: "character" | "pet", level: number) => void;
   updateBackstory: (text: string) => void;
   updateSkillLevel: (skillName: string, newLevel: ProficiencyLevel) => void;
   addItem: (
@@ -179,6 +180,10 @@ const CharacterContext = createContext<CharacterContextType | undefined>(
 
 export const CharacterProvider = ({ children }: { children: ReactNode }) => {
   const [character, setCharacter] = useState<Character>(INITIAL_CHARACTER);
+  // Ficha mais recente para ações que validam e gastam no mesmo clique
+  // (munição, descanso). O render a realinha com o estado do React.
+  const latestCharacter = useRef(character);
+  latestCharacter.current = character;
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -408,28 +413,34 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     return summary;
   }, [character]);
 
+  // Valida e aplica sobre a mesma ficha; o setState só copia os campos
+  // alterados, sem recalcular sobre outra versão.
   const performLongRest = useCallback((): LongRestSummary => {
-    const { summary } = applyLongRest(character);
-    setCharacter((prev) => applyLongRest(prev).character);
+    const { summary, patch } = takeLongRest(latestCharacter);
+    setCharacter((prev) => ({ ...prev, ...patch }));
     return summary;
-  }, [character]);
+  }, []);
 
-  const spendRangedAmmo = useCallback(
-    (shots = 1) => {
-      const ammo = getWeaponAmmo(character.equipment.rangedWeapon);
-      if (!ammo) return { ok: true };
+  const spendRangedAmmo = useCallback((shots = 1) => {
+    const result = spendRangedShots(latestCharacter, shots);
+    if (!result.ok) return { ok: false, missing: result.missing };
+    if (result.patch) {
+      const { patch } = result;
+      setCharacter((prev) => ({ ...prev, ...patch }));
+    }
+    return { ok: true };
+  }, []);
 
-      const result = spendAmmo(character.backpack, ammo, shots);
-      if (!result.ok) {
-        return { ok: false, missing: describeSupplies(result.missing) };
-      }
-      setCharacter((prev) => ({
-        ...prev,
-        backpack: spendAmmo(prev.backpack, ammo, shots).backpack,
-      }));
-      return { ok: true };
+  // O livro não diz como se ganha Exaustão: o nível é ajustado à mão.
+  const setExhaustionLevel = useCallback(
+    (who: "character" | "pet", level: number) => {
+      const exhaustionLevel = sanitizeRestAmount(level);
+      setCharacter((prev) => {
+        if (who === "character") return { ...prev, exhaustionLevel };
+        return prev.pet ? { ...prev, pet: { ...prev.pet, exhaustionLevel } } : prev;
+      });
     },
-    [character],
+    [],
   );
 
   const updateBackstory = useCallback((text: string) => {
@@ -743,6 +754,7 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       performShortRest,
       performLongRest,
       spendRangedAmmo,
+      setExhaustionLevel,
       updateBackstory,
       updateSkillLevel,
       addItem,
@@ -783,6 +795,7 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
       performShortRest,
       performLongRest,
       spendRangedAmmo,
+      setExhaustionLevel,
       updateBackstory,
       updateSkillLevel,
       addItem,

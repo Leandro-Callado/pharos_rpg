@@ -243,7 +243,9 @@ export interface CharacterSkill {
 
 export interface Character {
   sheetId?: string; // Identidade estável da ficha; não é o ID do combatente.
-  exhausted?: boolean; // Descanso longo sem ração ou água.
+  // Livro de Regras, Descanso Longo: cada descanso com ração e água reduz 1 nível.
+  exhaustionLevel?: number;
+  lastLongRestAt?: string; // ISO; o app não tem relógio do jogo (regra das 24h).
   name: string;
   level: number;
   image?: string;
@@ -317,7 +319,7 @@ export interface Pet {
   // Consumo por descanso longo, definido pelo jogador (ausente = não consome).
   rationsPerRest?: number;
   waterPerRest?: number;
-  exhausted?: boolean;
+  exhaustionLevel?: number;
 
   maxHp: number;
   armorClass: number;
