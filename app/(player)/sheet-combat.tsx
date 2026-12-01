@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
+import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
 import {
-  AMMO_LABEL,
-  countShots,
   getWeaponAmmo,
   isAmmoFree,
   maneuverUsesAmmo,
@@ -79,7 +78,6 @@ export default function CombatScreen() {
   }, [character.equipment, character.attributes, activeStance]);
 
   const ammo = getWeaponAmmo(character.equipment.rangedWeapon);
-  const shotsLeft = ammo ? countShots(character.backpack, ammo) : 0;
 
   /** Gasta um disparo; avisa e devolve false se faltar munição. */
   const trySpendShot = () => {
@@ -202,15 +200,13 @@ export default function CombatScreen() {
             onToggle={(type) => toggleAction(type)}
           />
           {ammo && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.shootBtn}
-              onPress={handleShoot}
-            >
-              <Text style={styles.quickNavText}>
-                Ataque à distância ({AMMO_LABEL[ammo]}: {shotsLeft})
-              </Text>
-            </TouchableOpacity>
+            <RangedAttackCard
+              weapon={character.equipment.rangedWeapon}
+              ammo={ammo}
+              backpack={character.backpack}
+              canAct={turnActions.standard}
+              onShoot={handleShoot}
+            />
           )}
           <TouchableOpacity style={styles.endTurnBtn} onPress={endTurn}>
             <Text style={styles.endTurnText}>ENCERRAR TURNO ↻</Text>
@@ -417,16 +413,6 @@ const getStyles = (colors: Palette) =>
       fontSize: 14,
       textTransform: "uppercase",
       letterSpacing: 1,
-    },
-    shootBtn: {
-      alignItems: "center",
-      paddingVertical: 12,
-      marginTop: SPACE.md,
-      marginBottom: SPACE.sm,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 8,
     },
     quickNavRow: {
       flexDirection: "row",

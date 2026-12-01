@@ -1,13 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   AMMO_LABEL,
   AMMO_TYPES,
+  defaultSupplyWeight,
+  formatWeight,
+  getItemSupply,
   SUPPLY_INFO,
   SUPPLY_KINDS,
 } from "@/utils/supplyRules";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -143,7 +147,11 @@ export default function InventoryScreen() {
     if (!targetItemName.trim()) return;
 
     const qty = parseInt(targetItemQty) || 1;
-    const weight = parseFloat(targetItemWeight) || 0;
+    // Sem peso informado, mantimentos e munições recebem o peso padrão.
+    const weight =
+      parseFloat(targetItemWeight) ||
+      defaultSupplyWeight({ name: targetItemName, supply: targetItemSupply }) ||
+      0;
 
     // 2. Passar as variáveis target para a função addItem
     addItem(targetItemName, targetItemType, qty, weight, targetItemSupply);
@@ -204,6 +212,14 @@ export default function InventoryScreen() {
     if (!targetItemName.trim() || isDefaultName) {
       setTargetItemName(SUPPLY_INFO[supply].name);
       setTargetItemType("consumable");
+    }
+    // Troca o peso só se ainda estiver vazio ou com o padrão de outro item.
+    const weight = parseFloat(targetItemWeight) || 0;
+    const isDefaultWeight = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].weight === weight,
+    );
+    if (weight === 0 || isDefaultWeight) {
+      setTargetItemWeight(String(SUPPLY_INFO[supply].weight));
     }
   };
 
@@ -280,11 +296,23 @@ export default function InventoryScreen() {
 
   const renderItem = ({ item }: { item: Item }) => {
     const badge = getBadgeInfo(item.type);
+    const supply = getItemSupply(item);
     return (
       <TouchableOpacity
         style={styles.itemRow}
         onPress={() => handleItemPress(item)}
       >
+        <View style={styles.itemIcon}>
+          {item.image ? (
+            <Image source={{ uri: item.image }} style={styles.itemImage} />
+          ) : (
+            <MaterialCommunityIcons
+              name={(supply ? SUPPLY_INFO[supply].icon : "package-variant") as any}
+              size={22}
+              color={supply ? colors.primary : colors.textSecondary}
+            />
+          )}
+        </View>
         <View style={styles.itemMain}>
           <Text style={styles.itemName}>{item.name}</Text>
           <View style={{ flexDirection: "row", gap: 6 }}>
@@ -302,7 +330,7 @@ export default function InventoryScreen() {
                   color={colors.textSecondary}
                 />
                 <Text style={styles.weightText}>
-                  {item.weight * item.quantity}kg
+                  {formatWeight(item.weight * item.quantity)}
                 </Text>
               </View>
             )}
@@ -745,7 +773,7 @@ const getStyles = (colors: any) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    itemMain: { flexDirection: "column", gap: 4, alignItems: "flex-start" },
+    itemMain: { flex: 1, flexDirection: "column", gap: 4, alignItems: "flex-start" },
     itemName: { fontSize: 16, fontWeight: "500", color: colors.text },
     badge: {
       paddingHorizontal: 8,
@@ -855,6 +883,19 @@ const getStyles = (colors: any) =>
       textTransform: "uppercase",
     },
     loadValue: { fontSize: 12, fontWeight: "bold", color: colors.text },
+    itemIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 8,
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      marginRight: 12,
+    },
+    itemImage: { width: "100%", height: "100%" },
     weightBadge: {
       flexDirection: "row",
       alignItems: "center",

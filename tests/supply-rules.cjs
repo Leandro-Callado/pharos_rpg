@@ -183,3 +183,20 @@ test("describeLongRest explica o consumo e a exaustão", () => {
     "Faltou 1 ração, 1 água. Você ficou exausto e não recuperou nada.\nFaltou 1 ração para Fenrir, que ficou exausto.",
   );
 });
+
+test("mantimentos e munições têm ícone e peso padrão", () => {
+  for (const kind of rules.SUPPLY_KINDS) {
+    const info = rules.SUPPLY_INFO[kind];
+    assert.ok(info.icon, kind);
+    assert.ok(info.weight > 0, kind);
+  }
+  assert.equal(rules.defaultSupplyWeight({ name: "Rações" }), rules.SUPPLY_INFO.ration.weight);
+  assert.equal(rules.defaultSupplyWeight({ name: "Seta", supply: "arrow" }), rules.SUPPLY_INFO.arrow.weight);
+  assert.equal(rules.defaultSupplyWeight({ name: "Corda" }), null);
+  assert.equal(rules.defaultSupplyWeight({ name: "Flecha", supply: "none" }), null);
+});
+
+test("formatWeight arredonda e usa vírgula", () => {
+  assert.equal(rules.formatWeight(0.05 * 3), "0,15kg");
+  assert.equal(rules.formatWeight(2), "2kg");
+});

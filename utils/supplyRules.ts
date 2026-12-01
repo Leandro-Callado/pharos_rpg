@@ -19,17 +19,20 @@ export const SUPPLY_KINDS: SupplyKind[] = [
   "bullet",
 ];
 
-/** Nome padrão (usado ao criar o item) e como escrever a quantidade na interface. */
+/**
+ * Nome, ícone (MaterialCommunityIcons) e peso padrão em kg, usados ao criar o
+ * item, e como escrever a quantidade na interface. O peso pode ser editado.
+ */
 export const SUPPLY_INFO: Record<
   SupplyKind,
-  { name: string; singular: string; plural: string }
+  { name: string; singular: string; plural: string; icon: string; weight: number }
 > = {
-  ration: { name: "Ração", singular: "ração", plural: "rações" },
-  water: { name: "Água", singular: "água", plural: "águas" },
-  arrow: { name: "Flecha", singular: "flecha", plural: "flechas" },
-  bolt: { name: "Virote", singular: "virote", plural: "virotes" },
-  powder: { name: "Pólvora", singular: "carga de pólvora", plural: "cargas de pólvora" },
-  bullet: { name: "Bala", singular: "bala", plural: "balas" },
+  ration: { name: "Ração", singular: "ração", plural: "rações", icon: "food-drumstick", weight: 0.5 },
+  water: { name: "Água", singular: "água", plural: "águas", icon: "cup-water", weight: 1 },
+  arrow: { name: "Flecha", singular: "flecha", plural: "flechas", icon: "arrow-projectile", weight: 0.05 },
+  bolt: { name: "Virote", singular: "virote", plural: "virotes", icon: "arrow-projectile-multiple", weight: 0.05 },
+  powder: { name: "Pólvora", singular: "carga de pólvora", plural: "cargas de pólvora", icon: "barrel", weight: 0.02 },
+  bullet: { name: "Bala", singular: "bala", plural: "balas", icon: "ammunition", weight: 0.03 },
 };
 
 export const AMMO_TYPES: AmmoType[] = ["arrow", "bolt", "firearm"];
@@ -40,8 +43,14 @@ export const AMMO_LABEL: Record<AmmoType, string> = {
   firearm: "Pólvora e bala",
 };
 
+export const AMMO_ICON: Record<AmmoType, string> = {
+  arrow: "bow-arrow",
+  bolt: "crosshairs-gps",
+  firearm: "pistol",
+};
+
 /** O que um único disparo gasta. */
-const AMMO_COST: Record<AmmoType, SupplyKind[]> = {
+export const AMMO_COST: Record<AmmoType, SupplyKind[]> = {
   arrow: ["arrow"],
   bolt: ["bolt"],
   firearm: ["powder", "bullet"],
@@ -69,7 +78,7 @@ const normalize = (text: string) =>
     .trim()
     .toLowerCase();
 
-export function getItemSupply(item: Item): SupplyKind | null {
+export function getItemSupply(item: Pick<Item, "name" | "supply">): SupplyKind | null {
   if (item.supply === "none") return null;
   return item.supply ?? SUPPLY_ALIASES[normalize(item.name)] ?? null;
 }
@@ -87,6 +96,17 @@ export function getWeaponAmmo(
     return "firearm";
   }
   return null;
+}
+
+/** Peso padrão do item quando ele é um mantimento ou munição reconhecido. */
+export function defaultSupplyWeight(item: Pick<Item, "name" | "supply">): number | null {
+  const kind = getItemSupply(item);
+  return kind ? SUPPLY_INFO[kind].weight : null;
+}
+
+/** "0.15000000000000002" vira "0,15". */
+export function formatWeight(kg: number): string {
+  return `${Number(kg.toFixed(2)).toLocaleString("pt-BR")}kg`;
 }
 
 export function countSupply(backpack: Item[], kind: SupplyKind): number {
