@@ -155,6 +155,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Sem Desvantagem em ataques à distância adjacentes (1,5m). Soma modificador de Constituição à sua CA.",
         restriction: "Não pode se mover mais que metade do seu deslocamento.",
         maneuver: "(2 Focos - Reação): O Troco. Se atingido corpo a corpo, dispara (sem gastar munição). Se acertar, causa 1d10 de fogo e empurra 1,5m.",
+        maneuverConfig: { activatable: true, focusCost: 2, actionType: "Reação", opensAttackModal: true, weaponType: "ranged", spendsAmmo: false },
         recovery: "Se matar um inimigo a até 1,5m de distância, recupere 1d4 Focos."
       },
       {
@@ -187,6 +188,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Sempre que realizar um ataque com Pistola Preparada, pode sacar imediatamente outra.",
         restriction: "Não pode utilizar armas de duas mãos nem Bacamartes nesta postura.",
         maneuver: "(2 Focos - Ação Bônus): Disparo em Sequência. Após acertar ataque com Pistola, realize um segundo ataque com OUTRA pistola contra alvo a até 6m do primeiro.",
+        maneuverConfig: { activatable: true, focusCost: 2, actionType: "Ação Bônus", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Sempre que atingir duas criaturas diferentes no mesmo turno com Pistolas Preparadas, recupere 1d4 Focos."
       },
       {
@@ -195,6 +197,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Seus ataques com Pistolas ignoram Meia Cobertura.",
         restriction: "Você não pode recarregar armas enquanto permanecer nesta postura.",
         maneuver: "(4 Focos - Ação): Rajada de Pistolas. Realize um ataque com CADA Pistola Preparada que estiver carregando, escolhendo livremente os alvos.",
+        maneuverConfig: { activatable: true, focusCost: 4, actionType: "Padrão", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Sempre que esvaziar completamente todas as suas Pistolas Preparadas em um único combate, recupere 2d4 Focos."
       }
     ]
@@ -257,6 +260,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Sem Desvantagem ao disparar à queima-roupa. Se acertar disparo em criatura adjacente, ela provoca Ataque de Oportunidade se mover-se voluntariamente.",
         restriction: "Perde alcance extra da arma de haste e tem Desvantagem em ataques corpo a corpo.",
         maneuver: "(4 Focos - Ação Bônus): Tiro de Supressão. Disparo com pistola. Se acertar, além do dano, deslocamento do alvo cai a 0 até o final do próximo turno.",
+        maneuverConfig: { activatable: true, focusCost: 4, actionType: "Ação Bônus", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Sempre que criatura impedida de mover-se for reduzida a 0 PV, recupere 1d4 Focos."
       }
     ]
@@ -287,6 +291,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Sem Desvantagem disparando à queima-roupa. Ao acertar Distraído com disparo, pode mover-se 3m sem provocar Ataque de Oportunidade.",
         restriction: "Perde alcance extra da haste e Desvantagem em ataques corpo a corpo.",
         maneuver: "(4 Focos - Ação Bônus): Tiro Assustador. Disparo perto do rosto de alvo Distraído a até 3m. Salvaguarda Constituição ou fica Cego até final do próximo turno.",
+        maneuverConfig: { activatable: true, focusCost: 4, actionType: "Ação Bônus", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Se alvo Distraído for reduzido a 0 PV, recupere 1d4 Focos."
       }
     ]
@@ -526,6 +531,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Presa Marcada: Ao atingir com disparo, marca como Presa até o fim do combate (Vantagem nos ataques contra ela). Apenas 1 Presa por vez.",
         restriction: "Sofre Desvantagem ao atacar QUALQUER OUTRA criatura que não a Presa.",
         maneuver: "(3 Focos - Ação Bônus): Cercar a Presa. Até 3 criaturas perto da Presa perdem 3m de mov e não podem Disparar.",
+        maneuverConfig: { activatable: true, focusCost: 3, actionType: "Ação Bônus", opensAttackModal: false, weaponType: "any", spendsAmmo: false },
         recovery: "Quando Presa chegar a 0 PV, recupere 1d4 Focos."
       },
       {
@@ -534,6 +540,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Ao atingir com Munição Especial, o EFEITO (não dano extra) se espalha para criatura adjacente ao alvo.",
         restriction: "Não pode usar a mesma Munição Especial 2x consecutivas.",
         maneuver: "(3 Focos - Reação): Disparo de Contenção. Quando inimigo se mover, atire. Se acertar, deslocamento cai a 0.",
+        maneuverConfig: { activatable: true, focusCost: 3, actionType: "Reação", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Quando deslocamento cair a 0 por sua habilidade (1x por rodada), recupere 1d4 Focos."
       }
     ]
@@ -556,6 +563,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Dano adicional de pólvora = Bônus Proficiência. Disparo que deixe alvo abaixo de meia vida exige Salvaguarda de CON ou fica Prostrado.",
         restriction: "Exige arma Duas Mãos (Mosquete/Bacamarte). Deslocamento reduzido em 3m.",
         maneuver: "(4 Focos - Ação): Tiro de Demolição. Dano maximizado, empurra alvo 3m (1d6 colisão). Arma inutiliza até Ação Bônus para limpar.",
+        maneuverConfig: { activatable: true, focusCost: 4, actionType: "Padrão", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Ao reduzir criatura a 0 PV com um único disparo, recupere 1d4 Focos."
       },
       {
@@ -564,6 +572,7 @@ export const SPECIALIZATIONS: Record<string, Specialization> = {
         benefit: "Ação Bônus: cria Zona de 3m. Inimigos lá sofrem 'Sob Pressão'.",
         restriction: "Na Zona, você não se move mais de 1,5m e perde proficiência em ataques.",
         maneuver: "(3 Focos - Reação): Rajada. Se alvo Sob Pressão tentar sair da zona ou atacar, atire. Acertando, anula o mov ou impõe Desvantagem.",
+        maneuverConfig: { activatable: true, focusCost: 3, actionType: "Reação", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
         recovery: "Se alvo Sob Pressão terminar turno sem ações ofensivas, recupere 1d4 Focos."
       }
     ]

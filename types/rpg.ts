@@ -56,6 +56,8 @@ export interface Skill {
 
   usesWeaponDamage?: boolean;
   weaponType?: "melee" | "ranged" | "any"; // <--- NOVO CAMPO IMPORTANTE
+  /** A habilidade dispara e gasta munição. Ausente: deduzido do texto (dados antigos). */
+  spendsAmmo?: boolean;
   bonusDamage?: string;
   damageType?: string;
 
@@ -78,6 +80,8 @@ export interface StanceManeuverConfig {
   actionType: ActionType;
   opensAttackModal?: boolean;
   weaponType?: "melee" | "ranged" | "any";
+  /** A manobra dispara e gasta munição. Ausente: deduzido do texto (dados antigos). */
+  spendsAmmo?: boolean;
 }
 
 export interface Stance {

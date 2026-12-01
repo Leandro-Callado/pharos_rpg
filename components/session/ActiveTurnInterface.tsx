@@ -1,5 +1,5 @@
 import { useCampaign } from "@/context/CampaignContext";
-import { isAmmoFree, maneuverUsesAmmo } from "@/utils/supplyRules";
+import { maneuverUsesAmmo, skillUsesAmmo } from "@/utils/supplyRules";
 import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { stanceArmorBonus, weaponDamageFormula } from "@/utils/combatRules";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -423,7 +423,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
         bonus: attackBonusString,
         damage: finalDamageFormula,
         actionKey: actionKey ?? "standard",
-        usesAmmo: skill.weaponType === "ranged" && !isAmmoFree(skill.description),
+        usesAmmo: skillUsesAmmo(skill),
       });
       setAttackModalOpen(true);
     }

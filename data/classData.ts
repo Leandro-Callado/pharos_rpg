@@ -80,6 +80,7 @@ export const CLASS_DATA: Record<CharacterClass, ClassDefaultData> = {
           "Perde o benefício de alcance da arma de haste. Desvantagem em ataques corpo-a-corpo.",
         maneuver:
           "Após acertar um ataque corpo-a-corpo, gaste 2 Focos para realizar um disparo como Ação Bônus.",
+        maneuverConfig: { activatable: true, focusCost: 2, actionType: "Livre", opensAttackModal: true, weaponType: "ranged", spendsAmmo: true },
       },
     ],
     skills: MARTIAL_SKILLS,

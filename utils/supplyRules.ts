@@ -3,6 +3,7 @@ import type {
   Character,
   EquipmentItem,
   Item,
+  Skill,
   Stance,
   StanceManeuverConfig,
   SupplyKind,
@@ -187,8 +188,10 @@ export function isAmmoFree(text: string): boolean {
 
 export function maneuverUsesAmmo(
   stance: Pick<Stance, "maneuver">,
-  config: Pick<StanceManeuverConfig, "opensAttackModal" | "weaponType">,
+  config: Pick<StanceManeuverConfig, "opensAttackModal" | "weaponType" | "spendsAmmo">,
 ): boolean {
+  if (config.spendsAmmo !== undefined) return config.spendsAmmo;
+  // Reserva para fichas salvas antes do campo explícito: deduz pelo texto.
   if (!config.opensAttackModal || config.weaponType !== "ranged") return false;
   // "Cercar a Presa" cita disparos apenas para proibi-los ao alvo.
   if (/nao podem? disparar/.test(normalize(stance.maneuver))) return false;
@@ -214,6 +217,14 @@ export function describeLongRest({ rested, consumed, missing, exhaustion, pet }:
     }
   }
   return lines.join("\n");
+}
+
+/** Habilidade que dispara: campo explícito, ou dedução pelo texto em dados antigos. */
+export function skillUsesAmmo(
+  skill: Pick<Skill, "spendsAmmo" | "weaponType" | "description">,
+): boolean {
+  if (skill.spendsAmmo !== undefined) return skill.spendsAmmo;
+  return skill.weaponType === "ranged" && !isAmmoFree(skill.description);
 }
 
 export function sanitizeRestAmount(value: unknown): number {

@@ -33,6 +33,7 @@ function expression(file, name, dependencies, hook = false) {
 const { playerToCombatant, mapPlayerToNpc, npcToCombatant, petToCombatant } = load('utils/combatantFactory');
 const { weaponDamageFormula } = load('utils/combatRules');
 const { getActionKey } = load('utils/rpgUtils');
+const { skillUsesAmmo, maneuverUsesAmmo } = load('utils/supplyRules');
 const { SPECIALIZATIONS } = load('data/specializationsData');
 const initial = expression('context/CharacterContext.tsx', 'INITIAL_CHARACTER', {});
 function sheet() {
@@ -56,6 +57,7 @@ function harness(offline) {
   const deps = {
     combatant: actor, combatants: state.combatants, turnActions: actor.turnActions,
     incapacitated: false, isOfflineMode: offline, isGm: true, getActionKey, weaponDamageFormula,
+    skillUsesAmmo, maneuverUsesAmmo,
     console: { log() {} },
     showAlert: (...args) => state.alerts.push(args),
     setSpellAttackConfig: value => { state.attack = value; },

@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
 import {
   getWeaponAmmo,
-  isAmmoFree,
+  skillUsesAmmo,
   maneuverUsesAmmo,
 } from "@/utils/supplyRules";
 import { getActionKey } from "@/utils/rpgUtils";
@@ -95,8 +95,7 @@ export default function CombatScreen() {
   };
 
   const handleUseSkill = (skill: Skill) => {
-    const isShot = skill.weaponType === "ranged" && !isAmmoFree(skill.description);
-    if (isShot && !trySpendShot()) return;
+    if (skillUsesAmmo(skill) && !trySpendShot()) return;
     updateStat("focus", -(skill.cost || 0));
     const actionKey = getActionKey(skill.actionType);
     if (actionKey) toggleAction(actionKey);
