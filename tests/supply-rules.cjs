@@ -4,13 +4,22 @@ const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
 
+const loaded = {};
 function loadTs(relPath) {
-  const source = fs.readFileSync(path.resolve(relPath), "utf8");
+  const file = path.resolve(relPath);
+  if (loaded[file]) return loaded[file].exports;
+  const source = fs.readFileSync(file, "utf8");
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const mod = { exports: {} };
-  new Function("module", "exports", "require", code)(mod, mod.exports, () => ({}));
+  loaded[file] = mod;
+  // Imports relativos de .ts são carregados de verdade; o resto vira objeto vazio.
+  const req = (name) =>
+    name.startsWith(".") && fs.existsSync(path.join(path.dirname(file), `${name}.ts`))
+      ? loadTs(path.join(path.dirname(file), `${name}.ts`))
+      : {};
+  new Function("module", "exports", "require", code)(mod, mod.exports, req);
   return mod.exports;
 }
 
@@ -108,7 +117,7 @@ const NOW = new Date("2026-12-01T12:00:00Z");
 
 test("descanso longo com mantimentos recupera tudo e reduz 1 nível de Exaustão", () => {
   const before = character([item("r", "Ração", 3), item("w", "Água", 2)], { exhaustionLevel: 2 });
-  const { character: after, summary } = rules.applyLongRest(before, NOW);
+  const { character: after, summary } = rules.applyLongRest(before, { now: NOW });
   assert.deepEqual(quantities(after.backpack), { r: 2, w: 1 });
   assert.equal(after.stats.hp.current, 20);
   assert.equal(after.stats.focus.current, 8);
@@ -120,13 +129,13 @@ test("descanso longo com mantimentos recupera tudo e reduz 1 nível de Exaustão
 
 test("Exaustão nunca fica negativa", () => {
   const before = character([item("r", "Ração", 1), item("w", "Água", 1)]);
-  assert.equal(rules.applyLongRest(before, NOW).character.exhaustionLevel, 0);
+  assert.equal(rules.applyLongRest(before, { now: NOW }).character.exhaustionLevel, 0);
 });
 
-test("faltando água o descanso não traz benefício e consome o que há", () => {
+test("faltando água o descanso não traz benefício, consome o que há e soma 1 nível", () => {
   const before = character([item("r", "Ração", 1)], { exhaustionLevel: 1, lastLongRestAt: "antes" });
-  const { character: after, summary } = rules.applyLongRest(before, NOW);
-  assert.equal(after.exhaustionLevel, 1, "Exaustão não diminui sem comer e beber");
+  const { character: after, summary } = rules.applyLongRest(before, { now: NOW });
+  assert.equal(after.exhaustionLevel, 2, "só comida: +1 nível");
   assert.equal(after.lastLongRestAt, "antes", "descanso sem benefício não conta para as 24h");
   assert.deepEqual(after.stats, before.stats);
   assert.deepEqual(after.backpack, []);
@@ -157,10 +166,10 @@ test("personagem come primeiro; se faltar para o pet, só ele fica sem se recupe
     exhaustionLevel: 1,
     pet: { ...pet(2, 1), exhaustionLevel: 2 },
   });
-  const { character: after, summary } = rules.applyLongRest(before, NOW);
+  const { character: after, summary } = rules.applyLongRest(before, { now: NOW });
   assert.equal(after.exhaustionLevel, 0);
   assert.equal(after.stats.hp.current, 20);
-  assert.equal(after.pet.exhaustionLevel, 2);
+  assert.equal(after.pet.exhaustionLevel, 3, "pet só bebeu: +1 nível");
   assert.deepEqual(summary.pet.missing, { ration: 1 });
 });
 
@@ -187,16 +196,16 @@ test("manobras à distância gastam munição, salvo exceções do texto", () =>
 test("describeLongRest explica o consumo e a Exaustão", () => {
   const ok = rules.applyLongRest(
     character([item("r", "Ração", 1), item("w", "Água", 1)], { exhaustionLevel: 2 }),
-    NOW,
+    { now: NOW },
   );
   assert.equal(
     rules.describeLongRest(ok.summary),
     "PV e Foco recuperados. Exaustão: nível 2 → 1.\nVocê consumiu: 1 ração, 1 carga de água.",
   );
-  const bad = rules.applyLongRest(character([], { pet: pet(1, 0) }), NOW);
+  const bad = rules.applyLongRest(character([], { pet: pet(1, 0) }), { now: NOW });
   assert.equal(
     rules.describeLongRest(bad.summary),
-    "Faltou 1 ração, 1 carga de água. Sem comer e beber, o descanso não traz benefícios.\nFaltou 1 ração para Fenrir, que não se recuperou.",
+    "Faltou 1 ração, 1 carga de água. Sem comer e beber, o descanso não traz benefícios. Exaustão: nível 0 → 2.\nFaltou 1 ração para Fenrir.\nExaustão de Fenrir: nível 0 → 1.",
   );
 });
 
@@ -262,5 +271,30 @@ test("dois descansos longos no mesmo tick não comem a mesma ração", () => {
   assert.equal(first.summary.rested, true);
   assert.equal(second.summary.rested, false);
   assert.deepEqual(second.patch.backpack, []);
-  assert.equal(latest.current.exhaustionLevel, 0);
+  assert.equal(latest.current.exhaustionLevel, 2, "o segundo descanso fica sem comida nem água: +2");
+});
+
+test("descanso em local confortável com comida e água tira 2 níveis", () => {
+  const before = character([item("r", "Ração", 1), item("w", "Água", 1)], { exhaustionLevel: 3 });
+  const { character: after, summary } = rules.applyLongRest(before, { comfortable: true, now: NOW });
+  assert.equal(after.exhaustionLevel, 1);
+  assert.equal(summary.comfortable, true);
+});
+
+test("descanso recupera PV e Foco só até os máximos da Exaustão", () => {
+  // Nível 5 → 4 (comida e água): PV máximos pela metade; Foco à metade.
+  const before = character([item("r", "Ração", 1), item("w", "Água", 1)], { exhaustionLevel: 5 });
+  const { character: after } = rules.applyLongRest(before, { now: NOW });
+  assert.equal(after.exhaustionLevel, 4);
+  assert.deepEqual(after.stats.hp, { current: 10, max: 20 }, "a ficha guarda o máximo base");
+  assert.deepEqual(after.stats.focus, { current: 4, max: 8 });
+});
+
+test("sem descansar direito, o atual é cortado ao novo máximo", () => {
+  const full = character([], { exhaustionLevel: 2 });
+  full.stats.focus.current = 6; // máximo do nível 2 para base 8
+  const { character: after } = rules.applyLongRest(full, { now: NOW });
+  assert.equal(after.exhaustionLevel, 4);
+  assert.equal(after.stats.focus.current, 4, "nível 4: Foco à metade");
+  assert.equal(after.stats.hp.current, 3, "PV atual 3 já cabe na metade");
 });

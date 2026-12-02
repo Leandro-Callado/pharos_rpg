@@ -9,6 +9,12 @@ import type {
   SupplyKind,
 } from "../types/rpg";
 import type { RpgIconName } from "../components/ui/RpgIcon";
+import {
+  clampExhaustion,
+  clampStatsToExhaustion,
+  effectiveStats,
+  exhaustionAfterRest,
+} from "./exhaustionRules";
 
 export type SupplyAmounts = Partial<Record<SupplyKind, number>>;
 
@@ -206,16 +212,18 @@ export function describeLongRest({ rested, consumed, missing, exhaustion, pet }:
   const lines = [
     rested
       ? `PV e Foco recuperados.${exhaustionChange(exhaustion)}`
-      : `Faltou ${describeSupplies(missing)}. Sem comer e beber, o descanso não traz benefícios.`,
+      : `Faltou ${describeSupplies(missing)}. Sem comer e beber, o descanso não traz benefícios.${exhaustionChange(exhaustion)}`,
   ];
   if (!isEmpty(consumed)) lines.push(`Você consumiu: ${describeSupplies(consumed)}.`);
   if (pet) {
     if (!isEmpty(pet.consumed)) {
-      lines.push(`${pet.name} consumiu: ${describeSupplies(pet.consumed)}.${exhaustionChange(pet.exhaustion)}`);
+      lines.push(`${pet.name} consumiu: ${describeSupplies(pet.consumed)}.`);
     }
     if (!isEmpty(pet.missing)) {
-      lines.push(`Faltou ${describeSupplies(pet.missing)} para ${pet.name}, que não se recuperou.`);
+      lines.push(`Faltou ${describeSupplies(pet.missing)} para ${pet.name}.`);
     }
+    const { before, after } = pet.exhaustion;
+    if (before !== after) lines.push(`Exaustão de ${pet.name}: nível ${before} → ${after}.`);
   }
   return lines.join("\n");
 }
@@ -239,31 +247,41 @@ export interface RestShare {
 }
 
 export interface LongRestSummary extends RestShare {
-  /** Comeu e bebeu: recuperou PV e Foco e reduziu a Exaustão em 1 nível. */
+  /** Comeu e bebeu: recuperou PV e Foco (requisito do Descanso Longo). */
   rested: boolean;
+  comfortable: boolean;
   exhaustion: { before: number; after: number };
   /** `null` quando não há pet ou o jogador não definiu consumo para ele. */
   pet: (RestShare & { name: string; exhaustion: { before: number; after: number } }) | null;
 }
 
 export const exhaustionLevelOf = (who: { exhaustionLevel?: number } | null | undefined) =>
-  sanitizeRestAmount(who?.exhaustionLevel);
+  clampExhaustion(who?.exhaustionLevel);
+
+export interface LongRestOptions {
+  /** Local seguro e abrigado (estalagem, casa). O Mestre decide. */
+  comfortable?: boolean;
+  now?: Date;
+}
 
 /**
- * Descanso Longo (Livro de Regras): exige 1 ração e 1 carga de água. Com elas,
- * recupera todos os PV e o Foco e reduz a Exaustão em 1 nível. Sem elas, não há
- * benefício (o que havia é consumido mesmo assim). Depois, o pet consome o que o
- * jogador definiu e, se comeu e bebeu, também reduz 1 nível de Exaustão.
- * O livro não diz como se ganha Exaustão; os níveis são ajustados à mão.
+ * Descanso Longo (Livro de Regras): consome 1 ração e 1 carga de água. Com as
+ * duas, recupera todos os PV e o Foco (até os máximos da Exaustão). Sem elas,
+ * não há benefício, e o que havia é consumido mesmo assim.
+ * A Exaustão muda pela tabela: comida e água em local confortável −2; comida e
+ * água −1; só uma delas +1; nenhuma +2. Depois, o pet consome o que o jogador
+ * definiu e segue a mesma tabela.
  */
 export function applyLongRest(
   character: Character,
-  now: Date = new Date(),
+  { comfortable = false, now = new Date() }: LongRestOptions = {},
 ): { character: Character; summary: LongRestSummary } {
   const own = takeSupplies(character.backpack, { ration: 1, water: 1 });
-  const rested = isEmpty(own.missing);
+  const ate = !own.missing.ration;
+  const drank = !own.missing.water;
+  const rested = ate && drank;
   const before = exhaustionLevelOf(character);
-  const after = rested ? Math.max(0, before - 1) : before;
+  const after = exhaustionAfterRest(before, { ate, drank, comfortable });
 
   let backpack = own.backpack;
   let pet = character.pet;
@@ -278,7 +296,11 @@ export function applyLongRest(
       const share = takeSupplies(backpack, needs);
       backpack = share.backpack;
       const petBefore = exhaustionLevelOf(pet);
-      const petAfter = isEmpty(share.missing) ? Math.max(0, petBefore - 1) : petBefore;
+      const petAfter = exhaustionAfterRest(petBefore, {
+        ate: !share.missing.ration,
+        drank: !share.missing.water,
+        comfortable,
+      });
       petSummary = {
         name: pet.name,
         consumed: share.consumed,
@@ -289,7 +311,15 @@ export function applyLongRest(
     }
   }
 
+  // Os máximos que valem são os da Exaustão depois do descanso.
   const { hp, focus } = character.stats;
+  const limits = effectiveStats(character.stats, after);
+  const stats = rested
+    ? {
+        hp: { ...hp, current: limits.hp.max },
+        focus: { ...focus, current: limits.focus.max },
+      }
+    : clampStatsToExhaustion(character.stats, after);
 
   return {
     character: {
@@ -298,15 +328,11 @@ export function applyLongRest(
       pet,
       exhaustionLevel: after,
       lastLongRestAt: rested ? now.toISOString() : character.lastLongRestAt,
-      stats: rested
-        ? {
-            hp: { ...hp, current: hp.max },
-            focus: { ...focus, current: focus.max },
-          }
-        : character.stats,
+      stats,
     },
     summary: {
       rested,
+      comfortable,
       consumed: own.consumed,
       missing: own.missing,
       exhaustion: { before, after },
@@ -347,12 +373,12 @@ export function spendRangedShots(
 /** Descanso longo sobre a ficha mais recente; mesmo contrato de `spendRangedShots`. */
 export function takeLongRest(
   latest: LatestCharacter,
-  now: Date = new Date(),
+  options: LongRestOptions = {},
 ): {
   summary: LongRestSummary;
   patch: Pick<Character, "backpack" | "pet" | "exhaustionLevel" | "lastLongRestAt" | "stats">;
 } {
-  const { character, summary } = applyLongRest(latest.current, now);
+  const { character, summary } = applyLongRest(latest.current, options);
   const patch = {
     backpack: character.backpack,
     pet: character.pet,
