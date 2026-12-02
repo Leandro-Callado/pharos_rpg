@@ -3,6 +3,7 @@ import type {
   Character,
   EquipmentItem,
   Item,
+  ItemType,
   Skill,
   Stance,
   StanceManeuverConfig,
@@ -25,6 +26,7 @@ export const SUPPLY_KINDS: SupplyKind[] = [
   "bolt",
   "powder",
   "bullet",
+  "backpack",
 ];
 
 /**
@@ -35,7 +37,15 @@ export const SUPPLY_KINDS: SupplyKind[] = [
  */
 export const SUPPLY_INFO: Record<
   SupplyKind,
-  { name: string; singular: string; plural: string; icon: RpgIconName; weight: number }
+  {
+    name: string;
+    singular: string;
+    plural: string;
+    icon: RpgIconName;
+    weight: number;
+    /** Tipo do item ao criá-lo; padrão consumível. */
+    itemType?: ItemType;
+  }
 > = {
   ration: { name: "Ração", singular: "ração", plural: "rações", icon: "food-drumstick", weight: 0.5 },
   water: { name: "Água", singular: "carga de água", plural: "cargas de água", icon: "cup-water", weight: 0.5 },
@@ -43,6 +53,14 @@ export const SUPPLY_INFO: Record<
   bolt: { name: "Virote", singular: "virote", plural: "virotes", icon: "arrow-projectile-multiple", weight: 0.05 },
   powder: { name: "Pólvora", singular: "carga de pólvora", plural: "cargas de pólvora", icon: "powder-horn", weight: 0.02 },
   bullet: { name: "Bala", singular: "bala", plural: "balas", icon: "lead-shot", weight: 0.03 },
+  backpack: {
+    name: "Mochila de Couro",
+    singular: "mochila",
+    plural: "mochilas",
+    icon: "bag-personal",
+    weight: 1,
+    itemType: "equipment",
+  },
 };
 
 export const AMMO_TYPES: AmmoType[] = ["arrow", "bolt", "firearm"];
@@ -86,6 +104,8 @@ const SUPPLY_ALIASES: Record<string, SupplyKind> = {
   polvora: "powder",
   bala: "bullet",
   balas: "bullet",
+  mochila: "backpack",
+  "mochila de couro": "backpack",
 };
 
 const normalize = (text: string) =>

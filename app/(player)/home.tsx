@@ -107,7 +107,7 @@ export default function HomeScreen() {
     const water = countSupply(character.backpack, "water");
     showAlert(
       "Descanso Longo",
-      `Dormir consome 1 ração e 1 carga de água (mais o definido para o pet). Com as duas, recupera TODA a Vida e o Foco e reduz 1 nível de Exaustão (2 em local confortável). Com só uma delas, ganha 1 nível; sem nenhuma, 2.\n\nNa mochila: ${rations} de ração, ${water} de água.\n\nLocal confortável é seguro e abrigado, como uma estalagem ou uma casa. O Mestre decide.`,
+      `Dormir consome 1 ração e 1 carga de água (mais o definido para o pet). Com as duas, recupera TODA a Vida e o Foco e reduz 1 nível de Exaustão (2 em local confortável). Com só uma delas, ganha 1 nível; sem nenhuma, 2.\n\nNa mochila: ${rations} de ração, ${water} de água.`,
       [
         { text: "Dormir em local confortável", onPress: () => sleep(true) },
         { text: "Dormir", onPress: () => sleep(false) },

@@ -216,7 +216,7 @@ export default function InventoryScreen() {
     );
     if (!targetItemName.trim() || isDefaultName) {
       setTargetItemName(SUPPLY_INFO[supply].name);
-      setTargetItemType("consumable");
+      setTargetItemType(SUPPLY_INFO[supply].itemType ?? "consumable");
     }
     // Troca o peso só se ainda estiver vazio ou com o padrão de outro item.
     const weight = parseFloat(targetItemWeight) || 0;
@@ -372,7 +372,7 @@ export default function InventoryScreen() {
         )}
         {!hasBackpack && (
           <Text style={styles.loadNote}>
-            Sem Mochila de Couro, a Carga Máxima cai pela metade. Adicione o item para carregar o total.
+            Sem Mochila de Couro, a Carga Máxima cai pela metade. Adicione o item padrão Mochila de Couro para carregar o total.
           </Text>
         )}
       </View>
@@ -601,7 +601,7 @@ export default function InventoryScreen() {
       >
         <ScrollView style={{ padding: 20 }}>
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Mantimento ou munição</Text>
+            <Text style={styles.inputLabel}>Item padrão</Text>
             {renderChoices<Item["supply"]>(
               [
                 { value: undefined, label: "Pelo nome" },

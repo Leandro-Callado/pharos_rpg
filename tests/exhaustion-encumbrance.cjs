@@ -172,3 +172,14 @@ test("ficha antiga sem mochila nem equipamento não quebra", () => {
   assert.equal(load.currentLoad, 0);
   assert.equal(load.category, "light");
 });
+
+test("Mochila de Couro é um item padrão; a marcação vale mais que o nome", () => {
+  assert.equal(enc.hasLeatherBackpack([{ name: "Alforje", supply: "backpack" }]), true, "marcada, com outro nome");
+  assert.equal(enc.hasLeatherBackpack([{ name: "Mochila de Couro", supply: "none" }]), false, "desmarcada");
+  assert.equal(enc.hasLeatherBackpack([{ name: "Mochila de Couro" }]), true, "fichas antigas: pelo nome");
+  assert.equal(enc.hasLeatherBackpack([{ name: "Corda" }]), false);
+  const supply = loadTs("utils/supplyRules.ts");
+  assert.equal(supply.SUPPLY_INFO.backpack.weight, 1, "1 kg, como no livro");
+  assert.equal(supply.SUPPLY_INFO.backpack.itemType, "equipment");
+  assert.equal(supply.SUPPLY_INFO.backpack.icon, "bag-personal");
+});

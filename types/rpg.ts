@@ -128,7 +128,8 @@ export type SupplyKind =
   | "arrow"
   | "bolt"
   | "powder"
-  | "bullet";
+  | "bullet"
+  | "backpack"; // Mochila de Couro: sem ela, a Carga Máxima cai pela metade.
 
 /** "firearm" gasta pólvora e bala. */
 export type AmmoType = "arrow" | "bolt" | "firearm";

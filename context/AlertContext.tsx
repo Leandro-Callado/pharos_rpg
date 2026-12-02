@@ -205,11 +205,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Botões empilhados (3 ou mais): largura total e texto centralizado.
   fullWidthButton: {
     width: "100%",
-    alignItems: "flex-end", // Ou center, conforme preferência
+    alignItems: "center",
   },
   buttonText: {
+    textAlign: "center",
     fontSize: 16,
     fontWeight: "bold",
     textTransform: "uppercase",

@@ -3,6 +3,7 @@
  */
 import type { Character, Item } from "../types/rpg";
 import { clampExhaustion, effectiveStats } from "./exhaustionRules";
+import { getItemSupply } from "./supplyRules";
 
 export type LoadCategory = "light" | "heavy" | "overloaded";
 
@@ -25,9 +26,12 @@ export const LOAD_CATEGORY_INFO: Record<LoadCategory, { label: string; effects: 
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 
-/** "Mochila de Couro": sem ela, a Carga Máxima cai pela metade. */
-export function hasLeatherBackpack(items: Pick<Item, "name">[]): boolean {
-  return items.some((item) => /\bmochila\b/.test(normalize(item.name)));
+/**
+ * "Mochila de Couro": sem ela, a Carga Máxima cai pela metade. Vale o item
+ * marcado como mochila no inventário; o nome só conta em itens sem marcação.
+ */
+export function hasLeatherBackpack(items: Pick<Item, "name" | "supply">[]): boolean {
+  return items.some((item) => getItemSupply(item) === "backpack");
 }
 
 /** Criaturas Grandes (Maras, Filegant) carregam o dobro. */
