@@ -1,4 +1,6 @@
 import { petToCombatant, playerToCombatant } from "@/utils/combatantFactory";
+import { combatBurden } from "@/utils/encumbranceRules";
+import { generateSafeId } from "@/utils/stringUtils";
 import { confirmPendingShots } from "@/utils/pendingShots";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -596,6 +598,31 @@ export const WebSocketProvider = ({
       console.warn("WebSocket não está aberto. Mensagem não enviada:", type);
     }
   }, []);
+
+  // Exaustão e carga mudam no meio do combate: o servidor precisa saber para
+  // validar Ação Bônus e Reação e mostrar ao Mestre. Servidores antigos ignoram.
+  const burden = useMemo(() => combatBurden(character), [character]);
+  const burdenKey = JSON.stringify(burden);
+  const sentBurdenRef = useRef<string | null>(null);
+  useEffect(() => {
+    const connection = lastConnectionRef.current;
+    if (!isConnected || connection?.initialData?.type !== "player") {
+      sentBurdenRef.current = null;
+      return;
+    }
+    // O primeiro valor já foi junto com o JOIN_SESSION.
+    if (sentBurdenRef.current === null) {
+      sentBurdenRef.current = burdenKey;
+      return;
+    }
+    if (sentBurdenRef.current === burdenKey) return;
+    sentBurdenRef.current = burdenKey;
+    sendMessage("UPDATE_BURDEN", {
+      combatantId: generateSafeId(characterRef.current.name),
+      ...burden,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [burdenKey, isConnected, sendMessage]);
 
   const joinSession = useCallback((ip: string, sessionId: string, initiative: number, petInitiative?: number) => {
     if (!character.name) return Alert.alert("Erro", "Personagem sem nome.");

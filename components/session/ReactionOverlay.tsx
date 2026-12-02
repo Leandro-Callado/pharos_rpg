@@ -1,4 +1,5 @@
 import { useAlert } from "@/context/AlertContext";
+import { actionBlockReason } from "@/utils/encumbranceRules";
 import { maneuverUsesAmmo } from "@/utils/supplyRules";
 import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { useCampaign } from "@/context/CampaignContext";
@@ -51,7 +52,10 @@ const ReactionOverlayComponent = ({ combatant }: Props) => {
   } | null>(null);
   const { ammoInfo, spendShots } = useRangedAmmo(combatant);
   const isReducedMotion = useIsReducedMotion();
-  const hasReaction = !!combatant.turnActions?.reaction;
+  // Sobrecarga e desmaio (Exaustão 6) tiram a Reação.
+  const hasReaction =
+    !!combatant.turnActions?.reaction &&
+    !actionBlockReason("reaction", combatant.encumbrance ?? "light", combatant.exhaustionLevel);
   const translateY = useSharedValue(isReducedMotion ? 0 : 28);
 
   useEffect(() => {

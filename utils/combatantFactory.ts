@@ -7,6 +7,7 @@ import {
     Pet
 } from "@/types/rpg";
 import { generateSafeId } from "@/utils/stringUtils";
+import { availableTurnActions, combatBurden } from "./encumbranceRules";
 import { migrateSpecialization } from "./specializationMigration";
 import { activeFeats, initiativeBonus as getInitiativeBonus } from "./featRules";
 
@@ -112,6 +113,9 @@ export const playerToCombatant = (
 
   if (hasSwordAndShieldBonus(char)) meleeData.damageBonus = 1;
 
+  // Exaustão e carga: máximos efetivos, deslocamento e ações disponíveis.
+  const burden = combatBurden(char);
+
   const baseCombatant: Combatant = {
     id: generateSafeId(char.name), // Player geralmente usa o próprio nome como ID único ou char.id
     sheetId: char.sheetId,
@@ -124,9 +128,12 @@ export const playerToCombatant = (
     specialFeat: char.specialFeat,
     specialization: char.specialization,
 
-    // Stats
-    hp: { ...char.stats.hp },
-    focus: { ...char.stats.focus },
+    // Stats (máximos já reduzidos pela Exaustão)
+    hp: burden.hp,
+    focus: burden.focus,
+    speed: burden.speed,
+    exhaustionLevel: burden.exhaustionLevel,
+    encumbrance: burden.encumbrance,
     armorClass: playerArmor(char),
     baseArmorClass: playerArmor(char),
     initiative: initiativeRoll,
@@ -141,7 +148,11 @@ export const playerToCombatant = (
     spells: char.grimoire || [], // Mapeia Grimório para Spells
 
     // Inicializa estado de turno
-    turnActions: { standard: true, bonus: true, reaction: true },
+    turnActions: availableTurnActions(
+      { standard: true, bonus: true, reaction: true },
+      burden.encumbrance,
+      burden.exhaustionLevel,
+    ),
     deathSaves: { successes: 0, failures: 0 },
 
     weapons: {

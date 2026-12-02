@@ -2,7 +2,7 @@
  * Capacidade de carga (Livro de Regras, "Regras de Capacidade em Pharos").
  */
 import type { Character, Item } from "../types/rpg";
-import { clampExhaustion } from "./exhaustionRules";
+import { clampExhaustion, effectiveStats } from "./exhaustionRules";
 
 export type LoadCategory = "light" | "heavy" | "overloaded";
 
@@ -38,11 +38,12 @@ export function sizeFactor(ancestryName: string | undefined): number {
 
 /** Peso total: mochila (peso × quantidade) e itens equipados. */
 export function totalLoad(character: Pick<Character, "backpack" | "equipment">): number {
-  const backpack = character.backpack.reduce(
+  // Fichas antigas podem não ter mochila ou equipamento.
+  const backpack = (character.backpack ?? []).reduce(
     (total, item) => total + (item.weight || 0) * item.quantity,
     0,
   );
-  const equipped = Object.values(character.equipment).reduce(
+  const equipped = Object.values(character.equipment ?? {}).reduce(
     (total, item) => total + (item?.weight || 0),
     0,
   );
@@ -53,8 +54,8 @@ export function totalLoad(character: Pick<Character, "backpack" | "equipment">):
 export function carryingCapacity(
   character: Pick<Character, "attributes" | "ancestry" | "backpack">,
 ): { maxLoad: number; hasBackpack: boolean; sizeFactor: number } {
-  const strength = character.attributes["Força"]?.value || 0;
-  const hasBackpack = hasLeatherBackpack(character.backpack);
+  const strength = character.attributes?.["Força"]?.value || 0;
+  const hasBackpack = hasLeatherBackpack(character.backpack ?? []);
   const factor = sizeFactor(character.ancestry?.name);
   const maxLoad = strength * 5 * factor * (hasBackpack ? 1 : 0.5);
   return { maxLoad, hasBackpack, sizeFactor: factor };
@@ -162,4 +163,28 @@ export function actionBlockReason(
     return "Sobrecarga: sem Ações Bônus e Reações.";
   }
   return null;
+}
+
+/** O que a sessão ao vivo precisa saber da carga e da Exaustão do personagem. */
+export interface CombatBurden {
+  exhaustionLevel: number;
+  encumbrance: LoadCategory;
+  hp: { current: number; max: number };
+  focus: { current: number; max: number };
+  speed: string;
+}
+
+export function combatBurden(
+  character: Pick<Character, "attributes" | "ancestry" | "backpack" | "equipment" | "stats" | "exhaustionLevel">,
+): CombatBurden {
+  const exhaustionLevel = clampExhaustion(character.exhaustionLevel);
+  const encumbrance = loadMetrics(character).category;
+  const { hp, focus } = effectiveStats(character.stats, exhaustionLevel);
+  return {
+    exhaustionLevel,
+    encumbrance,
+    hp,
+    focus,
+    speed: formatSpeed(effectiveSpeed(encumbrance, exhaustionLevel)),
+  };
 }

@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { clampExhaustion, exhaustionEffects } from "@/utils/exhaustionRules";
 import { ConditionBar } from "../rpg/ConditionBadges";
 
 type WeaponSlot = "melee" | "ranged";
@@ -240,6 +241,11 @@ export const AttackModal = ({
           )}
           {ammoInfo && (usesRangedWeapon || presetUsesAmmo) && (
             <Text style={styles.ammoInfo}>{ammoInfo}</Text>
+          )}
+          {exhaustionEffects(attacker.exhaustionLevel).attackAndSaveDisadvantage && (
+            <Text style={[styles.ammoInfo, { color: colors.warning }]}>
+              Exaustão {clampExhaustion(attacker.exhaustionLevel)}: role o ataque com Desvantagem.
+            </Text>
           )}
 
           {/* STEP 1: LISTA DE ALVOS (Multi-Seleção) */}

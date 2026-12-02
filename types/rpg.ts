@@ -368,6 +368,9 @@ export interface CombatWeaponData {
 
 export interface Combatant {
   sheetId?: string; // Ficha persistente vinculada à campanha (somente jogadores).
+  /** Exaustão (0-6) e categoria de carga do jogador; o servidor valida as ações. */
+  exhaustionLevel?: number;
+  encumbrance?: "light" | "heavy" | "overloaded";
   feats?: Feat[];
   factionFeat?: CustomFeat | null;
   specialFeat?: CustomFeat | null;

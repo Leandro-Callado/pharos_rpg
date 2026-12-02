@@ -1,5 +1,7 @@
 import { useCampaign } from "@/context/CampaignContext";
 import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
+import { BurdenBadges } from "@/components/rpg/BurdenBadges";
+import { actionBlockReason, availableTurnActions } from "@/utils/encumbranceRules";
 import { maneuverUsesAmmo, skillUsesAmmo } from "@/utils/supplyRules";
 import { useRangedAmmo } from "@/hooks/useRangedAmmo";
 import { stanceArmorBonus, weaponDamageFormula } from "@/utils/combatRules";
@@ -93,11 +95,16 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
   // Garante que actions existe com valores padrão
   const incapacitated = (combatant.conditions ?? []).some((c) =>
     ["Incapacitado", "Paralisado", "Atordoado"].includes(c.name));
-  const turnActions = incapacitated ? { standard: false, bonus: false, reaction: false } : combatant.turnActions || {
-    standard: true,
-    bonus: true,
-    reaction: true,
-  };
+  // Sobrecarga tira Ação Bônus e Reação; Exaustão 6 (desmaio) tira todas.
+  const turnActions = incapacitated
+    ? { standard: false, bonus: false, reaction: false }
+    : availableTurnActions(
+        combatant.turnActions || { standard: true, bonus: true, reaction: true },
+        combatant.encumbrance ?? "light",
+        combatant.exhaustionLevel,
+      );
+  const burdenBlock = (action: "standard" | "bonus" | "reaction") =>
+    actionBlockReason(action, combatant.encumbrance ?? "light", combatant.exhaustionLevel);
 
   const [isEndingTurn, setIsEndingTurn] = useState(false);
 
@@ -255,7 +262,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
     }
     const actionKey = getActionKey(spell.actionType || "standard");
     if (actionKey && !turnActions[actionKey]) {
-      showAlert("Sem Ação", "Ação indisponível.");
+      showAlert("Sem Ação", burdenBlock(actionKey) ?? "Ação indisponível.");
       return;
     }
 
@@ -378,7 +385,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       return;
     }
     if (actionKey && !turnActions[actionKey]) {
-      showAlert("Sem Ação", "Ação indisponível neste turno.");
+      showAlert("Sem Ação", burdenBlock(actionKey) ?? "Ação indisponível neste turno.");
       return;
     }
 
@@ -837,6 +844,9 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
       />
 
       <View style={{ paddingHorizontal: 16 }}>
+        <View style={{ marginBottom: 8 }}>
+          <BurdenBadges combatant={combatant} />
+        </View>
         {((combatant.feats?.length ?? 0) > 0 || combatant.factionFeat || combatant.specialFeat) && (
           <View style={styles.combatSection}>
             <Text style={styles.sectionHeader}>Façanhas</Text>
@@ -895,7 +905,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               onPress={() => {
                 setAttackWeapon(undefined);
                 if (turnActions.standard) setAttackModalOpen(true);
-                else showAlert("Sem Ação", "Você já usou sua ação padrão.");
+                else showAlert("Sem Ação", burdenBlock("standard") ?? "Você já usou sua ação padrão.");
               }}
             >
               <MaterialCommunityIcons
@@ -921,7 +931,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
               ]}
               onPress={() => {
                 if (turnActions.standard) setAreaAttackModalOpen(true);
-                else showAlert("Sem Ação", "Você já usou sua ação padrão.");
+                else showAlert("Sem Ação", burdenBlock("standard") ?? "Você já usou sua ação padrão.");
               }}
             >
               <MaterialCommunityIcons
@@ -952,7 +962,7 @@ const ActiveTurnInterfaceComponent = ({ combatant, isGm = false }: Props) => {
                 canAct={turnActions.standard && !incapacitated}
                 onShoot={() => {
                   if (!turnActions.standard) {
-                    showAlert("Sem Ação", "Você já usou sua ação padrão.");
+                    showAlert("Sem Ação", burdenBlock("standard") ?? "Você já usou sua ação padrão.");
                     return;
                   }
                   if (ranged.shotsLeft === 0) {

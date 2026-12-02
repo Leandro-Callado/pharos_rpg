@@ -153,3 +153,22 @@ test("Sobrecarga tira Ação Bônus e Reação; desmaio tira todas", () => {
   assert.match(enc.actionBlockReason("bonus", "overloaded", 0), /Sobrecarga/);
   assert.match(enc.actionBlockReason("standard", "light", 6), /Desmaiado/);
 });
+
+test("combatente da sessão leva Exaustão, carga, máximos efetivos e deslocamento", () => {
+  const burden = enc.combatBurden({
+    ...sheet({ strength: 2, items: [{ name: "Corda", quantity: 4, weight: 2 }] }),
+    exhaustionLevel: 4,
+    stats: { hp: { current: 18, max: 20 }, focus: { current: 9, max: 9 } },
+  });
+  assert.equal(burden.exhaustionLevel, 4);
+  assert.equal(burden.encumbrance, "overloaded", "8kg com Carga Máxima 5kg (sem mochila)");
+  assert.deepEqual(burden.hp, { current: 10, max: 10 });
+  assert.deepEqual(burden.focus, { current: 4, max: 4 });
+  assert.equal(burden.speed, "0,75m", "Sobrecarga 1,5m pela metade (Exaustão 2+)");
+});
+
+test("ficha antiga sem mochila nem equipamento não quebra", () => {
+  const load = enc.loadMetrics({ attributes: {} });
+  assert.equal(load.currentLoad, 0);
+  assert.equal(load.category, "light");
+});

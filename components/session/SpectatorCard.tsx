@@ -2,6 +2,7 @@ import { Combatant } from "@/types/rpg";
 import { resolveCombatantImage } from "@/utils/combatantImage";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { BurdenBadges } from "../rpg/BurdenBadges";
 import { ConditionBar } from "../rpg/ConditionBadges";
 import { AvatarPortrait } from "../ui/AvatarPortrait";
 import { ImageLightboxModal } from "../ui/ImageLightboxModal";
@@ -130,6 +131,8 @@ const SpectatorCardComponent = ({
 
         {/* Badges de Condições */}
         <ConditionBar conditions={item.conditions || []} size="small" />
+        {/* Exaustão e carga: o Mestre vê sem precisar abrir a ficha. */}
+        <BurdenBadges combatant={item} />
       </View>
     </View>
   );
@@ -143,6 +146,8 @@ export const SpectatorCard = React.memo(
       prev.item.hp?.current === next.item.hp?.current &&
       prev.item.hp?.max === next.item.hp?.max &&
       prev.item.activeStanceId === next.item.activeStanceId &&
+      prev.item.exhaustionLevel === next.item.exhaustionLevel &&
+      prev.item.encumbrance === next.item.encumbrance &&
       (prev.item.conditions?.length ?? 0) ===
         (next.item.conditions?.length ?? 0) &&
       prev.activeTurnId === next.activeTurnId &&
