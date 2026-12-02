@@ -1,5 +1,6 @@
 import { getClassHitDie, type ClassHitDie } from "../data/classData";
 import type { Character } from "../types/rpg";
+import { effectiveStats } from "./exhaustionRules";
 
 export interface ShortRestHpRollDetail {
   roll1: number;
@@ -31,7 +32,7 @@ const defaultRollDie = (sides: number): number =>
  * - Foco: rola `2d4 + Mod. Constituição`.
  */
 export function rollShortRestRecovery(
-  character: Pick<Character, "class" | "level" | "stats" | "attributes">,
+  character: Pick<Character, "class" | "level" | "stats" | "attributes" | "exhaustionLevel">,
   rollDie: (sides: number) => number = defaultRollDie,
 ): ShortRestSummary {
   const hitDie = getClassHitDie(character.class);
@@ -52,8 +53,11 @@ export function rollShortRestRecovery(
   const focusDie1 = rollDie(4);
   const focusDie2 = rollDie(4);
   const focusRolled = Math.max(0, focusDie1 + focusDie2 + conMod);
-  const hpMax = character.stats.hp.max;
-  const focusMax = character.stats.focus.max;
+  // Exaustão reduz os máximos que valem na mesa.
+  const { hp: { max: hpMax }, focus: { max: focusMax } } = effectiveStats(
+    character.stats,
+    character.exhaustionLevel,
+  );
   const newHp = Math.min(hpMax, character.stats.hp.current + hpTotal);
   const newFocus = Math.min(focusMax, character.stats.focus.current + focusRolled);
 

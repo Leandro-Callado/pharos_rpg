@@ -1,5 +1,7 @@
 import { EditCharacterModal } from "@/components/modals/EditCharacterModal";
 import { countSupply, describeLongRest, exhaustionLevelOf } from "@/utils/supplyRules";
+import { effectiveStats } from "@/utils/exhaustionRules";
+import { ConditionPanel } from "@/components/rpg/ConditionPanel";
 import { FeatsModal } from "@/components/modals/FeatsModal";
 import { activeFeats } from "@/utils/featRules";
 import { CustomFeatModal } from "@/components/modals/CustomFeatModal";
@@ -43,6 +45,7 @@ export default function HomeScreen() {
     performShortRest,
     performLongRest,
     setExhaustionLevel,
+    getLoadMetrics,
     updateDeathSave,
   } = useCharacter();
 
@@ -88,9 +91,11 @@ export default function HomeScreen() {
   };
 
   const exhaustion = exhaustionLevelOf(character);
+  // PV e Foco como valem na mesa: máximos reduzidos pela Exaustão.
+  const stats = effectiveStats(character.stats, exhaustion);
 
-  const sleep = () => {
-    const summary = performLongRest();
+  const sleep = (comfortable: boolean) => {
+    const summary = performLongRest({ comfortable });
     showAlert(
       summary.rested ? "Descanso concluído" : "Descanso sem benefícios",
       describeLongRest(summary),
@@ -102,10 +107,11 @@ export default function HomeScreen() {
     const water = countSupply(character.backpack, "water");
     showAlert(
       "Descanso Longo",
-      `Dormir consome 1 ração e 1 carga de água (mais o definido para o pet). Com elas, recupera TODA a Vida e o Foco${exhaustion > 0 ? " e reduz 1 nível de Exaustão" : ""}. Sem elas, o descanso não traz benefícios.\n\nNa mochila: ${rations} de ração, ${water} de água.`,
+      `Dormir consome 1 ração e 1 carga de água (mais o definido para o pet). Com as duas, recupera TODA a Vida e o Foco e reduz 1 nível de Exaustão (2 em local confortável). Com só uma delas, ganha 1 nível; sem nenhuma, 2.\n\nNa mochila: ${rations} de ração, ${water} de água.\n\nLocal confortável é seguro e abrigado, como uma estalagem ou uma casa. O Mestre decide.`,
       [
+        { text: "Dormir em local confortável", onPress: () => sleep(true) },
+        { text: "Dormir", onPress: () => sleep(false) },
         { text: "Cancelar", style: "cancel" },
-        { text: "Dormir", onPress: sleep },
       ],
     );
   };
@@ -337,8 +343,8 @@ export default function HomeScreen() {
         {/* --- RECURSOS (HP/FOCO) --- */}
         <ResourceControl
           label="Vida"
-          current={character.stats.hp.current}
-          max={character.stats.hp.max}
+          current={stats.hp.current}
+          max={stats.hp.max}
           color={colors.hp}
           onIncrement={() => updateStat("hp", 1)}
           onDecrement={() => updateStat("hp", -1)}
@@ -346,8 +352,8 @@ export default function HomeScreen() {
 
         <ResourceControl
           label="Foco"
-          current={character.stats.focus.current}
-          max={character.stats.focus.max}
+          current={stats.focus.current}
+          max={stats.focus.max}
           color={colors.focus}
           onIncrement={() => updateStat("focus", 1)}
           onDecrement={() => updateStat("focus", -1)}
@@ -624,36 +630,11 @@ export default function HomeScreen() {
           </ScalePressable>
         </View>
 
-        <View style={styles.exhaustionRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.restTitle}>Níveis de Exaustão</Text>
-            <Text style={styles.restDesc}>
-              Cada Descanso Longo com ração e água reduz 1 nível.
-            </Text>
-          </View>
-          <ScalePressable
-            haptic="selection"
-            accessibilityRole="button"
-            accessibilityLabel="Reduzir Exaustão"
-            disabled={exhaustion === 0}
-            style={styles.exhaustionStep}
-            onPress={() => setExhaustionLevel("character", exhaustion - 1)}
-          >
-            <Ionicons name="remove" size={18} color={exhaustion === 0 ? colors.textSecondary : colors.text} />
-          </ScalePressable>
-          <Text style={styles.exhaustionValue} accessibilityLabel={`Exaustão nível ${exhaustion}`}>
-            {exhaustion}
-          </Text>
-          <ScalePressable
-            haptic="selection"
-            accessibilityRole="button"
-            accessibilityLabel="Aumentar Exaustão"
-            style={styles.exhaustionStep}
-            onPress={() => setExhaustionLevel("character", exhaustion + 1)}
-          >
-            <Ionicons name="add" size={18} color={colors.text} />
-          </ScalePressable>
-        </View>
+        <ConditionPanel
+          exhaustionLevel={exhaustion}
+          load={getLoadMetrics()}
+          onChangeExhaustion={(level) => setExhaustionLevel("character", level)}
+        />
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -1015,34 +996,6 @@ const getStyles = (colors: ThemeColors) =>
 
     // Descanso
     restContainer: { flexDirection: "row", gap: 12 },
-    exhaustionRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      marginTop: 12,
-      padding: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    exhaustionStep: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.inputBg,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    exhaustionValue: {
-      minWidth: 20,
-      textAlign: "center",
-      fontSize: 18,
-      fontWeight: "bold",
-      color: colors.text,
-    },
     restButtonShort: {
       flex: 1,
       flexDirection: "row",

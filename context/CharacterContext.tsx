@@ -2,11 +2,17 @@
 import { SKILL_GROUPS } from "@/data/expertiseData";
 import { migrateSpecialization } from "@/utils/specializationMigration";
 import { ensureCharacterId } from "@/utils/characterIdentity";
+import {
+    clampExhaustion,
+    clampStatsToExhaustion,
+    effectiveStats,
+} from "@/utils/exhaustionRules";
+import { loadMetrics, type LoadMetrics } from "@/utils/encumbranceRules";
 import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
 import {
-    sanitizeRestAmount,
     spendRangedShots,
     takeLongRest,
+    type LongRestOptions,
     type LongRestSummary,
 } from "@/utils/supplyRules";
 import { addCharacterFeat, migrateFeats, reconcileFeatBenefits, removeCharacterFeat, setFeatAttributeValue } from "@/utils/featRules";
@@ -137,7 +143,7 @@ interface CharacterContextType {
   updateOrigin: (originId: string) => void;
   updateSilver: (value: number) => void;
   performShortRest: () => ShortRestSummary;
-  performLongRest: () => LongRestSummary;
+  performLongRest: (options?: LongRestOptions) => LongRestSummary;
   spendRangedAmmo: (shots?: number) => { ok: boolean; missing?: string };
   setExhaustionLevel: (who: "character" | "pet", level: number) => void;
   updateBackstory: (text: string) => void;
@@ -158,11 +164,7 @@ interface CharacterContextType {
   updateCurrentStat: (stat: "hp" | "focus", newValue: number) => void;
   updateItem: (itemId: string, data: Partial<Item>) => void;
   importCharacter: (data: Partial<Character>) => void;
-  getLoadMetrics: () => {
-    currentLoad: number;
-    maxLoad: number;
-    isOverloaded: boolean;
-  };
+  getLoadMetrics: () => LoadMetrics;
   toggleAction: (type: "standard" | "bonus" | "reaction") => void;
   endTurn: () => void;
   applySpecialization: (spec: Specialization) => void;
@@ -232,7 +234,8 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
   const updateStat = useCallback((stat: "hp" | "focus", change: number) => {
     setCharacter((prev) => {
       const currentVal = prev.stats[stat].current;
-      const maxVal = prev.stats[stat].max;
+      // Exaustão reduz os máximos que valem na mesa.
+      const maxVal = effectiveStats(prev.stats, prev.exhaustionLevel)[stat].max;
       const newValue = Math.min(Math.max(currentVal + change, 0), maxVal);
 
       let newDeathSaves = prev.deathSaves;
@@ -397,26 +400,29 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
 
   const performShortRest = useCallback((): ShortRestSummary => {
     const summary = rollShortRestRecovery(character);
-    setCharacter((prev) => ({
-      ...prev,
-      stats: {
-        hp: {
-          ...prev.stats.hp,
-          current: Math.min(prev.stats.hp.max, prev.stats.hp.current + summary.hpRolled),
+    setCharacter((prev) => {
+      const limits = effectiveStats(prev.stats, prev.exhaustionLevel);
+      return {
+        ...prev,
+        stats: {
+          hp: {
+            ...prev.stats.hp,
+            current: Math.min(limits.hp.max, prev.stats.hp.current + summary.hpRolled),
+          },
+          focus: {
+            ...prev.stats.focus,
+            current: Math.min(limits.focus.max, prev.stats.focus.current + summary.focusRolled),
+          },
         },
-        focus: {
-          ...prev.stats.focus,
-          current: Math.min(prev.stats.focus.max, prev.stats.focus.current + summary.focusRolled),
-        },
-      },
-    }));
+      };
+    });
     return summary;
   }, [character]);
 
   // Valida e aplica sobre a mesma ficha; o setState só copia os campos
   // alterados, sem recalcular sobre outra versão.
-  const performLongRest = useCallback((): LongRestSummary => {
-    const { summary, patch } = takeLongRest(latestCharacter);
+  const performLongRest = useCallback((options?: LongRestOptions): LongRestSummary => {
+    const { summary, patch } = takeLongRest(latestCharacter, options);
     setCharacter((prev) => ({ ...prev, ...patch }));
     return summary;
   }, []);
@@ -431,12 +437,19 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     return { ok: true };
   }, []);
 
-  // O livro não diz como se ganha Exaustão: o nível é ajustado à mão.
+  // O Mestre também ajusta a Exaustão à mão (esforço extremo, viagens).
+  // Subir de nível corta PV e Foco atuais ao novo máximo.
   const setExhaustionLevel = useCallback(
     (who: "character" | "pet", level: number) => {
-      const exhaustionLevel = sanitizeRestAmount(level);
+      const exhaustionLevel = clampExhaustion(level);
       setCharacter((prev) => {
-        if (who === "character") return { ...prev, exhaustionLevel };
+        if (who === "character") {
+          return {
+            ...prev,
+            exhaustionLevel,
+            stats: clampStatsToExhaustion(prev.stats, exhaustionLevel),
+          };
+        }
         return prev.pet ? { ...prev, pet: { ...prev.pet, exhaustionLevel } } : prev;
       });
     },
@@ -541,7 +554,7 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
 
   const updateCurrentStat = useCallback((stat: "hp" | "focus", newValue: number) => {
     setCharacter((prev) => {
-      const maxVal = prev.stats[stat].max;
+      const maxVal = effectiveStats(prev.stats, prev.exhaustionLevel)[stat].max;
       const validValue = Math.max(0, Math.min(newValue, maxVal));
 
       return {
@@ -587,31 +600,10 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  const getLoadMetrics = useCallback(() => {
-    const backpackWeight = character.backpack.reduce((total, item) => {
-      return total + (item.weight || 0) * item.quantity;
-    }, 0);
-
-    const equipmentWeight = Object.values(character.equipment).reduce(
-      (total, item) => {
-        return total + (item.weight || 0);
-      },
-      0,
-    );
-
-    const currentLoad = parseFloat(
-      (backpackWeight + equipmentWeight).toFixed(1),
-    );
-
-    const strength = character.attributes["Força"]?.value || 0;
-    const maxLoad = strength * 5;
-
-    return {
-      currentLoad,
-      maxLoad,
-      isOverloaded: currentLoad > maxLoad,
-    };
-  }, [character.backpack, character.equipment, character.attributes]);
+  const getLoadMetrics = useCallback(
+    () => loadMetrics(character),
+    [character],
+  );
 
   const toggleAction = useCallback((type: "standard" | "bonus" | "reaction") => {
     setCharacter((prev) => {

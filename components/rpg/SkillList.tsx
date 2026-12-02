@@ -1,6 +1,7 @@
 import { ScalePressable } from "@/components/ui/ScalePressable";
 import { useTheme } from "@/context/ThemeContext";
-import { buttonStyle } from "@/constants/design-tokens";
+import { buttonStyle, chipFor } from "@/constants/design-tokens";
+import { loadMetrics, skillCheckPenalty } from "@/utils/encumbranceRules";
 import { SKILL_GROUPS } from "@/data/expertiseData";
 import { AttributeName, Character, ProficiencyLevel } from "@/types/rpg";
 import React, { useMemo } from "react";
@@ -55,6 +56,8 @@ export const SkillList = ({
 }: SkillListProps) => {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]);
+  // Carga e Exaustão mudam como cada teste é rolado.
+  const { category } = loadMetrics(character);
 
   const handleCycleLevel = (
     skillName: string,
@@ -117,6 +120,26 @@ export const SkillList = ({
                       </TouchableOpacity>
                     </View>
 
+                    {(() => {
+                      const penalty = skillCheckPenalty(
+                        skillName,
+                        group.attribute,
+                        category,
+                        character.exhaustionLevel,
+                      );
+                      if (!penalty) return null;
+                      const chip = chipFor(colors, penalty === "auto-fail" ? "error" : "warning");
+                      return (
+                        <View
+                          style={[styles.penaltyChip, chip]}
+                          accessibilityLabel={penalty === "auto-fail" ? "Falha automática" : "Desvantagem"}
+                        >
+                          <Text style={[styles.penaltyText, { color: chip.color }]}>
+                            {penalty === "auto-fail" ? "Falha" : "Desv."}
+                          </Text>
+                        </View>
+                      );
+                    })()}
                     <View style={styles.totalContainer}>
                       <Text style={styles.totalText}>{formattedTotal}</Text>
                     </View>
@@ -134,6 +157,8 @@ export const SkillList = ({
 const getStyles = (colors: any) =>
   StyleSheet.create({
     groupsWrapper: { gap: 28 },
+    penaltyChip: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, marginRight: 8 },
+    penaltyText: { fontSize: 10, fontWeight: "bold", textTransform: "uppercase" },
     groupContainer: { gap: 12 },
     groupHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
     attributeLabel: {

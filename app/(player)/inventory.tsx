@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LOAD_CATEGORY_INFO } from "@/utils/encumbranceRules";
 import { RpgIcon } from "@/components/ui/RpgIcon";
 import {
   AMMO_ICON,
@@ -56,7 +57,8 @@ export default function InventoryScreen() {
   const isWide = width >= 700;
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { showAlert } = useAlert();
-  const { currentLoad, maxLoad, isOverloaded } = getLoadMetrics();
+  const { currentLoad, maxLoad, isOverloaded, category, hasBackpack } = getLoadMetrics();
+  const loadColor = isOverloaded ? colors.error : category === "heavy" ? colors.warning : colors.primary;
 
   // --- ESTADOS ---
   const [equipModalVisible, setEquipModalVisible] = useState(false);
@@ -351,20 +353,28 @@ export default function InventoryScreen() {
       <View style={styles.loadContainer}>
         <View style={styles.loadHeader}>
           <Text style={styles.loadLabel}>
-            Carga Total {isOverloaded && "(SOBRECARGA)"}
+            {LOAD_CATEGORY_INFO[category].label}
           </Text>
           <Text
-            style={[styles.loadValue, isOverloaded && { color: colors.error }]}
+            style={[styles.loadValue, category !== "light" && { color: loadColor }]}
           >
-            {currentLoad} / {maxLoad} kg
+            {formatWeight(currentLoad)} / {formatWeight(maxLoad)}
           </Text>
         </View>
         <StatBar
           current={currentLoad}
           max={maxLoad}
-          color={isOverloaded ? colors.error : colors.primary}
+          color={loadColor}
           backgroundColor={colors.border}
         />
+        {category !== "light" && (
+          <Text style={styles.loadNote}>{LOAD_CATEGORY_INFO[category].effects}</Text>
+        )}
+        {!hasBackpack && (
+          <Text style={styles.loadNote}>
+            Sem Mochila de Couro, a Carga Máxima cai pela metade. Adicione o item para carregar o total.
+          </Text>
+        )}
       </View>
 
       <FlatList
@@ -886,6 +896,7 @@ const getStyles = (colors: any) =>
       textTransform: "uppercase",
     },
     loadValue: { fontSize: 12, fontWeight: "bold", color: colors.text },
+    loadNote: { fontSize: 11, color: colors.textSecondary, marginTop: 6 },
     itemIcon: {
       width: 40,
       height: 40,

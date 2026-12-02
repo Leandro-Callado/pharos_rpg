@@ -142,3 +142,14 @@ test("penalidades nos testes de perícia", () => {
   assert.equal(enc.skillCheckPenalty("Percepção", "Sabedoria", "light", 1), "disadvantage");
   assert.equal(enc.skillCheckPenalty("Percepção", "Sabedoria", "light", 0), null);
 });
+
+test("Sobrecarga tira Ação Bônus e Reação; desmaio tira todas", () => {
+  const all = { standard: true, bonus: true, reaction: true };
+  assert.deepEqual(enc.availableTurnActions(all, "light", 5), all);
+  assert.deepEqual(enc.availableTurnActions(all, "heavy", 0), all);
+  assert.deepEqual(enc.availableTurnActions(all, "overloaded", 0), { standard: true, bonus: false, reaction: false });
+  assert.deepEqual(enc.availableTurnActions(all, "light", 6), { standard: false, bonus: false, reaction: false });
+  assert.equal(enc.actionBlockReason("standard", "overloaded", 0), null);
+  assert.match(enc.actionBlockReason("bonus", "overloaded", 0), /Sobrecarga/);
+  assert.match(enc.actionBlockReason("standard", "light", 6), /Desmaiado/);
+});

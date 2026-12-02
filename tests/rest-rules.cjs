@@ -20,8 +20,10 @@ const classData = loadTs("data/classData.ts", (id) => {
   return {};
 });
 
+const exhaustionRules = loadTs("utils/exhaustionRules.ts");
 const restRules = loadTs("utils/restRules.ts", (id) => {
   if (id === "../data/classData") return classData;
+  if (id === "./exhaustionRules") return exhaustionRules;
   return {};
 });
 
@@ -112,4 +114,19 @@ test("ShortRestResultModal exibe valores rolados e integra na tela Home do jogad
   assert.match(modalSource, /summary\.hpRolls/);
   assert.match(modalSource, /summary\.focusDice/);
   assert.match(homeSource, /ShortRestResultModal/);
+});
+
+test("rollShortRestRecovery respeita os máximos reduzidos pela Exaustão", () => {
+  const summary = restRules.rollShortRestRecovery(
+    {
+      class: "Guerreiro",
+      level: 1,
+      exhaustionLevel: 4,
+      attributes: { "Constituição": { modifier: 0 } },
+      stats: { hp: { current: 5, max: 20 }, focus: { current: 1, max: 8 } },
+    },
+    () => 10,
+  );
+  assert.equal(summary.newHp, 10, "nível 4: PV máximos pela metade");
+  assert.equal(summary.newFocus, 4, "nível 4: Foco máximo pela metade");
 });

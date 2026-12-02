@@ -1,4 +1,7 @@
 import React, { useMemo } from "react";
+import { ConditionPanel } from "@/components/rpg/ConditionPanel";
+import { actionBlockReason, availableTurnActions } from "@/utils/encumbranceRules";
+import { effectiveStats } from "@/utils/exhaustionRules";
 import { RangedAttackCard } from "@/components/rpg/RangedAttackCard";
 import {
   getWeaponAmmo,
@@ -42,16 +45,22 @@ export default function CombatScreen() {
     toggleAction,
     endTurn,
     spendRangedAmmo,
+    getLoadMetrics,
   } = useCharacter();
   const { colors } = useTheme();
   const { showAlert } = useAlert();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  const turnActions = character.turnActions || {
-    standard: true,
-    bonus: true,
-    reaction: true,
-  };
+  const load = getLoadMetrics();
+  // Sobrecarga tira Ação Bônus e Reação; Exaustão 6 (desmaio) tira todas.
+  const turnActions = availableTurnActions(
+    character.turnActions || { standard: true, bonus: true, reaction: true },
+    load.category,
+    character.exhaustionLevel,
+  );
+  const blockReason = (action: "standard" | "bonus" | "reaction") =>
+    actionBlockReason(action, load.category, character.exhaustionLevel);
+  const stats = effectiveStats(character.stats, character.exhaustionLevel);
   const currentStanceIdx = character.currentStanceIndex ?? -1;
   const isNeutral = currentStanceIdx === -1;
   const activeStance = isNeutral ? null : character.stances[currentStanceIdx];
@@ -88,16 +97,20 @@ export default function CombatScreen() {
 
   const handleShoot = () => {
     if (!turnActions.standard) {
-      showAlert("Sem Ação", "Você já usou sua ação padrão.");
+      showAlert("Sem Ação", blockReason("standard") ?? "Você já usou sua ação padrão.");
       return;
     }
     if (trySpendShot()) toggleAction("standard");
   };
 
   const handleUseSkill = (skill: Skill) => {
+    const actionKey = getActionKey(skill.actionType);
+    if (actionKey && !turnActions[actionKey]) {
+      showAlert("Sem Ação", blockReason(actionKey) ?? "Essa ação já foi usada neste turno.");
+      return;
+    }
     if (skillUsesAmmo(skill) && !trySpendShot()) return;
     updateStat("focus", -(skill.cost || 0));
-    const actionKey = getActionKey(skill.actionType);
     if (actionKey) toggleAction(actionKey);
   };
 
@@ -162,8 +175,8 @@ export default function CombatScreen() {
     <View style={styles.container}>
       {/* HUD DE COMBATE */}
       <CombatHud
-        health={character.stats.hp}
-        focus={character.stats.focus}
+        health={stats.hp}
+        focus={stats.focus}
         armorClass={armorClassInfo.total}
         stanceMod={armorClassInfo.stanceMod}
       />
@@ -180,7 +193,7 @@ export default function CombatScreen() {
             currentFocus={character.stats.focus.current}
             onStanceChange={(index) => {
               if (index !== -1 && !turnActions.bonus) {
-                showAlert("Sem Ação", "Mudar postura requer Ação Bônus");
+                showAlert("Sem Ação", blockReason("bonus") ?? "Mudar postura requer Ação Bônus");
                 return;
               }
 
@@ -193,6 +206,10 @@ export default function CombatScreen() {
           />
         </View>
 
+        <View style={styles.combatSection}>
+          <ConditionPanel exhaustionLevel={character.exhaustionLevel} load={load} />
+        </View>
+
         {/* RASTREADOR DE AÇÕES */}
         <View style={styles.combatSection}>
           <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>
@@ -200,7 +217,11 @@ export default function CombatScreen() {
           </Text>
           <ActionTracker
             turnActions={turnActions}
-            onToggle={(type) => toggleAction(type)}
+            onToggle={(type) => {
+              const reason = blockReason(type);
+              if (reason) showAlert("Ação Indisponível", reason);
+              else toggleAction(type);
+            }}
           />
           {ammo && (
             <RangedAttackCard

@@ -128,3 +128,38 @@ export function skillCheckPenalty(
   if (clampExhaustion(exhaustion) >= 1) return "disadvantage";
   return null;
 }
+
+export interface TurnActionsState {
+  standard: boolean;
+  bonus: boolean;
+  reaction: boolean;
+}
+
+/**
+ * Ações que o personagem ainda pode usar no turno: Sobrecarga tira Ação Bônus e
+ * Reação; Exaustão 6 (desmaio) tira todas.
+ */
+export function availableTurnActions<T extends TurnActionsState>(
+  turnActions: T,
+  category: LoadCategory,
+  exhaustion: unknown,
+): T {
+  if (clampExhaustion(exhaustion) >= 6) {
+    return { ...turnActions, standard: false, bonus: false, reaction: false };
+  }
+  if (category === "overloaded") return { ...turnActions, bonus: false, reaction: false };
+  return turnActions;
+}
+
+/** Por que uma ação está bloqueada pela carga ou pela Exaustão, ou `null`. */
+export function actionBlockReason(
+  action: keyof TurnActionsState,
+  category: LoadCategory,
+  exhaustion: unknown,
+): string | null {
+  if (clampExhaustion(exhaustion) >= 6) return "Desmaiado pela Exaustão: não pode agir.";
+  if (category === "overloaded" && action !== "standard") {
+    return "Sobrecarga: sem Ações Bônus e Reações.";
+  }
+  return null;
+}
