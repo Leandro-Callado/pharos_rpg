@@ -73,8 +73,9 @@ export const ThemedModal = ({
             </ScalePressable>
           </View>
 
-          {/* Conteúdo */}
-          <View>{children}</View>
+          {/* Conteúdo: encolhe dentro do maxHeight do cartão, para uma
+              ScrollView filha rolar em vez de ser cortada. */}
+          <View style={styles.content}>{children}</View>
         </Animated.View>
       </View>
     </Modal>
@@ -103,4 +104,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   title: { fontSize: 18, fontWeight: "bold" },
+  content: { flexShrink: 1 },
 });

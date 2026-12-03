@@ -48,7 +48,7 @@ export const StandardItemPicker = ({ selected, owned, onSelect, onCustom }: Stan
                   )}
                   <RpgIcon name={info.icon} size={20} color={isSelected ? colors.onPrimary : colors.primary} />
                   <Text style={[styles.name, { color: ink }]} numberOfLines={2}>
-                    {info.name}
+                    {info.shortName ?? info.name}
                   </Text>
                   <Text style={[styles.weight, isSelected && { color: colors.onPrimary }]}>
                     {formatWeight(info.weight)}

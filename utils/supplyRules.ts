@@ -45,6 +45,8 @@ export const SUPPLY_INFO: Record<
     weight: number;
     /** Tipo do item ao criá-lo; padrão consumível. */
     itemType?: ItemType;
+    /** Rótulo curto para a grade de itens padrão, quando o nome não cabe. */
+    shortName?: string;
   }
 > = {
   ration: { name: "Ração", singular: "ração", plural: "rações", icon: "food-drumstick", weight: 0.5 },
@@ -55,6 +57,7 @@ export const SUPPLY_INFO: Record<
   bullet: { name: "Bala", singular: "bala", plural: "balas", icon: "lead-shot", weight: 0.03 },
   backpack: {
     name: "Mochila de Couro",
+    shortName: "Mochila",
     singular: "mochila",
     plural: "mochilas",
     icon: "bag-personal",

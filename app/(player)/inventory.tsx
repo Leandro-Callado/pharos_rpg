@@ -470,7 +470,10 @@ export default function InventoryScreen() {
         onClose={() => setEquipModalVisible(false)}
         title="Editar Slot"
       >
-        <ScrollView style={{ padding: 20 }}>
+        <ScrollView
+          contentContainerStyle={{ padding: 20 }}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome do Item</Text>
             <TextInput
@@ -622,7 +625,10 @@ export default function InventoryScreen() {
         }}
         title={addItemModalVisible ? "Novo Item" : "Editar Item"}
       >
-        <ScrollView style={{ padding: 20 }}>
+        <ScrollView
+          contentContainerStyle={{ padding: 20 }}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Item padrão</Text>
             <StandardItemPicker
