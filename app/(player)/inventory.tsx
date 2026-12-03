@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LOAD_CATEGORY_INFO } from "@/utils/encumbranceRules";
+import { StandardItemPicker } from "@/components/rpg/StandardItemPicker";
 import { RpgIcon } from "@/components/ui/RpgIcon";
 import {
   AMMO_ICON,
   AMMO_LABEL,
   AMMO_TYPES,
+  countSupply,
   defaultSupplyWeight,
   formatWeight,
   getItemSupply,
@@ -227,6 +229,27 @@ export default function InventoryScreen() {
       setTargetItemWeight(String(SUPPLY_INFO[supply].weight));
     }
   };
+
+  // Item personalizado: limpa o que veio de um item padrão, mantendo o que foi digitado.
+  const handleSelectCustom = () => {
+    const isDefaultName = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].name === targetItemName,
+    );
+    const weight = parseFloat(targetItemWeight) || 0;
+    const isDefaultWeight = SUPPLY_KINDS.some(
+      (kind) => SUPPLY_INFO[kind].weight === weight,
+    );
+    setTargetItemSupply(undefined);
+    if (isDefaultName) {
+      setTargetItemName("");
+      setTargetItemType("consumable");
+    }
+    if (isDefaultWeight) setTargetItemWeight("0");
+  };
+
+  const ownedSupplies = Object.fromEntries(
+    SUPPLY_KINDS.map((kind) => [kind, countSupply(character.backpack, kind)]),
+  );
 
   const renderChoices = <T extends string | undefined>(
     options: { value: T; label: string }[],
@@ -602,15 +625,12 @@ export default function InventoryScreen() {
         <ScrollView style={{ padding: 20 }}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Item padrão</Text>
-            {renderChoices<Item["supply"]>(
-              [
-                { value: undefined, label: "Pelo nome" },
-                ...SUPPLY_KINDS.map((value) => ({ value, label: SUPPLY_INFO[value].name })),
-                { value: "none", label: "Nenhum" },
-              ],
-              targetItemSupply,
-              handleSelectSupply,
-            )}
+            <StandardItemPicker
+              selected={targetItemSupply && targetItemSupply !== "none" ? targetItemSupply : null}
+              owned={ownedSupplies}
+              onSelect={handleSelectSupply}
+              onCustom={handleSelectCustom}
+            />
           </View>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome</Text>
@@ -671,6 +691,27 @@ export default function InventoryScreen() {
               placeholderTextColor={colors.textSecondary}
             />
           </View>
+
+          {/* Opção avançada, só na edição: ex. "Água Benta" não é água de beber. */}
+          {editItemModalVisible && (
+            <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: targetItemSupply === "none" }}
+              style={styles.ignoreRow}
+              onPress={() =>
+                setTargetItemSupply(targetItemSupply === "none" ? undefined : "none")
+              }
+            >
+              <Ionicons
+                name={targetItemSupply === "none" ? "checkbox" : "square-outline"}
+                size={20}
+                color={targetItemSupply === "none" ? colors.primary : colors.textSecondary}
+              />
+              <Text style={styles.ignoreText}>
+                Não contar como mantimento, munição ou mochila
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <View style={styles.modalButtons}>
             <TouchableOpacity
@@ -833,6 +874,8 @@ const getStyles = (colors: any) =>
     cancelText: { color: colors.textSecondary, fontWeight: "bold" },
     saveText: { color: colors.onPrimary, fontWeight: "bold" },
     supplyRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    ignoreRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 20 },
+    ignoreText: { flex: 1, fontSize: 13, color: colors.text },
     typeSelector: { flexDirection: "row", gap: 8, marginBottom: 20 },
     typeChip: {
       paddingHorizontal: 12,

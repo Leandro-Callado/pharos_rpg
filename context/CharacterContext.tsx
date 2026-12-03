@@ -10,6 +10,7 @@ import {
 import { loadMetrics, type LoadMetrics } from "@/utils/encumbranceRules";
 import { rollShortRestRecovery, type ShortRestSummary } from "@/utils/restRules";
 import {
+    addToBackpack,
     spendRangedShots,
     takeLongRest,
     type LongRestOptions,
@@ -477,9 +478,10 @@ export const CharacterProvider = ({ children }: { children: ReactNode }) => {
         weight,
       };
 
+      // Item padrão repetido soma na pilha que já existe.
       setCharacter((prev) => ({
         ...prev,
-        backpack: [...prev.backpack, newItem],
+        backpack: addToBackpack(prev.backpack, newItem).backpack,
       }));
     },
     [],

@@ -298,3 +298,28 @@ test("sem descansar direito, o atual é cortado ao novo máximo", () => {
   assert.equal(after.stats.focus.current, 4, "nível 4: Foco à metade");
   assert.equal(after.stats.hp.current, 3, "PV atual 3 já cabe na metade");
 });
+
+test("item padrão repetido soma na pilha e mantém o peso dela", () => {
+  const backpack = [item("r", "Ração", 2, { weight: 0.5 }), item("c", "Corda", 1)];
+  const { backpack: after, mergedInto } = rules.addToBackpack(backpack, item("n", "ração", 3, { weight: 9 }));
+  assert.deepEqual(quantities(after), { r: 5, c: 1 });
+  assert.equal(after.find((i) => i.id === "r").weight, 0.5);
+  assert.equal(mergedInto.id, "r");
+  assert.equal(backpack[0].quantity, 2, "não altera a mochila original");
+});
+
+test("itens personalizados ou com outro nome entram como item novo", () => {
+  const backpack = [item("r", "Ração", 2), item("p", "Poção", 1)];
+  assert.equal(rules.addToBackpack(backpack, item("n", "Poção", 1)).backpack.length, 3, "personalizado");
+  assert.equal(
+    rules.addToBackpack(backpack, item("n", "Ração Élfica", 1, { supply: "ration" })).backpack.length,
+    3,
+    "mesmo tipo, outro nome",
+  );
+  assert.equal(rules.addToBackpack(backpack, item("n", "Ração", 1, { supply: "none" })).backpack.length, 3, "não contar");
+});
+
+test("a grade de itens padrão cobre todos os tipos, uma vez cada", () => {
+  const listed = rules.SUPPLY_GROUPS.flatMap((group) => group.kinds);
+  assert.deepEqual([...listed].sort(), [...rules.SUPPLY_KINDS].sort());
+});

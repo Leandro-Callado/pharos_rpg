@@ -63,6 +63,13 @@ export const SUPPLY_INFO: Record<
   },
 };
 
+/** Grupos da grade de itens padrão no inventário. */
+export const SUPPLY_GROUPS: { label: string; kinds: SupplyKind[] }[] = [
+  { label: "Mantimentos", kinds: ["ration", "water"] },
+  { label: "Munição", kinds: ["arrow", "bolt", "powder", "bullet"] },
+  { label: "Equipamento", kinds: ["backpack"] },
+];
+
 export const AMMO_TYPES: AmmoType[] = ["arrow", "bolt", "firearm"];
 
 export const AMMO_LABEL: Record<AmmoType, string> = {
@@ -408,4 +415,30 @@ export function takeLongRest(
   };
   latest.current = { ...latest.current, ...patch };
   return { summary, patch };
+}
+
+/**
+ * Põe um item na mochila. Um item padrão com o mesmo nome de uma pilha que já
+ * existe soma na pilha (ex.: Ração + Ração), mantendo o peso dela. Itens
+ * personalizados ou com outro nome entram como item novo.
+ */
+export function addToBackpack(
+  backpack: Item[],
+  item: Item,
+): { backpack: Item[]; mergedInto: Item | null } {
+  const kind = getItemSupply(item);
+  if (kind) {
+    const name = normalize(item.name);
+    const stack = backpack.find(
+      (existing) => getItemSupply(existing) === kind && normalize(existing.name) === name,
+    );
+    if (stack) {
+      const merged = { ...stack, quantity: stack.quantity + item.quantity };
+      return {
+        backpack: backpack.map((existing) => (existing.id === stack.id ? merged : existing)),
+        mergedInto: merged,
+      };
+    }
+  }
+  return { backpack: [...backpack, item], mergedInto: null };
 }
