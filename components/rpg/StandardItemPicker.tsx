@@ -46,7 +46,7 @@ export const StandardItemPicker = ({ selected, owned, onSelect, onCustom }: Stan
                       <Text style={[styles.countText, isSelected && { color: colors.primary }]}>×{count}</Text>
                     </View>
                   )}
-                  <RpgIcon name={info.icon} size={26} color={isSelected ? colors.onPrimary : colors.primary} />
+                  <RpgIcon name={info.icon} size={20} color={isSelected ? colors.onPrimary : colors.primary} />
                   <Text style={[styles.name, { color: ink }]} numberOfLines={2}>
                     {info.name}
                   </Text>
@@ -87,8 +87,8 @@ export const StandardItemPicker = ({ selected, owned, onSelect, onCustom }: Stan
 
 const getStyles = (colors: Palette) =>
   StyleSheet.create({
-    wrapper: { gap: SPACE.md },
-    group: { gap: SPACE.sm },
+    wrapper: { gap: SPACE.sm + 2 },
+    group: { gap: SPACE.xs + 2 },
     groupLabel: {
       fontSize: 11,
       fontWeight: "bold",
@@ -96,34 +96,36 @@ const getStyles = (colors: Palette) =>
       textTransform: "uppercase",
       color: colors.textSecondary,
     },
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    // Quatro por linha, compactos.
     tile: {
-      flexBasis: "30%",
+      flexBasis: "22%",
       flexGrow: 1,
-      maxWidth: "32%",
-      minHeight: 88,
+      maxWidth: "24%",
+      minHeight: 64,
       alignItems: "center",
       justifyContent: "center",
-      gap: 2,
-      padding: SPACE.sm,
+      gap: 1,
+      paddingVertical: SPACE.xs + 2,
+      paddingHorizontal: SPACE.xs,
       borderRadius: RADIUS.md,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.inputBg,
     },
     tileSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-    name: { fontSize: 12, fontWeight: "bold", textAlign: "center" },
-    weight: { fontSize: 10, color: colors.textSecondary },
+    name: { fontSize: 11, fontWeight: "bold", textAlign: "center" },
+    weight: { fontSize: 9, color: colors.textSecondary },
     count: {
       position: "absolute",
-      top: 4,
-      right: 4,
-      paddingHorizontal: 5,
+      top: 3,
+      right: 3,
+      paddingHorizontal: 4,
       borderRadius: RADIUS.pill,
       backgroundColor: colors.primary,
     },
     countSelected: { backgroundColor: colors.onPrimary },
-    countText: { fontSize: 10, fontWeight: "bold", color: colors.onPrimary },
+    countText: { fontSize: 9, fontWeight: "bold", color: colors.onPrimary },
     dividerRow: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
     dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
     dividerText: { fontSize: 12, color: colors.textSecondary },
@@ -132,7 +134,7 @@ const getStyles = (colors: Palette) =>
       alignItems: "center",
       justifyContent: "center",
       gap: SPACE.sm,
-      paddingVertical: SPACE.md,
+      paddingVertical: SPACE.sm + 2,
       borderRadius: RADIUS.md,
       borderWidth: 1,
       borderStyle: "dashed",
